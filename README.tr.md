@@ -35,6 +35,8 @@ Uygulama Türkçe ve İngilizcedir (sağ üstteki **TR | EN**), tek bir web sayf
 - **Çelik sınıfına göre ısıl işlem:** Dönüşümlü çeliklerde Ae1/Ae3, karbür çözünmesi ve tam tavlama / sertleştirme, normalizasyon,
   küreselleştirme, gerilim giderme bantları; östenitik paslanmazda bunların yerine çözeltiye alma, hassaslaşma riski, σ, Ms
   (Eichelman–Hull) ve Md30 (Angel); dupleks ve ferritik paslanmazların kendi modları vardır.
+- **Mikroyapı çizimi:** beklenen yapı (ferrit + perlit, Fe₃C ağı, küresel karbür, beynit, kalıntı östenitli çıta/plaka martenzit,
+  temperlenmiş martenzit) hesaplanan paylarla çizilir; 120 µm'den 4 µm'ye yakınlaştırılır. Temsilidir, mikrograf değildir.
 - Soğuma ortamına göre beklenen yapı, Ms, kalıntı östenit, martenzit sertliği ve sertleşebilirlik (D<sub>I</sub>) hesaplanır.
 - Her çelikte, sınıfının 746 ölçülmüş Ac1/Ac3 değerine ne kadar uyduğu yazar (*Doğrulama* bölümü).
 - Her kartta, konuyu terim terim anlatan bir bilgi penceresi (i) vardır.
@@ -85,7 +87,7 @@ isteyenler içindir.
 | Alaşım aileleri | Bileşim toleransı içindeki çelikler kesiti paylaşır; kendi Ae1, Ae3 ya da karbür/σ çözünmesi 5 °C'den fazla sapan çelik alt aileye ayrılır | Her çelik için ayrı CALPHAD hesabı |
 | Isıl işlem rejimi | Çeliğin kendi bileşiminde Ae1, Ae3, karbür çözünme, δ-ferrit, σ çözünme (±2 °C); mod çelik sınıfına göre | MatCalc mc_fe; östenitik paslanmazda Eichelman & Hull (1953), Angel (1954) |
 | Alaşımın kritik sıcaklıklara etkisi (hesap olmayan bileşimler) | Hesaplanan ikili eğriler + alaşım katsayıları | Andrews (1965); ötektoid C kayması Bain |
-| Ms, kalıntı östenit | Empirik bağıntılar | Andrews (1965), Koistinen & Marburger (1959) |
+| Ms, kalıntı östenit | Empirik bağıntılar | %0,3 C altında Andrews (1965), %0,5 C üstünde van Bohemen (2012); Koistinen & Marburger (1959) |
 | Martenzit sertliği, sertleşebilirlik | Empirik bağıntılar | Hodge & Orehoski (1946), ASTM A255 |
 
 ### İkili Fe–C: hesap ve ders kitabı karşılaştırması
@@ -186,6 +188,7 @@ ve çelik dışı elementleri ayıklar.
 | `web/kesit.js` | Alaşımlı çelik kesitleri (gerçek hesap), seçilen çeliğe göre kaydırma |
 | `web/api.js` | Hesap sunucusu istemcisi; sunucu yoksa aynı istekler `web/veri/kutuphane` ve `web/veri/aile` dosyalarından karşılanır |
 | `backend/` | Çelik veritabanı, alaşım aileleri, kesit izleme, ısıl işlem rejimleri, doğrulama, FastAPI ([ayrıntılar](backend/README.tr.md)) |
+| `web/mikroyapi/` | Mikroyapı kartı: yapı modeli, çizim motoru, testler (`test.html`) |
 | `web/pin.js` | Sabitlenen noktalar ve bilgi kartı |
 | `web/bilgi.js`, `web/bilgi_en.js` | Bilgi (i) pencereleri (TR / EN), kart katlama |
 | `web/dil.js`, `web/dil_sec.js` | Dil sistemi: bütün arayüz metinleri (TR / EN), TR \| EN seçici |
@@ -204,6 +207,8 @@ ve çelik dışı elementleri ayıklar.
 - Çelik bileşim aralıkları ilgili EN/ISO standartlarındaki döküm analizi aralıklarıdır. Ek bileşim ve norm adları: Mendeley Data,
   "A database of mechanical properties of steels" ([10.17632/jmwb9ddd43.1](https://doi.org/10.17632/jmwb9ddd43.1)) ve "Steel
   classification database" ([10.17632/mfhvdv4b8z.1](https://doi.org/10.17632/mfhvdv4b8z.1)).
+- Seçilen noktanın mikroyapısını gösterme fikri, ikili Fe–C yapılarını 3B çizen [Oğuzhan Gül'ün forkundan](https://github.com/gulOguzhanSkry/faz-atlasi) esinlendi; kodu
+  burada kullanılmıyor.
 - **Doğrulama verisi** — MAP_DATA_AUSTENMAT, L. Gavard, H.K.D.H. Bhadeshia, D.J.C. MacKay, S. Suzuki, *Mater. Sci. Technol.* 12 (1996)
   453–463, Cambridge Üniversitesi; sadece karşılaştırma için kullanıldı.
 
