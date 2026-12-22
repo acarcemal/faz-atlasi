@@ -87,8 +87,22 @@ function model(a = st.alas) {
   return { dA1, dA3, we, A1, T0, gmax, A3, Acm, alasimli };
 }
 
-function msHesap(C, a = st.alas) {
-  return 539 - 423 * C - 30.4 * a.Mn - 17.7 * a.Ni - 12.1 * a.Cr - 7.5 * a.Mo;
+const msHesap = (C, a = st.alas) => MIKRO.ms(C, a);
+/** Su verme sıcaklığında (ferritin bittiği çizgi + 40 °C) östenitte çözünmüş karbon ve çözünmeden kalan karbür payı.
+    Hiperötektoid çelik (100Cr6 gibi) A1 üstünden sertleştirilir: karbonun hepsi çözünmez, martenziti çözünen kısım belirler. */
+function suVermeKarbonu(C, m, k) {
+  if (k.ae3 == null) return { C, kalan: 0 };
+  const T = k.ae3 + 40;
+  let Cd = null;
+  if (KAYNAK.alt) {
+    const karburlu = (r) => r.p.some((f) => KARBURLER.includes(f) && f !== 'MC'), regs = KAYNAK.alt.bolgeler(T);
+    if (karburlu(bolgeBul(regs, C))) for (const r of regs) if (r.x[1] <= C + 1e-9 && r.p.includes('G') && !karburlu(r)) Cd = r.x[1];
+  } else if (C > m.we && m.Acm(C) > T) {
+    let lo = m.we, hi = C;
+    for (let i = 0; i < 40; i++) { const o = (lo + hi) / 2; if (m.Acm(o) > T) hi = o; else lo = o; }
+    Cd = lo;
+  }
+  return MIKRO.cozunen(C, Cd);
 }
 function martenzitHRC(C) {
   if (C > 0.6) return null;
@@ -802,12 +816,13 @@ KANCA.panel.push(() => {
     $('kSogu').innerHTML = `${baslik(t('kart.sogu'), ORTAMLAR[st.ortam])}<div class="kucuk" style="margin-top:4px">${t('sogu.dokme')}</div>`;
     return;
   }
-  const Ms = msHesap(w), Mf = Ms - 215;
-  const fM = Ms > 20 ? 1 - Math.exp(-0.011 * (Ms - 20)) : 0;
-  const hrc = martenzitHRC(w);
+  const cz = suVermeKarbonu(w, m, k);
+  const Ms = msHesap(cz.C), Mf = Ms - 215;
+  const fM = 1 - MIKRO.kalinti(cz.C, a);
+  const hrc = martenzitHRC(cz.C);
   const DI = DIhesap(w);
   const sertlesebilirlik = t(DI < 25 ? 'sb.dusuk' : DI < 60 ? 'sb.orta' : DI < 120 ? 'sb.yuksek' : 'sb.cokYuksek');
-  const yapi = sogumaYapisi(w, m, DI, fM, k);
+  const yapi = sogumaYapisi(w, m, DI, fM, k, cz.kalan);
   $('kSogu').innerHTML = `
     ${baslik(t('kart.sogu'), ORTAMLAR[st.ortam])}
     <div class="ortamlar">${Object.entries(ORTAMLAR).map(([k, ad]) => `<label class="${st.ortam === k ? 'secili' : ''}"><input type="radio" name="ortam" value="${k}" ${st.ortam === k ? 'checked' : ''}>${ad}</label>`).join('')}</div>
@@ -816,36 +831,54 @@ KANCA.panel.push(() => {
     <table class="liste" style="margin-top:10px">
       <tr><td>${t('sogu.Ms')}</td><td class="sag"><b>${fmt(Ms, 0)} °C</b></td></tr>
       <tr><td>${t('sogu.Mf')}</td><td class="sag">${fmt(Mf, 0)} °C</td></tr>
-      <tr><td>${t('sogu.martenzit')}</td><td class="sag">${fmtP(fM)}</td></tr>
-      <tr><td>${t('sogu.kalinti')}</td><td class="sag">${fmtP(1 - fM)}</td></tr>
+      <tr><td>${t('sogu.martenzit')}</td><td class="sag">${fmtP(fM * (1 - cz.kalan))}</td></tr>
+      <tr><td>${t('sogu.kalinti')}</td><td class="sag">${fmtP((1 - fM) * (1 - cz.kalan))}</td></tr>
       <tr><td>${t('sogu.hrc')}</td><td class="sag">${hrc ? '≈ ' + fmt(hrc, 0) + ' HRC' : '≈ 64–66 HRC'}</td></tr>
       <tr><td>${t('sogu.DI')}</td><td class="sag">${fmt(DI, 0)} mm · ${sertlesebilirlik}</td></tr>
     </table>
+    ${cz.kalan > 0.002 ? `<div class="kucuk" style="margin-top:6px">${t('sogu.cozunen', { C: fmtC(cz.C), T: fmt(k.ae3 + 40, 0), k: fmtP(cz.kalan) })}</div>` : ''}
     <div class="kucuk soluk" style="margin-top:6px">${t('sogu.not', { cizgi: hipo ? 'A3' : 'A1' })}</div>
     ${karbonsuzCelik() ? `<div class="kucuk soluk" style="margin-top:6px">${t('karbon.secilen', { C: fmtC(w) })}</div>` : ''}`;
 });
 
-function sogumaYapisi(w, m, DI, fM, k) {
-  const hipo = k.hipo;
-  const etkt = k.kaynak === 'hesap' ? (k.aecm != null && k.ae3 != null && Math.abs(k.aecm - k.ae3) < 3) : Math.abs(w - m.we) < 0.02;
-  // yapı adı: önce proötektoid faz (varsa), sonra perlit; dile göre ayrı kalıplar
-  const pro = etkt ? 'yok' : hipo ? 'ferrit' : 'sementit';
-  const kalinti = fM < 0.9 ? ' ' + t('sy.kalinti', { oran: fmtP(1 - fM) }) : '';
+/** Ötektoid karbon: çeliğin hesaplanmış kesitinden, kesit yoksa empirik modelden. Cr-Mo'lu çelikte γ'yı alaşım karbürü
+    (M₇C₃...) sınırlayabilir; Fe₃C ağı oluşmadığından ötektoid altı çelikte (k.hipo) o sınır yerine empirik ötektoid kullanılır. */
+const otektoidOnbellek = new WeakMap();
+function otektoidKarbonu(m, k, C) {
+  const we = kesitOtektoidi(m);
+  return k.hipo && C >= we ? Math.max(m.we, C) : we;
+}
+function kesitOtektoidi(m) {
+  const K = KAYNAK.alt;
+  if (!K) return m.we;
+  if (!otektoidOnbellek.has(K)) {
+    const satir = [];
+    for (let T = K.sinir.y[0]; T <= Math.min(K.sinir.y[1], 900); T += 5) satir.push({ T, r: K.bolgeler(T) });
+    otektoidOnbellek.set(K, MIKRO.otektoid(satir));
+  }
+  const o = otektoidOnbellek.get(K);
+  return o ? o.C : m.we;
+}
+function sogumaYapisi(w, m, DI, fM, k, kalan = 0) {
+  // yapı adı: önce proötektoid faz (varsa), sonra perlit; dile göre ayrı kalıplar. Karar mikroyapı resmiyle ortak (model.js)
+  const pro = MIKRO.perlitPay(w, otektoidKarbonu(m, k, w)).pro || 'yok';
+  const durum = MIKRO.sogumaDurumu(st.ortam, w, DI);
+  const kalinti = fM < 0.9 ? ' ' + t('sy.kalinti', { oran: fmtP((1 - fM) * (1 - kalan)) }) : '';
   const catlak = ' ' + t((w > 0.5 || DI > 60) ? 'sy.catlak' : 'sy.temper');
   const martenzit = t('sy.martenzit') + (fM < 0.95 ? ' ' + t('sy.artiKalinti') : '');
   switch (st.ortam) {
     case 'firin':
       return { baslik: t('sy.kabaPerlit.' + pro), aciklama: t('sy.firin.a') };
     case 'hava':
-      if (DI > 150) return { baslik: t('sy.havaSertlesen'), aciklama: t('sy.havaSertlesen.a') + kalinti };
+      if (durum.yuzey === 'martenzit') return { baslik: t('sy.havaSertlesen'), aciklama: t('sy.havaSertlesen.a') + kalinti };
       return { baslik: t('sy.incePerlit.' + pro), aciklama: t('sy.hava.a') };
     case 'yag':
-      if (DI >= 50) return { baslik: martenzit, aciklama: t('sy.yagYeterli') + kalinti + catlak };
-      if (DI >= 25) return { baslik: t('sy.martenzitBeynit'), aciklama: t('sy.yagKismi.a') + catlak };
+      if (durum.yuzey === 'martenzit' && !durum.cekirdek) return { baslik: martenzit, aciklama: t('sy.yagYeterli') + kalinti + catlak };
+      if (durum.cekirdek) return { baslik: t('sy.martenzitBeynit'), aciklama: t('sy.yagKismi.a') + catlak };
       return { baslik: t('sy.yagYetersiz'), aciklama: t('sy.yagYetersiz.a') };
     case 'su':
-      if (w < 0.2) return { baslik: t('sy.dusukC'), aciklama: t('sy.dusukC.a') };
-      if (DI >= 15) return { baslik: martenzit, aciklama: t('sy.suHizli') + kalinti + catlak };
+      if (w < 0.2) return { baslik: t(durum.cekirdek ? 'sy.dusukC.kismi' : 'sy.dusukC'), aciklama: t('sy.dusukC.a') };
+      if (!durum.cekirdek) return { baslik: martenzit, aciklama: t('sy.suHizli') + kalinti + catlak };
       return { baslik: t('sy.suYetersiz'), aciklama: t('sy.suYetersiz.a') + catlak };
   }
 }
@@ -872,7 +905,7 @@ katmanKur();
 function dilDurumuTopla() {
   return {
     C: st.C, T: st.T, detay: st.detay, alas: st.alas, celik: st.celik, ortam: st.ortam,
-    bant: st.bant, katman: st.katman, gercek: $('gercekSec').checked,
+    bant: st.bant, katman: st.katman, mikro: st.mikro, gercek: $('gercekSec').checked,
   };
 }
 (() => {
@@ -884,6 +917,7 @@ function dilDurumuTopla() {
   if (ORTAMLAR[d.ortam]) st.ortam = d.ortam;
   if (d.bant) Object.assign(st.bant, d.bant);
   if (d.katman) Object.assign(st.katman, d.katman);
+  if (d.mikro) st.mikro = { ...d.mikro, buyuk: false };   // mikroyapi/kart.js
   if (d.gercek === false) $('gercekSec').checked = false;
   alasGirisleriniYaz();
   if (d.celik && d.celik.ad) { st.celik = d.celik; $('celikAra').value = d.celik.ad; celikBilgiYaz(); }

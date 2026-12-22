@@ -256,7 +256,7 @@ sozlukEkle({
     'Because A1 is low ({A1} °C), the stress-relieving upper limit is capped at A1 − {pay} °C; going higher would partly re-austenitize the steel.'],
   'not.gerilimYok': ['Denge A1\'i 550 °C\'nin altında olduğu için gerilim giderme penceresi verilmedi; sıcaklığı çeliğin veri sayfasından alın (genelde son temperleme sıcaklığının altında).',
     'No stress-relieving window: the equilibrium A1 is below 550 °C. Take the temperature from the steel\'s data sheet (usually below the final tempering temperature).'],
-  'uyari.msEmpirik': ['Ms ve martenzit sertliği hâlâ empirik (C ≤ {sinir} için türetildi).', 'Ms and martensite hardness are still empirical (derived for C ≤ {sinir}).'],
+  'uyari.msEmpirik': ['Ms ve martenzit sertliği hâlâ empirik; sertlik bağıntısı C ≤ {sinir} için türetildi.', 'Ms and martensite hardness are still empirical; the hardness relation was derived for C ≤ {sinir}.'],
 
   'kart.islem': ['Isıl işlem sıcaklıkları', 'Heat treatment'],
   'kaynak.hesap': ['gerçek hesap', 'calculated'],
@@ -287,7 +287,7 @@ sozlukEkle({
 
   'kart.sogu': ['Soğuma ve sertleşme', 'Cooling & hardening'],
   'sb.dusuk': ['düşük', 'low'], 'sb.orta': ['orta', 'medium'], 'sb.yuksek': ['yüksek', 'high'], 'sb.cokYuksek': ['çok yüksek', 'very high'],
-  'sogu.Ms': ['Ms (martenzit başlangıcı, Andrews)', 'Ms (martensite start, Andrews)'],
+  'sogu.Ms': ['Ms (martenzit başlangıcı)', 'Ms (martensite start)'],
   'sogu.Mf': ['Mf (yaklaşık, Ms − 215)', 'Mf (approx., Ms − 215)'],
   'sogu.martenzit': ['Oda sıcaklığında martenzit (Koistinen–Marburger)', 'Martensite at room temperature (Koistinen–Marburger)'],
   'sogu.kalinti': ['Kalıntı östenit (oda sıcaklığı)', 'Retained austenite (room temperature)'],
@@ -295,6 +295,8 @@ sozlukEkle({
   'sogu.DI': ['İdeal kritik çap D<sub>I</sub> (ASTM A255, tane 7)', 'Ideal critical diameter D<sub>I</sub> (ASTM A255, grain size 7)'],
   'sogu.not': ['Yapı tahmini ~25 mm kesit, {cizgi} üstünden östenitlenmiş parça için kaba bir yönlendirmedir; gerçek sonuç kesite ve CCT diyagramına bağlıdır.',
     'The predicted structure is a rough guide for a ~25 mm section austenitized above {cizgi}; the actual result depends on section size and the steel\'s CCT diagram.'],
+  'sogu.cozunen': ['Su verme sıcaklığında (~{T} °C) karbonun hepsi çözünmez: östenitte ≈ {C}, geri kalanı ≈ {k} karbür. Ms, kalıntı östenit ve sertlik çözünen karbona göredir.',
+    'At the hardening temperature (~{T} °C) not all the carbon dissolves: ≈ {C} in austenite, the rest as ≈ {k} carbide. Ms, retained austenite and hardness use the dissolved carbon.'],
   'sogu.dokme': ['Ms, martenzit sertliği ve sertleşebilirlik bağıntıları çelikler için türetildi; dökme demirde verilmez. Dökme demirin yapısı (gri, beyaz, küresel grafitli) bileşime, aşılamaya ve döküm soğuma hızına bağlıdır.',
     'The Ms, martensite hardness and hardenability relations were derived for steels and are not given for cast irons. A cast iron\'s structure (grey, white, ductile) depends on composition, inoculation and the cooling rate in the mould.'],
 
@@ -320,11 +322,49 @@ sozlukEkle({
   'sy.yagKismi.a': ['Yüzey martenzit, çekirdekte beynit/ince perlit beklenir (kesit büyüdükçe artar).', 'Expect martensite at the surface and bainite/fine pearlite in the core (more so in larger sections).'],
   'sy.yagYetersiz': ['İnce perlit / beynit, yüzeyde kısmi martenzit', 'Fine pearlite / bainite, partial martensite at the surface'],
   'sy.yagYetersiz.a': ['Sadece karbonlu, düşük sertleşebilirlik: yağ bu kesit için yavaş kalır.', 'Plain carbon steel with low hardenability: an oil quench is too slow for this section.'],
-  'sy.dusukC': ['Düşük karbonlu (lata) martenzit + ferrit', 'Low-carbon (lath) martensite + ferrite'],
+  'sy.dusukC': ['Düşük karbonlu (lata) martenzit', 'Low-carbon (lath) martensite'],
+  'sy.dusukC.kismi': ['Yüzeyde düşük karbonlu (lata) martenzit, çekirdekte ferrit + ince perlit', 'Low-carbon (lath) martensite at the surface, ferrite + fine pearlite in the core'],
   'sy.dusukC.a': ['Karbon düşük olduğu için sertlik sınırlı kalır; bu çelikler genelde sementasyonla sertleştirilir.', 'With so little carbon the hardness stays limited; these steels are usually case-carburized.'],
   'sy.suHizli': ['Hızlı soğuma perlit/beynit burnunu geçer.', 'The fast quench misses the pearlite/bainite nose.'],
   'sy.suYetersiz': ['Yüzeyde martenzit, çekirdekte ince perlit', 'Martensite at the surface, fine pearlite in the core'],
   'sy.suYetersiz.a': ['Sertleşebilirlik çok düşük; ancak ince kesitler tam sertleşir.', 'Very low hardenability; only thin sections harden through.'],
+});
+
+/* ------------------------------------------------------------------ */
+/* Mikroyapı kartı (mikroyapi/kart.js)                                 */
+/* ------------------------------------------------------------------ */
+sozlukEkle({
+  'kart.mikro': ['Mikroyapı', 'Microstructure'],
+  'mk.temsili': ['temsili çizim', 'schematic'],
+  'mk.zoom': ['Yakınlaştır', 'Zoom'],
+  'mk.genislik': ['{g} µm genişlik', '{g} µm wide'],
+  'mk.sem': ['elektron mikroskobu ölçeği', 'electron-microscope scale'],
+  'mk.yeni': ['Başka bölge', 'Another area'],
+  'mk.buyut': ['Büyüt', 'Enlarge'], 'mk.kucult': ['Küçült', 'Shrink'],
+  'mk.temper': ['Temperleme', 'Tempering'], 'mk.temperYok': ['yok', 'none'],
+  'mk.semente': ['Semente edilmiş yüzey', 'Carburized surface'],
+  'mk.yuzeyC': ['Yüzey karbonu', 'Surface carbon'],
+  'mk.kure': ['Küreselleştirilmiş (A1 altında uzun tutma)', 'Spheroidized (long hold just below A1)'],
+  'mk.yer.yuzey': ['Yüzey', 'Surface'], 'mk.yer.cekirdek': ['Çekirdek', 'Core'],
+  'mk.ad.perlitKaba': ['kaba perlit', 'coarse pearlite'], 'mk.ad.perlitInce': ['ince perlit', 'fine pearlite'],
+  'mk.ad.ferrit': ['ferrit + ', 'ferrite + '], 'mk.ad.sementit': ['Fe₃C ağı + ', 'Fe₃C network + '],
+  'mk.ad.yalnizFerrit': ['ferrit', 'ferrite'],
+  'mk.ad.kure': ['ferrit + küresel karbür', 'ferrite + spheroidal carbide'],
+  'mk.ad.beynit': ['beynit', 'bainite'],
+  'mk.ad.cita': ['çıta martenzit', 'lath martensite'], 'mk.ad.karisik': ['çıta + plaka martenzit', 'lath + plate martensite'], 'mk.ad.plaka': ['plaka martenzit', 'plate martensite'],
+  'mk.ad.temper': ['temperlenmiş {ad}', 'tempered {ad}'],
+  'mk.p.ferrit': ['Ferrit {o}', 'Ferrite {o}'], 'mk.p.sementit': ['Fe₃C ağı {o}', 'Fe₃C network {o}'], 'mk.p.perlit': ['perlit {o}', 'pearlite {o}'],
+  'mk.p.aralik': ['lamel aralığı ≈ {s} µm', 'lamellar spacing ≈ {s} µm'],
+  'mk.p.karbur': ['küresel karbür ≈ {o}', 'spheroidal carbide ≈ {o}'],
+  'mk.p.martenzit': ['Martenzit {o}', 'Martensite {o}'], 'mk.p.kalinti': ['kalıntı östenit {o}', 'retained austenite {o}'], 'mk.p.kalan': ['çözünmemiş karbür {o}', 'undissolved carbide {o}'],
+  'mk.p.beynit': ['Oranı hesaplanamıyor', 'Fraction cannot be calculated'],
+  'mk.not': ['Miktarlar hesaptan veya bağıntıdan gelir. Tanelerin yeri, şekli ve boyutu kurala dayalı temsili çizimdir; numune fotoğrafı değildir.',
+    'Amounts come from the calculation or a published relation. Grain position, shape and size are a rule-based schematic, not a photo of a specimen.'],
+  'mk.not.semente': ['Yüzey için karbonun tamamının östenitte çözündüğü varsayılır. Ölçülmüş beş sementasyon yüzeyinde kalıntı östenit buradaki hesaptan 6–25 puan yüksek çıktı.', 'The surface assumes all carbon is dissolved in austenite. In five measured carburized surfaces, retained austenite was 6–25 points higher than this calculation.'],
+  'mk.yok.sinif': ['Bu sınıf için mikroyapı henüz çizilmiyor: paslanmaz ve yüksek alaşımlı çeliklerde yapı kuralları farklı.', 'The microstructure is not drawn for this class yet: stainless and high-alloy steels follow different rules.'],
+  'mk.yok.dokme': ['Dökme demirin mikroyapısı henüz çizilmiyor.', 'Cast iron microstructures are not drawn yet.'],
+  'mk.yok.karbon': ['Önce karbon miktarını seç.', 'Choose the carbon content first.'],
+  'mk.aria': ['{yer} mikroyapısı, temsili çizim: {ad}', '{yer} microstructure, schematic: {ad}'],
 });
 
 /* ------------------------------------------------------------------ */

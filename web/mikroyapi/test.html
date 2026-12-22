@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Mikroyapı testleri</title></head>
+<body style="font:14px/1.6 system-ui;max-width:900px;margin:20px auto">
+<h1>Mikroyapı testleri</h1><div id="c"></div>
+<script>let AILE = null; window.AILE_YUKLE = (ad, v) => { AILE = v; };</script>
+<script src="../veri/aile/Mn0.55_Si0.25_Cr1.2_Ni3.25_Mo0.115.js"></script>
+<script src="model.js"></script>
+<script src="cizim.js"></script>
+<script>
+'use strict';
+const S = [];
+const dene = (ad, f) => { let r; try { r = f(); } catch (e) { r = 'HATA ' + e.message; } S.push({ ad, gecti: r === true, sonuc: r }); };
+const esit = (a, b) => JSON.stringify(a) === JSON.stringify(b) || `beklenen ${JSON.stringify(b)}, gelen ${JSON.stringify(a)}`;
+const arada = (x, a, b) => (x >= a && x <= b) || `${x} aralık dışında [${a}, ${b}]`;
+const A9310 = { Mn: 0.55, Si: 0.25, Cr: 1.2, Ni: 3.25, Mo: 0.115 };
+
+const tek = (y) => ({ yuzey: y, cekirdek: null });
+for (const [o, C, DI, b] of [
+  ['firin', .45, 10, tek('perlitKaba')], ['hava', .45, 150, tek('perlitInce')], ['hava', .45, 151, tek('martenzit')],
+  ['yag', .45, 50, tek('martenzit')], ['yag', .45, 49.9, { yuzey: 'martenzit', cekirdek: 'beynit' }], ['yag', .45, 25, { yuzey: 'martenzit', cekirdek: 'beynit' }],
+  ['yag', .45, 24.9, tek('perlitInce')], ['su', .45, 15, tek('martenzit')], ['su', .1, 48, tek('martenzit')],
+  ['su', .1, 14.9, { yuzey: 'martenzit', cekirdek: 'perlitInce' }],
+]) dene(`durum ${o} C${C} DI${DI}`, () => esit(MIKRO.sogumaDurumu(o, C, DI), b));
+
+dene('9310 ötektoidi kesitten', () => arada(MIKRO.otektoid(AILE.rows).C, .35, .40));
+dene('9310 %0,1 C perlit payı', () => arada(MIKRO.perlitPay(.10, .37).perlit, .249, .251));
+dene('ötektoid üstü sementit', () => esit(MIKRO.perlitPay(1.0, .76).pro, 'sementit'));
+dene('ötektoidde tamamı perlit', () => esit(MIKRO.perlitPay(.76, .76), { pro: null, perlit: 1 }));
+dene('çözünmeyen karbür', () => { const q = MIKRO.cozunen(1, .6); return esit([q.C, +q.kalan.toFixed(3)], [.6, .066]); });
+dene('tamamı çözünürse karbür kalmaz', () => esit(MIKRO.cozunen(.4, .7), { C: .4, kalan: 0 }));
+// ---- yayımlanmış ölçümlerle karşılaştırma (ayrıntı: docs/mikroyapi-dogrulama.md) ----
+dene('ölçüm: lamel aralığı fırın 0,316 µm, hava 0,203 µm (±%15)', () => {
+  const S = (y) => MIKRO.tarif(y, { C: .71, we: .76, alas: {} }).aralik;
+  return Math.abs(S('perlitKaba') / .316 - 1) < .15 && Math.abs(S('perlitInce') / .203 - 1) < .15;
+});
+dene('ölçüm: 8,02/ΔT bağıntısı, 700–550 °C sabit sıcaklık (ortalama ≤ %20)', () => {
+  const o = [[25, 360], [75, 118], [125, 80], [175, 54]];
+  return o.reduce((t, [dT, nm]) => t + Math.abs(1000 * MIKRO.lamelAraligi(dT) / nm - 1), 0) / 4 <= .2;
+});
+dene('ölçüm: 100Cr6 kalıntı östenit, 760–920 °C (ortalama ≤ 3 puan)', () => {
+  const o = [[.546, .073, 5.4], [.639, .058, 4.9], [.703, .048, 6], [.771, .037, 7.7], [.834, .027, 8.7], [.906, .015, 11.4], [.973, .003, 14.7], [.99, 0, 16.3], [.99, 0, 17.9]];
+  return o.reduce((t, [C, kalan, x]) => t + Math.abs(100 * MIKRO.kalinti(C, { Mn: .435, Si: .191, Cr: 1.428 }) * (1 - kalan) - x), 0) / 9 <= 3;
+});
+dene('Fe₃C ağı parlak, perlit koyu çizilir (nital)', () => {
+  const c = document.createElement('canvas'); c.width = c.height = 200;
+  const t = MIKRO.tarif('perlitInce', { C: 1.3, we: .76, alas: {} }), [mx, my] = MIKRO.odak(t, 3);
+  MIKRO.ciz(c, t, { genislik: 40, mx, my, tohum: 3 });
+  const D = c.getContext('2d').getImageData(0, 0, 200, 200).data; let n = 0; for (let i = 0; i < D.length; i += 4) n += D[i] > 215;
+  return n / 40000 > .02 && n / 40000 < .35 && D[(100 * 200 + 100) * 4] > 215;
+});
+dene('kaynak değer: Fe-0,8C Ms ~218–245 °C', () => arada(MIKRO.ms(.8, {}), 218, 250));
+dene('kaynak değer: Fe-0,8C KM katsayısı ~0,0122–0,0131', () => arada(MIKRO.kmKatsayi(.8, {}), .0120, .0133));
+dene('9310 %1 C kalıntı östenit makul', () => arada(MIKRO.kalinti(1, A9310), .2, .6));
+dene('kalıntı östenit karbonla artar, Ms düşer', () => {
+  for (const a of [{}, A9310]) for (let C = .1; C < 1.5; C += .01) {
+    if (MIKRO.kalinti(C + .01, a) < MIKRO.kalinti(C, a)) return `C=${C.toFixed(2)} kalıntı azaldı`;
+    const d = MIKRO.ms(C, a) - MIKRO.ms(C + .01, a); if (d <= 0 || d > 6) return `C=${C.toFixed(2)} Ms adımı ${d}`;
+  } return true;
+});
+
+if (MIKRO.olc) {
+  const g = (C, ek = {}) => ({ C, alas: A9310, we: .37, ...ek });
+  for (const C of [.1, .2, .3]) dene(`çizim perlit payı C${C}`, () => { const t = MIKRO.tarif('perlitKaba', g(C)); return arada(MIKRO.olc(t, 3).perlit - t.perlit, -.02, .02); });
+  for (const C of [.6, 1.0]) dene(`çizim sementit ağı C${C}`, () => { const t = MIKRO.tarif('perlitKaba', g(C)); return arada(MIKRO.olc(t, 3).perlit - t.perlit, -.02, .02); });
+  for (const C of [.3, .6, .7, .8, .9, 1.0]) for (const tohum of [3, 8]) dene(`çizim kalıntı östenit C${C} tohum${tohum}`, () => { const t = MIKRO.tarif('martenzit', g(C)); return arada(MIKRO.olc(t, tohum).ostenit - t.kalinti, -.02, .02); });
+  dene('çıta payı karbonla azalır', () => { let o = 2; for (const C of [.6, .7, .8, .9, 1]) { const c = MIKRO.tarif('martenzit', g(C)).cita; if (c >= o) return `C=${C}`; o = c; } return o === 0 || o; });
+  dene('aynı tohum aynı resim, farklı tohum farklı', () => {
+    const al = (tohum) => { const c = document.createElement('canvas'); c.width = c.height = 64; MIKRO.ciz(c, MIKRO.tarif('martenzit', g(.8)), { genislik: 40, mx: 0, my: 0, tohum }); return c.toDataURL(); };
+    const a = al(1); al(2); return (a === al(1) && a !== al(2)) || 'uyuşmadı';
+  });
+}
+window.SONUC = { gecen: S.filter((s) => s.gecti).length, kalan: S.filter((s) => !s.gecti) };
+document.getElementById('c').innerHTML = `<p><b>${SONUC.gecen}/${S.length} geçti</b></p>` + S.map((s) => `<div style="color:${s.gecti ? '#2a7' : '#c33'}">${s.gecti ? '✓' : '✗'} ${s.ad}${s.gecti ? '' : ': ' + s.sonuc}</div>`).join('');
+</script>
+</body></html>

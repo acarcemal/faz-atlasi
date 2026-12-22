@@ -442,6 +442,32 @@ small.alfa { background: var(--ph-A); color: var(--metin); }
 .ortamlar label:has(input:checked) { border-color: var(--vurgu); background: var(--vurgu-acik); font-weight: 600; }
 .ortamlar input { accent-color: var(--vurgu); }
 
+/* Mikroyapı kartı (mikroyapi/kart.js) */
+.mk-resimler { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.mk-resimler figure { margin: 0; min-width: 0; }
+.mk-resimler figure[hidden] { display: none; }
+.mk-cerceve { position: relative; }
+.mk-cerceve canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 8px; cursor: grab; touch-action: pan-y; background: var(--yuzey-2); }
+.mk-cerceve canvas:active { cursor: grabbing; }
+.mk-cerceve canvas:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
+.mk-olcek { position: absolute; right: 8px; bottom: 8px; padding: 3px 6px 5px; border-radius: 4px; background: rgba(255, 255, 255, .88); color: #111; font-size: 11px; font-weight: 600; text-align: center; pointer-events: none; }
+.mk-olcek i { display: block; height: 3px; margin: 2px auto 0; background: #111; }
+.mk-resimler figcaption { margin-top: 6px; font-size: 12.5px; line-height: 1.4; }
+.mk-resimler figcaption b { display: block; }
+.mk-ayar { display: grid; gap: 8px; margin-top: 10px; font-size: 13px; }
+.mk-ayar label.mk-kay { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+.mk-ayar label.mk-kay input { grid-column: 1 / -1; width: 100%; margin: 0; }
+.mk-ayar label.mk-kay b { font-variant-numeric: tabular-nums; }
+.mk-ayar label[hidden], .mk-ayar div[hidden] { display: none; }
+.mk-ayar input { accent-color: var(--vurgu); }
+.mk-dugme { display: flex; gap: 6px; }
+.mk-dugme button { flex: 1; padding: 6px 10px; border: 1px solid var(--cizgi); border-radius: 8px; background: var(--yuzey-2); color: var(--metin); font-size: 13px; cursor: pointer; }
+.mk-dugme button:hover { border-color: var(--vurgu); }
+#kMikro.buyuk-mod { position: fixed; inset: 12px; z-index: 60; overflow: auto; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .55); }
+#kMikro.buyuk-mod .mk-resimler { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+#kMikro.buyuk-mod figure { width: 100%; max-width: 68vh; justify-self: center; }
+#kMikro.buyuk-mod .mk-ayar { max-width: 760px; margin-inline: auto; }
+
 /* =========================================================
    Sabit noktalar
    ========================================================= */

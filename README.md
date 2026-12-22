@@ -35,6 +35,8 @@ single web page in English and Turkish (**TR | EN** switch, top right), needs no
 - **Heat treatment by steel class:** transforming steels get Ae1/Ae3, carbide dissolution and hardening, normalizing, spheroidizing
   and stress-relieving windows; austenitic stainless steels get solution annealing, sensitization risk, σ, Ms (Eichelman–Hull) and
   Md30 (Angel) instead; duplex and ferritic grades have their own modes.
+- **Microstructure drawing:** the expected structure (ferrite + pearlite, Fe₃C network, spheroidal carbide, bainite, lath/plate martensite with
+  retained austenite, tempered martensite) is drawn from the calculated fractions, zoomable from 120 µm to 4 µm. Schematic, not a micrograph.
 - Expected structure for each quench medium, Ms, retained austenite, as-quenched hardness and hardenability (D<sub>I</sub>).
 - Every steel shows how well its class agrees with 746 measured Ac1/Ac3 temperatures (see *Validation*).
 - Every card has an info window (i) that explains the underlying metallurgy.
@@ -81,7 +83,7 @@ The Python scripts in `hesap/` are only needed to recalculate the data, not to u
 | Alloy families | Steels within a composition tolerance share an isopleth; split into sub-families where a steel's own Ae1, Ae3 or carbide/σ dissolution differs by > 5 °C | Own CALPHAD calculation per steel |
 | Heat-treatment regime | Ae1, Ae3, carbide dissolution, δ-ferrite, σ solvus of each steel's own composition (±2 °C); mode by steel class | MatCalc mc_fe; Eichelman & Hull (1953), Angel (1954) for austenitic stainless |
 | Alloy shift of critical temperatures (compositions without an isopleth) | Calculated binary curves + alloy coefficients | Andrews (1965); eutectoid carbon shift from Bain |
-| Ms, retained austenite | Empirical relations | Andrews (1965), Koistinen & Marburger (1959) |
+| Ms, retained austenite | Empirical relations | Andrews (1965) below 0.3% C, van Bohemen (2012) above 0.5% C; Koistinen & Marburger (1959) |
 | As-quenched hardness, hardenability | Empirical relations | Hodge & Orehoski (1946), ASTM A255 |
 
 ### Binary Fe–C: calculation vs. textbook values
@@ -185,6 +187,7 @@ The code and file names are in Turkish; the comments in each file explain what i
 | `web/kesit.js` | Alloy steel isopleths (calculated), shift to the selected steel |
 | `web/api.js` | Calculation server client; without a server the same requests are answered from `web/veri/kutuphane` and `web/veri/aile` |
 | `backend/` | Steel database, alloy families, isopleth tracing, heat-treatment regimes, validation, FastAPI ([details](backend/README.md)) |
+| `web/mikroyapi/` | Microstructure card: structure model, drawing engine, tests (`test.html`) |
 | `web/pin.js` | Pinned points and their cards |
 | `web/bilgi.js`, `web/bilgi_en.js` | Info windows (TR / EN), card collapsing |
 | `web/dil.js`, `web/dil_sec.js` | Language system: all interface text (TR / EN), TR \| EN switch |
@@ -204,6 +207,8 @@ The code and file names are in Turkish; the comments in each file explain what i
 - Steel composition ranges are the heat-analysis ranges from the relevant EN/ISO standards. Further compositions and designations:
   Mendeley Data, "A database of mechanical properties of steels" ([10.17632/jmwb9ddd43.1](https://doi.org/10.17632/jmwb9ddd43.1)) and
   "Steel classification database" ([10.17632/mfhvdv4b8z.1](https://doi.org/10.17632/mfhvdv4b8z.1)).
+- The idea of showing the microstructure at the selected point was inspired by [Oğuzhan Gül's fork](https://github.com/gulOguzhanSkry/faz-atlasi), which draws binary Fe–C
+  structures in 3D; its code is not used here.
 - **Validation data** — MAP_DATA_AUSTENMAT, L. Gavard, H.K.D.H. Bhadeshia, D.J.C. MacKay, S. Suzuki, *Mater. Sci. Technol.* 12 (1996)
   453–463, University of Cambridge; used for comparison only.
 
