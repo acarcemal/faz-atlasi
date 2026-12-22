@@ -70,7 +70,7 @@ sozlukEkle({
   'faz.D': ['δ-ferrit', 'δ-ferrite'],
   'faz.L': ['Sıvı (L)', 'Liquid (L)'],
   'faz.C': ['Sementit (Fe₃C)', 'Cementite (Fe₃C)'],
-  'lejant.cokfaz.ikili': ['İki fazlı bölge (çizgili)', 'Two-phase field (hatched)'],
+  'lejant.cokfaz.ikili': ['İki fazlı bölge (renklerin karışımı)', 'Two-phase field (blended color)'],
 
   // eksenler ve değişmez noktalar
   'eksen.C': ['Karbon (% ağırlık)', 'Carbon (wt%)'],
@@ -149,7 +149,7 @@ sozlukEkle({
   'faz.CHI': ['χ fazı (chi)', 'χ phase (chi)'],
   'faz.LAV': ['Laves fazı', 'Laves phase'],
   'faz.CU': ['ε-Cu (bakır çökeltisi)', 'ε-Cu (copper precipitate)'],
-  'lejant.cokfaz': ['Çok fazlı bölge (çizgili)', 'Multi-phase field (hatched)'],
+  'lejant.cokfaz': ['Çok fazlı bölge (renklerin karışımı)', 'Multi-phase field (blended color)'],
   'gk.Ae1': ['Östenit oluşmaya başlar', 'Austenite starts to form'],
   'gk.Ae3': ['Ferrit biter', 'Ferrite disappears'],
   'gk.Aecm': ['Son karbür çözünür', 'Last carbide dissolves'],
@@ -209,8 +209,8 @@ sozlukEkle({
 
   'kart.alas': ['Çelik ve alaşım', 'Steel & alloy'],
   'kart.alas.meta': ['% ağırlık', 'wt%'],
-  'ara.ph': ['Çelik ara: ad, numara ya da AISI (ör. 4140, 1.7225, yay)', 'Search steel: grade, number or AISI (e.g. 4140, 1.7225, spring)'],
-  'ara.aria': ['Çelik ara', 'Search steel'],
+  'ara.ph': ['Çelik ya da komut ara (ör. 4140, 1.7225, yay)', 'Search steels and commands (e.g. 4140, 1.7225, spring)'],
+  'ara.aria': ['Çelik ya da komut ara', 'Search steels and commands'],
   'ara.bos': ['Eşleşen çelik yok. Elementleri aşağıya girip kendi çeliğini kaydedebilirsin.', 'No matching steel. Enter the elements below and save your own.'],
   'hesap.var': ['hesap', 'calc'],
   'hesap.var.ipucu': ['Gerçek hesap (CALPHAD kesiti) hazır', 'Calculated CALPHAD isopleth available'],
@@ -240,6 +240,7 @@ sozlukEkle({
   'katman.faz': ['Faz renkleri', 'Phase colors'],
   'katman.bant': ['Isıl işlem bantları', 'Heat-treatment windows'],
   'katman.emp': ['Empirik çizgiler (A1′, A3′, Acm′)', 'Empirical lines (A1′, A3′, Acm′)'],
+  'katman.izgara': ['Izgara', 'Grid'],
   'katman.etiket': ['Bölge adları', 'Field labels'],
   'katman.empNot': ['Empirik çizgiler alaşım elementi girilince açılır (alaşımsızken hesaplanan sınırlarla aynıdır).',
     'Empirical lines become available once alloying elements are entered (without alloying they coincide with the calculated boundaries).'],
@@ -274,8 +275,8 @@ sozlukEkle({
     'High Ni: at equilibrium, austenite is stable even below 550 °C (the calculated range); in practice this transformation is extremely sluggish.'],
   'not.karburCozunme': ['Ferrit bittikten sonra Cr/Mo karbürleri {T} °C\'ye kadar östenitte çözünmeden kalır. Karbürlerin tamamen çözünmesi (en yüksek sertleşebilirlik) isteniyorsa östenitleme {T30} °C\'nin üstünde yapılmalıdır; üretici tablolarının daha yüksek sıcaklık önermesinin sebebi budur.',
     'Once the ferrite is gone, Cr/Mo carbides persist in the austenite up to {T} °C. For complete carbide dissolution (maximum hardenability), austenitize above {T30} °C — which is why steel suppliers recommend higher temperatures.'],
-  'not.empirikKarsilastirma': ['Empirik (Andrews) karşılaştırma: A1′ {A1} °C · {ikinci} °C (Katmanlar → Empirik çizgiler ile noktalı olarak görülebilir)',
-    'Empirical (Andrews) comparison: A1′ {A1} °C · {ikinci} °C (show as dotted lines via Layers → Empirical lines)'],
+  'not.empirikKarsilastirma': ['Empirik (Andrews) karşılaştırma: A1′ {A1} °C · {ikinci} °C (araç çubuğundaki Empirik çizgiler düğmesiyle noktalı olarak görülebilir)',
+    'Empirical (Andrews) comparison: A1′ {A1} °C · {ikinci} °C (shown as dotted lines with the Empirical lines button on the toolbar)'],
   'not.hiperSertlestirme': ['Hiperötektoidde sertleştirme <b>Acm üstüne çıkılmadan</b> A1 + 30–50 °C\'de yapılır: Acm üstü tane irileşmesi, fazla kalıntı östenit ve çatlama riski getirir. Çözünmemiş Fe₃C aşınma direncine katkı verir.',
     'Hypereutectoid steels are hardened from A1 + 30–50 °C, <b>without going above Acm</b>: austenitizing above Acm coarsens the grain, increases retained austenite and raises the risk of quench cracking. Undissolved Fe₃C adds to wear resistance.'],
   'not.ureticiEmpirik': ['Not: Cr, Mo, V gibi karbür yapıcılar içeren çeliklerde karbürlerin çözünmesi için üretici tabloları genelde bu bantların 20–40 °C üstünü önerir (ör. 42CrMo4 sertleştirme 820–860 °C). Kesin değer için çeliğin veri sayfasına bakılmalı.',
@@ -331,6 +332,36 @@ sozlukEkle({
 });
 
 /* ------------------------------------------------------------------ */
+/* Program kabuğu: araç çubuğu, paneller, arama, durum çubuğu (arayuz.js) */
+/* ------------------------------------------------------------------ */
+sozlukEkle({
+  'panel.islem': ['Isıl işlem', 'Heat treat'],
+  'panel.sogu': ['Soğuma', 'Cooling'],
+  'panel.nokta': ['Nokta', 'Point'],
+  'panel.celik': ['Çelik', 'Steel'],
+  'serit.aria': ['Paneller', 'Panels'],
+  'serit.uyari': ['{ad}: uyarı var', '{ad}: has a warning'],
+  'alet.aria': ['Diyagram araçları', 'Diagram tools'],
+  'alet.sigdir': ['Ekrana sığdır', 'Fit to window'],
+  'alet.arti': ['Yakınlaştır', 'Zoom in'],
+  'alet.eksi': ['Uzaklaştır', 'Zoom out'],
+  'gorunum.ozel': ['Yakınlaştırılmış', 'Zoomed'],
+  'ara.kisa': ['Çelik, komut', 'Steel, command'],
+  'ara.ac': ['Çelik ara', 'Search steels'],
+  'belge.ikili': ['ikili denge diyagramı', 'binary equilibrium diagram'],
+  'belge.hesap': ['hesaplanmış kesit', 'calculated isopleth'],
+  'belge.empirik': ['empirik model', 'empirical model'],
+  'durum.ikili': ['Kaynak: pycalphad · denge değerleri', 'Source: pycalphad · equilibrium values'],
+  'durum.empirik': ['Diyagram: ikili Fe–C (pycalphad) · alaşım etkisi empirik', 'Diagram: binary Fe–C (pycalphad) · alloy effect empirical'],
+  'komut': ['komut', 'command'],
+  'komut.panel': ['{ad} paneli', '{ad} panel'],
+  'komut.mod': ['Mod: {ad}', 'Mode: {ad}'],
+  'komut.gorunum': ['Görünüm: {ad}', 'View: {ad}'],
+  'komut.mikro': ['Mikroyapı penceresi', 'Microstructure window'],
+  'komut.bant': ['{ad} bandı', '{ad} window'],
+});
+
+/* ------------------------------------------------------------------ */
 /* Mikroyapı kartı (mikroyapi/kart.js)                                 */
 /* ------------------------------------------------------------------ */
 sozlukEkle({
@@ -373,10 +404,10 @@ sozlukEkle({
 sozlukEkle({
   'pin.sertlestirme': ['Sertleştirme', 'Hardening'],
   'pin.kesit': ['{ad} kesiti', '{ad} isopleth'],
-  'pin.fark': ['Turuncu noktaya göre', 'vs. orange point'],
+  'pin.fark': ['Seçili noktaya göre', 'vs. selected point'],
   'pin.kisayol': ['Tık: buraya git · Sağ tık: sil', 'Click: go here · Right-click: delete'],
   'pin.ekle': ['Sabitle', 'Pin'],
-  'pin.ekle.ipucu': ['Turuncu noktayı sabitle (ya da Shift+tık)', 'Pin the orange point (or Shift+click)'],
+  'pin.ekle.ipucu': ['Seçili noktayı sabitle (ya da Shift+tık)', 'Pin the selected point (or Shift+click)'],
   'pin.tekSil': ['Sabiti sil', 'Remove pin'],
   'pin.tekSil.ipucu': ['Sabit noktayı sil', 'Remove the pinned point'],
   'pin.menu': ['Sabitleri sil ({n})', 'Remove pins ({n})'],
