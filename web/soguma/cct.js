@@ -118,7 +118,7 @@ window.Cct = (() => {
     const HV = (oran.ferrit + oran.perlit) * s.ferritPerlit + oran.beynit * s.beynit + oran.martenzit * s.martenzit + oran.kalinti * s.ostenit;
     if (b.C < EN_AZ_C || ELEMENTLER.some((e) => b[e] > EN_COK[e])) uyarilar.push({ kod: 'bilesim_disi' });
     if (b.C > YUKSEK_C && hiz_C_s < YAVAS) uyarilar.push({ kod: 'yuksek_karbon_yavas' });
-    if (Object.keys(bilesim).some((e) => e !== 'Fe' && !ELEMENTLER.includes(e) && bilesim[e] > 0.05)) uyarilar.push({ kod: 'element_yok_sayildi' });
+    if (Object.keys(bilesim).some((e) => e !== 'Fe' && !ELEMENTLER.includes(e) && bilesim[e] > (e === 'B' ? 0.0005 : 0.05))) uyarilar.push({ kod: 'element_yok_sayildi' });
     return { oran, baslangic, HV, HRC: HRC(HV), uyarilar };
   }
   /** Sertlik bandı, HV: hız yarısı ve iki katıyken çıkan uçlar ± ortalama sapma payı */

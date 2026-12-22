@@ -126,18 +126,20 @@ const KOMUTLAR = [
   ...PANELLER.map((p) => ({ ad: t('komut.panel', { ad: t('panel.' + p.k) }), calistir: p.isil ? isilde(() => panelAc(p.k)) : () => panelAc(p.k) })),
   { ad: t('komut.mod', { ad: t('mod.faz') }), calistir: () => detayAyarla(false) },
   { ad: t('komut.mod', { ad: t('mod.detay') }), calistir: () => detayAyarla(true) },
+  { ad: t('komut.mod', { ad: t('mod.yuzey') }), calistir: () => YUZEY.ayarla(true), her: true },
   ...BANTLAR.map((b) => ({ ad: t('komut.bant', { ad: b.ad }), calistir: isilde(() => { st.bant[b.k] = !st.bant[b.k]; st.katman.bant = true; guncelle(); }) })),
   ...KATMANLAR.filter((k) => k.k !== 'emp').map((k) => ({ ad: k.ad, calistir: () => { st.katman[k.k] = !st.katman[k.k]; guncelle(); } })),
   ...Object.keys(GORUNUM).map((g) => ({ ad: t('komut.gorunum', { ad: t('gorunum.' + g) }), calistir: () => gorunumUygula(g) })),
   { ad: t('komut.mikro'), calistir: isilde(() => { panelAc('sogu'); if (!mikroBuyuk()) mikroDugme.click(); }) },
   { ad: t('pin.ekle.ipucu'), calistir: () => pinEkle(st.C, st.T) },
-  { ad: t('ust.tema.ipucu'), calistir: () => temaBtn.click() },
-  { ad: t('ust.yontem'), calistir: () => bilgiAc('yontem') },
+  { ad: t('ust.tema.ipucu'), calistir: () => temaBtn.click(), her: true },
+  { ad: t('ust.yontem'), calistir: () => bilgiAc('yontem'), her: true },
   { ad: t('diyagram.bilgi'), calistir: () => bilgiAc('diyagram') },
 ];
 ARAMA_EK.push((q) => (q.length < 2 ? '' : KOMUTLAR.map((k, i) => (sade(k.ad).includes(q)
   ? `<div class="celik-oge komut" data-secim="c:${i}" role="option"><b>${k.ad}</b> <span class="soluk">${t('komut')}</span></div>` : '')).join('')));
-ARAMA_KOMUT = (i) => KOMUTLAR[+i].calistir();
+// her: yüzey sertleştirme sekmesinden çıkmadan çalışan komut; ötekiler diyagrama ait
+ARAMA_KOMUT = (i) => { const k = KOMUTLAR[+i]; if (!k.her) YUZEY.ayarla(false); k.calistir(); };
 document.addEventListener('keydown', (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'k' || bilgiPencere.open) return;
   e.preventDefault();

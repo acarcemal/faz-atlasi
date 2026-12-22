@@ -1,14 +1,15 @@
 # Yüzey sertleştirme ekranı
 
-Durum: ekran ve su verme hesabı yazıldı, deneme sayfasında çalışıyor. Ana sayfaya **bağlanmadı**.
+Durum: ana sayfada üçüncü sekme olarak çalışıyor.
 
 ## Dosyalar
 
 - `web/yuzey/sertlestirme.js`: `Karburleme`, `Isitma` ve `Cct`'yi birleştirir. DOM yok. Test: `hesap/test_sertlestirme.html`.
 - `web/yuzey/ekran.js`, `ekran.css`: ekran ve iki dilli metinler. `app.js`'e bağlı değildir; `style.css` ve `dil.js` ister.
   `const e = YuzeyEkrani.kur(kutu, { oner: (ad) => … }); e.celik({ ad, bilesim, veri })`. `veri`: çeliğin kesit dosyası ya da null.
-- Deneme sayfası `web/_yuzey.html` (gitignore'da). Ana sayfaya bağlarken `arayuz.js`'teki mod mantığı (`st.detay`, iki durumlu) üçüncü
-  mod için genişletilmeli.
+- `web/yuzey/bagla.js`: sekmeyi ana sayfaya bağlar. Yüzey sekmesi açıkken `st.detay` açık kalır; çelik seçimi ve kesit yükleme ısıl
+  işlem modunun kodundan yürür. Dil değişince seçilen yöntem ve sayılar `YUZEY.durum()` ile korunur.
+- Aramadaki komutlardan yalnız `her: true` olanlar bu sekmeden çıkmadan çalışır.
 
 ## Su verme
 
@@ -55,6 +56,9 @@ Test bu noktaya geniş sınır (60 puan) koyar; başarı sayılmaz.
 - %0,7 C üstünde indüksiyon ve alev "güvenilmez": karbür çözünmesi hesaplanmıyor.
 - Islah edilmiş başlangıçta sertlik kullanıcıdan alınır; sertleşen bölgenin altındaki fazla temperlenmiş dar bölge hesaplanmaz.
 - Yüzeyde martenzit + kalıntı östenit %90'ın altındaysa "soğutma yetmiyor" uyarısı çıkar.
+- Alaşımsız çelikte (Cr + Mo + Ni < %0,4) çekirdekte %5'ten çok martenzit çıkarsa "gerçekte daha yumuşak olabilir" uyarısı çıkar.
+- İndüksiyon ve alevde yüzeyin en az yarısı martenzit değilse derinlik verilmez ("Sertleşmedi").
+- Kütüphanedeki 546 çeliğin 246'sı `Cct` bileşim aralığında; ötekilerde sayı yerine açıklama çıkar (ör. 18CrNiMo7-6: Cr %1,65, sınır %1,6).
 - Mikroyapı resmi: her yapı `MIKRO.ciz` ile ayrı çizilir, hesaplanan paylar kadar alanda birleştirilir. Yerleşim temsilidir.
 - Sertlikler menevişten öncedir.
 - Mn'ın 1,0 sınırını az aşması (16MnCr5, 20MnCr5) yalnız not olarak yazılır; derinliğe etkisi %5'in altında.

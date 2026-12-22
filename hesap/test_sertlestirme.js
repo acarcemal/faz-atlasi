@@ -106,6 +106,15 @@ test('Soğutma yetmediği için sertleşmeyen yüzeyin nedeni söylenir', () => 
   const kod = (s) => s.uyarilar.some((u) => u.kod === 'sogutma_yavas'), C15 = { C: 0.15, Mn: 0.45, Si: 0.25 };
   dogru(kod(kos(KARB, { bilesim: C15 })) && !kod(kos(KARB)) && !kod(kos(IND)) && !kod(kos(IND, { T: 650 })), 'uyarı yanlış yerde');
 });
+test('Alaşımsız çeliğin çekirdeğinde martenzit çıkarsa bunun fazla olabileceği söylenir', () => {
+  const C45 = { C: 0.44, Mn: 0.86, Si: 0.15 }, kod = (s) => s.uyarilar.some((u) => u.kod === 'cekirdek_alasimsiz');
+  dogru(kod(kos(KARB, { bilesim: C45, ortam: 'su' })), 'uyarı yok');
+  dogru(!kod(kos(KARB)) && !kod(kos(KARB, { ortam: 'su' })) && !kod(kos(IND, { bilesim: C45 })), 'uyarı yanlış yerde');
+});
+test('Yüzeyin yarısı bile martenzit olmadıysa sertleşme derinliği verilmez', () => {
+  const C10 = { C: 0.1, Mn: 0.45, Si: 0.2 }, D = { A1: 727, A3: 860 };
+  dogru(kos(IND, { yontem: 'alev', sure_s: 20, bilesim: C10, donusum: D }).derinlik_mm === 0, 'C10'); dogru(kos(IND).derinlik_mm > 0, '42CrMo4');
+});
 test('%0,7 üstü karbonda indüksiyon ve alev güvenilmez sayılır', () => {
   dogru(kos(IND, { bilesim: { C: 0.8, Mn: 0.25, Si: 0.2 }, donusum: { A1: 727, A3: 740 } }).guvenilmez, 'işaret yok');
 });

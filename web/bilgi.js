@@ -338,6 +338,12 @@ Ac değerleriyle uyumludur.</p>
   <li>Ms: Andrews (1965), %0,5 C üstünde van Bohemen, <i>Mater. Sci. Technol.</i> 28 (2012) 487. Kalıntı östenit: Koistinen &amp; Marburger (1959), hız katsayısı van Bohemen (2012).</li>
   <li>Tam martenzit sertliği: Hodge &amp; Orehoski (1946). Sertleşebilirlik: ASTM A255 (Grossmann D<sub>I</sub>), tane boyutu 7.</li>
 </ul>
+<h4>Yüzey sertleştirme</h4>
+<ul>
+  <li>Karbürleme: karbonun çelikte yayılması, Lee ve ark. (2011) difüzyon katsayısıyla adım adım çözülür. İndüksiyon ve alev: ısının parçada yayılması çözülür.</li>
+  <li>Soğutma ölçümleri: su, <i>ISIJ Int.</i> 54 (2014) 1396; yağ, Aronsson Rindby &amp; Sahlin, Chalmers (2012); polimer, Farrera Buenrostro ve ark., <i>Mater. Res. Express</i> 11 (2024) 016515.</li>
+  <li>Yağda soğutulan 16MnCr5 çubuklarda ölçülen sertlikten ortalama 19 HV sapar. Alaşımsız çelikte çekirdek gerçekte daha yumuşak olabilir. Alev derinliği ve polimerle elde edilen sertlik ölçümle sınanmadı.</li>
+</ul>
 <h4>Çelik kütüphanesi ve alaşım aileleri</h4>
 <p>Karbon, düşük alaşımlı, sementasyon, yay, rulman, takım ve paslanmaz sınıflarında <b>546 çelik</b> (EN/ISO standartları ve iki açık Mendeley veri seti);
 EN, W.Nr., AISI/SAE, UNS, ASTM, JIS ve GOST normlarıyla aranabilir. Yakın alaşımlı çelikler <b>336 hesaplanmış alaşım ailesi kesitini</b> paylaşır;

@@ -25,6 +25,8 @@ window.Sertlestirme = (() => {
     difuzyon_bilesim_disi: { tr: 'Bileşim, karbon difüzyonu bağıntısının türetildiği aralığı aşıyor (Mn en çok %1,0). Az aşımda etkisi küçüktür.', en: 'Composition exceeds the range the carbon diffusion equation was derived from (Mn up to 1.0 %). A small excess has little effect.' },
     cekirdek_ferrit: { tr: 'Su verme sıcaklığı çekirdeğin A3 sıcaklığının altında: çekirdekte ferrit kalır, gerçek çekirdek hesaplanandan yumuşak olur.', en: 'The quench temperature is below A3 of the core: ferrite remains there, so the real core is softer than calculated.' },
     sogutma_yavas: { tr: 'Bu soğutma, yüzeyi tam sertleştirmeye yetmiyor: martenzitin yanında daha yumuşak yapılar oluşuyor. Daha hızlı soğutma, daha ince parça ya da alaşımı yüksek çelik gerekir.', en: 'This quench is too slow to harden the surface fully: softer structures form beside martensite. A faster quench, a thinner part or a more alloyed steel is needed.' },
+    // Ø25,4 mm 1045, su: merkezde ölçülen martenzit %6, hesap %56 (ISIJ Int. 54, 2014, 1396)
+    cekirdek_alasimsiz: { tr: 'Alaşımsız çelikte hesap, çekirdekte gerçekte olandan fazla martenzit bulabilir: çekirdek buradaki sayıdan yumuşak olabilir.', en: 'In unalloyed steel the calculation can find more martensite in the core than really forms: the core may be softer than the number here.' },
     yuksek_karbon_isitma: { tr: '%0,7’den çok karbonlu çelikte karbürlerin çözünmesi zaman alır. Hesap bunu göstermez.', en: 'Above 0.7 % C the carbides need time to dissolve. The calculation does not include this.' },
     hizli_isitma_serti: { tr: 'Hızlı ısıtılan yüzeylerde ölçülen sertlik, bu hesabın verdiğinden yüksek çıkabilir (42CrMo4 ile yapılan bir deneyde 750–900 HV ölçülmüş).', en: 'Rapidly heated surfaces can be harder than calculated here (750–900 HV was measured in one study on 42CrMo4).' },
     islah_yumusama: { tr: 'Sertleşen bölgenin hemen altında ıslah edilmiş çelik fazla temperlenip yumuşar. Bu dar bölge hesaplanmadı.', en: 'Just below the hardened zone the prehardened steel is over-tempered and softens. This narrow zone is not calculated.' },
@@ -148,8 +150,10 @@ window.Sertlestirme = (() => {
     Cct.hesapla(girdi.bilesim, { hiz_C_s: 30 }).uyarilar.forEach((u) => uyar(u.kod));
     const noktalar = Array.from({ length: NOKTA + 1 }, (_, i) => nokta(son * i / NOKTA)), cekirdek = nokta(yarisi(girdi.geometri));
     if (noktalar[0].ostenit === 1 && noktalar[0].oran.martenzit + noktalar[0].oran.kalinti < 0.9) uyar('sogutma_yavas');
+    const { Cr = 0, Mo = 0, Ni = 0 } = girdi.bilesim;
+    if (Cr + Mo + Ni < 0.4 && cekirdek.ostenit > 0 && cekirdek.oran.martenzit > 0.05) uyar('cekirdek_alasimsiz');
     noktalar.forEach((n) => (n.uyarilar || []).forEach((u) => uyar(u.kod)));
-    const sinirHV = karbur ? CHD_HV : SHD_ORANI * noktalar[0].HV, sertlesti = karbur || noktalar[0].ostenit > 0;
+    const sinirHV = karbur ? CHD_HV : SHD_ORANI * noktalar[0].HV, yuzey = noktalar[0].oran, sertlesti = karbur || yuzey.martenzit + yuzey.kalinti >= 0.5;
     const uyarilar = [...kodlar].map((kod) => ({ kod })), guvenilmez = uyarilar.some((u) => GUVENSIZ.includes(u.kod));
     return { noktalar, cekirdek, nokta, sinirHV, derinlik_mm: sertlesti ? sinirDerinligi(noktalar, cekirdek, sinirHV) : 0,
       pay: guvenilmez ? null : PAY[girdi.yontem], uyarilar, guvenilmez, ...ek };

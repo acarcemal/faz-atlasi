@@ -17,7 +17,8 @@
 <meta property="og:image:alt" content="Faz Atlası: calculated isopleth of 42CrMo4 steel with heat-treatment windows">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffd400'/%3E%3Cpath d='M7 9l8 13 10-9M7 22h18' fill='none' stroke='%231b1b1b' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="yuzey/ekran.css?v=1">
 <script>
   // kayıtlı tema seçimi sayfa çizilmeden uygulansın (beyaz parlama olmasın)
   try { const t = localStorage.getItem('fec-tema'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch (e) {}
@@ -31,6 +32,7 @@
     <nav class="mod" data-t-aria="mod.etiket">
       <button id="modFaz" class="aktif" aria-pressed="true" data-t="mod.faz">Faz diyagramı</button>
       <button id="detayBtn" aria-pressed="false" data-t="mod.detay">Isıl işlem &amp; alaşım</button>
+      <button id="modYuzey" aria-pressed="false" data-t="mod.yuzey">Yüzey sertleştirme</button>
     </nav>
 
     <div class="celik-ara">
@@ -120,6 +122,9 @@
     <nav class="serit" id="serit" data-t-aria="serit.aria"></nav>
   </main>
 
+  <!-- yüzey sertleştirme sekmesi (yuzey/ekran.js, yuzey/bagla.js) -->
+  <section id="yuzeyAlan" class="yuzey-alan" data-t-aria="mod.yuzey" hidden><div id="yuzeyEkran"></div></section>
+
   <footer class="durum">
     <span id="durumNokta"></span><span id="durumFaz"></span>
     <span class="ipucu" id="ipucu"></span>
@@ -138,7 +143,7 @@
   <div class="bp-govde" id="bpGovde" tabindex="-1" autofocus></div>
 </dialog>
 
-<script src="dil.js?v=30"></script>
+<script src="dil.js?v=31"></script>
 <script>htmlDiliUygula(); document.title = t('sayfa.baslik');</script>
 <script src="veri/fe_c.js?v=3"></script>
 <script src="veri/celikler.js?v=18"></script>
@@ -153,12 +158,18 @@
 <script src="mikroyapi/model.js?v=3"></script>
 <script src="mikroyapi/paslanmaz.js?v=1"></script>
 <script src="mikroyapi/cizim.js?v=3"></script>
-<script src="detay.js?v=29"></script>
+<script src="detay.js?v=30"></script>
 <script src="mikroyapi/kart.js?v=3"></script>
 <script src="pin.js?v=21"></script>
-<script src="bilgi_en.js?v=28"></script>
-<script src="bilgi.js?v=28"></script>
-<script src="arayuz.js?v=3"></script>
+<script src="bilgi_en.js?v=29"></script>
+<script src="bilgi.js?v=29"></script>
+<script src="soguma/cct.js?v=1"></script>
+<script src="yuzey/karburleme.js?v=1"></script>
+<script src="yuzey/isitma.js?v=1"></script>
+<script src="yuzey/sertlestirme.js?v=1"></script>
+<script src="yuzey/ekran.js?v=1"></script>
+<script src="arayuz.js?v=4"></script>
+<script src="yuzey/bagla.js?v=1"></script>
 <script src="dil_sec.js?v=20"></script>
 </body>
 </html>

@@ -35,13 +35,16 @@ window.YuzeyEkrani = (() => {
     'ys.kapsam': ['Bu çelikte sertlik hesaplanamıyor: bileşimi, sertlik bağıntılarının sınandığı aralığın dışında.', 'Hardness cannot be calculated for this steel: its composition is outside the range the hardness equations were checked for.'],
     'ys.oner.karb': ['Bu çeliğin karbonu yüksek. Karbürleme, %0,25’ten az karbonlu çeliklere yapılır; yoksa çekirdek de sertleşir.', 'This steel is high in carbon. Carburizing is for steels below 0.25 % C; otherwise the core hardens too.'],
     'ys.oner.ind': ['Bu çeliğin karbonu düşük, yüzeyi pek sertleşmez. İndüksiyon ve alev için %0,35–0,55 karbonlu çelik uygundur.', 'This steel is low in carbon, so its surface gains little hardness. Induction and flame suit steels with 0.35–0.55 % C.'],
-    'ys.dene': ['{ad} dene', 'Try {ad}'], 'ys.celikSec': ['Önce bir çelik seç.', 'Pick a steel first.'],
+    'ys.dene': ['{ad} dene', 'Try {ad}'], 'ys.celikSec': ['Önce yukarıdaki aramadan bir çelik seç.', 'First pick a steel in the search box above.'],
+    'ys.kesitHata': ['Çeliğin sıcaklık verisi yüklenemedi.', 'Could not load the temperature data of this steel.'],
   });
 
   const say = (n, d = 0) => (Math.abs(n) < 0.5 * 10 ** -d ? 0 : Number(n)).toLocaleString(YEREL, { minimumFractionDigits: d, maximumFractionDigits: d });
   const yz = (f, d = 0) => (DIL === 'tr' ? '%' + say(f, d) : say(f, d) + ' %');
   const hvYaz = (a) => say(Math.round(a / 10) * 10);
   const SVG = 'http://www.w3.org/2000/svg';
+  // uygulamanın sayı kutusu kuralı (app.js): TR virgül, EN nokta; okurken ikisi de geçerli. ↑/↓ data-adim ile app.js'te
+  const sayiMetni = (n) => (Number.isFinite(n) ? (DIL === 'tr' ? String(n).replace('.', ',') : String(n)) : '');
   // alan: [sözlük anahtarı, birim, en az, en çok, adım]
   const ALAN = {
     boy: [null, 'mm', 5, 300, 1], kT: ['ys.kT', '°C', 850, 1050, 5], kSure: ['ys.kSure', 'ys.saat', 0.25, 60, 0.5], kCp: ['ys.kCp', '% C', 0.4, 1.3, 0.05],
@@ -81,13 +84,14 @@ window.YuzeyEkrani = (() => {
     cx.putImageData(son, 0, 0);
   }
 
-  function kur(kutu, { oner = null } = {}) {
+  function kur(kutu, { oner = null, ayar = null } = {}) {
     const st = { yontem: 'karburleme', tip: 'silindir', taban: 'normalize', dif: false, x: null,
       boy: 25, kT: 925, kSure: 4, kCp: 0.9, dSure: 1, dCp: 0.75, suT: 840, iT: 1000, iSure: 2, f: 100, tabanHV: 300,
       ortam: { karburleme: 'yag', induksiyon: 'polimer', alev: 'su' }, sure: { induksiyon: 2, alev: 20 } };
+    for (const k in st) if (ayar && ayar[k] != null) st[k] = ayar[k];
     let celik = null, sonuc = null, zaman = 0, resimZaman = 0;
 
-    const giris = (ad) => { const [k, b, a, c, adim] = ALAN[ad]; return `<label data-alan="${ad}"><span>${k ? t(k) : ''}</span><input type="number" inputmode="decimal" min="${a}" max="${c}" step="any" data-adim="${adim}" value="${st[ad]}"><i>${b.startsWith('ys.') ? t(b) : b}</i></label>`; };
+    const giris = (ad) => { const [k, b, a, c, adim] = ALAN[ad]; return `<label data-alan="${ad}"><span>${k ? t(k) : ''}</span><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-adim="${adim}" value="${sayiMetni(st[ad])}"><i>${b.startsWith('ys.') ? t(b) : b}</i></label>`; };
     const secim = (ad, secenekler, sinif) => `<div class="ortamlar ${sinif}" role="radiogroup" data-secim="${ad}">${secenekler.map((s) => `<label><input type="radio" name="ys-${ad}" value="${s}"><span>${t('ys.' + s)}</span></label>`).join('')}</div>`;
     kutu.classList.add('ys');
     kutu.innerHTML = `
@@ -131,14 +135,14 @@ window.YuzeyEkrani = (() => {
     const alanAdi = (ad) => (ad === 'boy' ? t(st.tip === 'silindir' ? 'ys.cap' : 'ys.kalinlik') : t(ALAN[ad][0]));
     const kullanilan = () => ['boy', ...ALANLAR[st.yontem].filter((a) => st.dif || !a.startsWith('d')), ...(isitma() && st.taban === 'islah' ? ['tabanHV'] : [])];
     function formYaz() {
-      for (const [ad, e] of Object.entries(alanlar)) { e.hidden = !kullanilan().includes(ad); const i = e.querySelector('input'); if (document.activeElement !== i) i.value = st[ad]; }
+      for (const [ad, e] of Object.entries(alanlar)) { e.hidden = !kullanilan().includes(ad); const i = e.querySelector('input'); if (document.activeElement !== i) i.value = sayiMetni(st[ad]); }
       alanlar.boy.querySelector('span').textContent = alanAdi('boy');
       R.difKutu.hidden = isitma(); R.difAlan.hidden = isitma() || !st.dif; R.dif.checked = st.dif; R.tabanKutu.hidden = !isitma();
       const deger = { yontem: st.yontem, tip: st.tip, taban: st.taban, ortam: st.ortam[st.yontem] };
       for (const k of kutu.querySelectorAll('[data-secim]')) for (const i of k.querySelectorAll('input')) { i.checked = i.value === deger[k.dataset.secim]; i.parentElement.classList.toggle('secili', i.checked); }
       R.ortamNot.textContent = t('ys.ortam.' + deger.ortam);
       const yuksek = celik && celik.bilesim.C > 0.25, uygunsuz = celik && (isitma() ? celik.bilesim.C < 0.3 : yuksek), ad = isitma() ? '42CrMo4' : '16MnCr5';
-      R.oneri.innerHTML = uygunsuz ? `<div class="ys-bilgi">${t(isitma() ? 'ys.oner.ind' : 'ys.oner.karb')}${oner ? `<br><button type="button" class="kucuk-buton">${t('ys.dene', { ad })}</button>` : ''}</div>` : '';
+      R.oneri.innerHTML = uygunsuz ? `<div class="ys-bilgi">${t(isitma() ? 'ys.oner.ind' : 'ys.oner.karb')}${oner ? `<br><button type="button" class="kucuk-buton">${t('ys.dene', { ad })}</button>` : ''}</div>` : !celik && oner ? `<button type="button" class="kucuk-buton ys-dene">${t('ys.dene', { ad })}</button>` : '';
       const b = R.oneri.querySelector('button'); if (b) b.onclick = () => oner(ad);
     }
     /** Aralık dışı ilk alanın iletisi ya da null */
@@ -151,7 +155,7 @@ window.YuzeyEkrani = (() => {
       }
       return ileti;
     }
-    for (const [ad, e] of Object.entries(alanlar)) e.querySelector('input').oninput = (o) => { st[ad] = o.target.value === '' ? NaN : +o.target.value; if (ad === 'iSure') st.sure[st.yontem] = st.iSure; planla(); };
+    for (const [ad, e] of Object.entries(alanlar)) e.querySelector('input').oninput = (o) => { st[ad] = Number(o.target.value.trim().replace(',', '.') || NaN); if (ad === 'iSure') st.sure[st.yontem] = st.iSure; planla(); };
     R.dif.onchange = () => { st.dif = R.dif.checked; st.x = null; formYaz(); planla(); };
     kutu.addEventListener('change', (o) => {
       const ad = o.target.type === 'radio' && o.target.closest('[data-secim]')?.dataset.secim; if (!ad) return;
@@ -308,6 +312,7 @@ window.YuzeyEkrani = (() => {
     return {
       celik(c) { celik = c; R.celikAd.textContent = c ? c.ad : ''; st.x = null; formYaz(); planla(0); },
       yontem(y) { st.yontem = y; st.x = null; if (isitma()) st.iSure = st.sure[y]; formYaz(); planla(0); },
+      ayar: () => ({ ...st }),
       durum: () => ({ ...st, sonuc }),
     };
   }

@@ -496,7 +496,7 @@ small.alfa { background: var(--ph-A); }
 }
 /* Telefon: üstte diyagram, altta tek panel, en altta panel sekmeleri */
 @media (max-width: 760px) {
-  .uygulama { grid-template-rows: auto auto minmax(0, 1fr); }
+  .uygulama { grid-template-rows: auto auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
   .durum { display: none; }
   .appbar { flex-wrap: wrap; gap: 0 8px; padding: 0 4px 0 12px; position: relative; }
   .marka { padding: 10px 0; }
@@ -509,7 +509,7 @@ small.alfa { background: var(--ph-A); }
   .dil-sec { margin: 0; }
   .dil-sec button { min-width: 28px; padding: 0; }
   .mod { order: 9; width: calc(100% + 16px); margin: 0 -4px 0 -12px; overflow-x: auto; scrollbar-width: none; }
-  .mod button { flex: 1 0 auto; height: 36px; }
+  .mod button { flex: 1 0 auto; height: 36px; padding: 3px 7px 0; }
   .secenek { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 92px; gap: 10px; padding: 5px 10px 3px; }
   .belge { display: none; }
   .alan { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 5px; }

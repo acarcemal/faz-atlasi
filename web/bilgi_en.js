@@ -345,6 +345,12 @@ values in the literature.</p>
   <li>Ms: Andrews (1965), above 0.5% C van Bohemen, <i>Mater. Sci. Technol.</i> 28 (2012) 487. Retained austenite: Koistinen &amp; Marburger (1959) with van Bohemen's (2012) rate parameter.</li>
   <li>As-quenched hardness: Hodge &amp; Orehoski (1946). Hardenability: ASTM A255 (Grossmann D<sub>I</sub>), grain size 7.</li>
 </ul>
+<h4>Surface hardening</h4>
+<ul>
+  <li>Carburizing: carbon diffusion is solved step by step with the diffusion coefficient of Lee et al. (2011). Induction and flame: heat flow in the part is solved.</li>
+  <li>Quench measurements: water, <i>ISIJ Int.</i> 54 (2014) 1396; oil, Aronsson Rindby &amp; Sahlin, Chalmers (2012); polymer, Farrera Buenrostro et al., <i>Mater. Res. Express</i> 11 (2024) 016515.</li>
+  <li>Differs by 19 HV on average from the hardness measured in oil-quenched 16MnCr5 bars. In unalloyed steel the real core can be softer. Flame depth and the hardness reached with polymer have not been checked against measurements.</li>
+</ul>
 <h4>Steel library and alloy families</h4>
 <p>546 steels across carbon, low-alloy, case-hardening, spring, bearing, tool and stainless grades (EN/ISO standards and two Mendeley open datasets),
 searchable by EN, W.Nr., AISI/SAE, UNS, ASTM, JIS and GOST designations. Steels with close alloy contents share one of <b>336 calculated alloy-family

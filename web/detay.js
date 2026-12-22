@@ -932,6 +932,7 @@ function dilDurumuTopla() {
   return {
     C: st.C, T: st.T, detay: st.detay, alas: st.alas, celik: st.celik, ortam: st.ortam,
     bant: st.bant, katman: st.katman, mikro: st.mikro, gercek: $('gercekSec').checked,
+    yuzey: YUZEY.durum(),   // yuzey/bagla.js
   };
 }
 (() => {
@@ -944,6 +945,7 @@ function dilDurumuTopla() {
   if (d.bant) Object.assign(st.bant, d.bant);
   if (d.katman) Object.assign(st.katman, d.katman);
   if (d.mikro) st.mikro = { ...d.mikro };   // mikroyapi/kart.js
+  st.yuzeyKayit = d.yuzey;   // yuzey/bagla.js açılışta okur
   if (d.gercek === false) $('gercekSec').checked = false;
   alasGirisleriniYaz();
   if (d.celik && d.celik.ad) { st.celik = d.celik; $('celikAra').value = d.celik.ad; celikBilgiYaz(); }

@@ -37,6 +37,7 @@ sozlukEkle({
   'mod.etiket': ['Çalışma modu', 'Mode'],
   'mod.faz': ['Faz diyagramı', 'Phase diagram'],
   'mod.detay': ['Isıl işlem & alaşım', 'Heat treatment & alloys'],
+  'mod.yuzey': ['Yüzey sertleştirme', 'Surface hardening'],
   'ust.yontem': ['Yöntem ve kaynaklar', 'Methods & sources'],
   'ust.yontem.ipucu': ['Hesap yöntemi, veritabanları ve kaynaklar', 'Calculation method, databases and references'],
   'ust.tema.ipucu': ['Gece / gündüz modu', 'Dark / light mode'],

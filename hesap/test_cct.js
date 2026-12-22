@@ -79,6 +79,7 @@ test('Uyarılar: kapsam dışı bileşim ve yok sayılan element', () => {
   dogru(k(CR42).length === 0, 'gereksiz uyarı');
   dogru(k({ ...C45, C: 1.2 }).includes('bilesim_disi'), 'yüksek C'); dogru(k({ C: 0.4, Cr: 5, Mo: 1.3 }).includes('bilesim_disi'), 'H13');
   dogru(k({ ...C45, W: 1 }).includes('element_yok_sayildi'), 'W');
+  dogru(k({ ...C45, B: 0.003 }).includes('element_yok_sayildi') && !k({ ...C45, B: 0.0002, Al: 0.03 }).includes('element_yok_sayildi'), 'B');
   for (const u of Object.values(Cct.UYARILAR)) dogru(u.tr && u.en, 'çeviri');
 });
 test('Geçersiz girdi RangeError verir', () => {
