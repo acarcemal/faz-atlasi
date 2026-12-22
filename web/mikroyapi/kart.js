@@ -15,10 +15,14 @@
       : st.celik.tur === 'kutuphane' && (KUTUPHANE.find((c) => c.ad === st.celik.ad) || {}).grup;
     return !!g && String(g).startsWith('Sementasyon');
   }
+  const dokumMu = (ad) => /^Cast |L(-SH)?$/.test(ad);
   const yuksekAlasim = (a) => a.Cr > 3.5 || a.W > 1 || a.V > 0.6 || Object.values(a).reduce((s, x) => s + x, 0) > 7;
+  const pasTarif = (p) => MIKRO.paslanmaz(p.sinif, p.n, p.veri, { ortam: st.ortam, temper: st.mikro.temper || null, dokum: dokumMu(st.celik.ad) });
   /** Çizilememe nedeni (sözlük anahtarı) ya da null */
   function engel(C, m) {
     if (karbonBekleniyor()) return 'mk.yok.karbon';
+    const p = paslanmazCelik();
+    if (p) return p.kendiC ? (pasTarif(p) ? null : 'mk.yok.pasVeri') : 'mk.yok.pasC';
     if (REJIM.bekliyor && (st.celik?.tur === 'api' || st.alas.Cr >= 10.5)) return 'rejim.bekliyor';
     if (donusumsuzRejim() || yuksekAlasim(st.alas)) return 'mk.yok.sinif';
     return dokmeMi(C, m) ? 'mk.yok.dokme' : null;
@@ -28,6 +32,8 @@
   function planCikar() {
     const C = st.C, m = model(), neden = engel(C, m);
     if (neden) return { engel: neden };
+    const ps = paslanmazCelik();
+    if (ps) { const r = pasTarif(ps); return { resimler: [{ yer: null, yapi: r.tur, tarif: r }], pas: ps, temper: r.tur === 'martenzit' }; }
     const a = { ...st.alas }, k = kritik(C, m), we = otektoidKarbonu(m, k, C), o = st.mikro;
     const suYag = st.ortam === 'su' || st.ortam === 'yag';
     const semente = C <= 0.25 && suYag, sementeAcik = semente && (o.semente ?? sementasyonCeligi());
@@ -47,19 +53,27 @@
   }
 
   function yapiAdi({ yapi, tarif: r }) {
+    if (r.tur === 'tane') return t(r.matris === 'ostenit' ? 'mk.ad.ostenit' : r.karbur > 0.0005 ? 'mk.ad.kure' : 'mk.ad.yalnizFerrit') + (r.ferrit > 0.01 ? ' + ' + t('mk.ad.delta') : r.ada > 0.01 ? ' + ' + t('mk.ad.ada') : '');
+    if (r.tur === 'dubleks') return t('mk.ad.dubleks');
     if (r.tur === 'perlit' && r.perlit < 0.0005) return t('mk.ad.yalnizFerrit');
     if (r.tur === 'perlit') return r.kure ? t('mk.ad.kure') : (r.pro ? t('mk.ad.' + r.pro) : '') + t('mk.ad.' + yapi);
     const ad = t('mk.ad.' + (r.tur === 'beynit' ? 'beynit' : r.cita >= 1 ? 'cita' : r.cita > 0 ? 'karisik' : 'plaka'));
-    return r.temper ? t('mk.ad.temper', { ad }) : ad;
+    return (r.temper ? t('mk.ad.temper', { ad }) : ad) + (r.delta > 0.01 ? ' + ' + t('mk.ad.delta') : '');
   }
   function miktar({ tarif: r }) {
+    if (r.tur === 'dubleks') return t('mk.p.ferrit', { o: fmtP(r.ferrit) }) + ' · ' + t('mk.p.ostenit', { o: fmtP(1 - r.ferrit) });
+    if (r.tur === 'tane') {
+      const ana = 1 - r.ferrit - r.ada - r.karbur;
+      return [r.matris === 'ostenit' ? t('mk.p.ostenitB', { o: fmtP(ana) }) : t('mk.p.ferrit', { o: fmtP(ana) }),
+        r.ferrit > 0.002 && t('mk.p.delta', { o: fmtP(r.ferrit) }), r.ada > 0.002 && t('mk.p.ada', { o: fmtP(r.ada) }), r.karbur > 0.0005 && t('mk.p.karburB', { o: fmtP(r.karbur) })].filter(Boolean).join(' · ');
+    }
     if (r.tur === 'beynit') return t('mk.p.beynit');
     if (r.tur === 'perlit') {
       if (r.kure) return t('mk.p.karbur', { o: fmtP(r.karbur) });
       return [r.pro && t('mk.p.' + r.pro, { o: fmtP(1 - r.perlit) }), r.perlit >= 0.0005 && t('mk.p.perlit', { o: fmtP(r.perlit) }), r.perlit >= 0.0005 && t('mk.p.aralik', { s: fmt(r.aralik, 2) })].filter(Boolean).join(' · ');
     }
-    const kal = r.kalinti * (1 - r.kalan);
-    return [t('mk.p.martenzit', { o: fmtP(1 - r.kalan - kal) }), kal >= 0.0005 && t('mk.p.kalinti', { o: fmtP(kal) }), r.kalan > 0.002 && t('mk.p.kalan', { o: fmtP(r.kalan) })].filter(Boolean).join(' · ');
+    const dl = r.delta || 0, kal = r.kalinti * (1 - r.kalan - dl);
+    return [t('mk.p.martenzit', { o: fmtP(1 - r.kalan - dl - kal) }), dl > 0.002 && t('mk.p.delta', { o: fmtP(dl) }), kal >= 0.0005 && t('mk.p.kalinti', { o: fmtP(kal) }), r.kalan > 0.002 && t('mk.p.kalan', { o: fmtP(r.kalan) })].filter(Boolean).join(' · ');
   }
 
   /* ---------- iskelet: bir kez kurulur, sonra sadece içi güncellenir ---------- */
@@ -137,7 +151,9 @@
     parca.yuzeyC.hidden = !p.sementeAcik; giris.yuzeyC.value = o.yuzeyC; parca.yuzeyCY.textContent = fmtC(o.yuzeyC) + ' C';
     parca.kure.hidden = !p.kure; giris.kure.checked = o.kure;
     giris.buyut.textContent = t(o.buyuk ? 'mk.kucult' : 'mk.buyut');
-    parca.not.textContent = t('mk.not') + (p.sementeAcik ? ' ' + t('mk.not.semente') : '');
+    parca.not.textContent = t('mk.not') + (p.sementeAcik ? ' ' + t('mk.not.semente') : '') + (p.pas ? ' ' + t(p.pas.sinif === 'duplex_stainless' ? 'mk.not.dubleks' : 'mk.not.pas', { T: fmt(p.resimler[0].tarif.T, 0) })
+      + (p.resimler[0].tarif.dokum && p.resimler[0].tarif.matris === 'ostenit' ? ' ' + t('mk.not.dokum') : '')
+      + (p.resimler[0].tarif.sigma > 0.005 ? ' ' + t('mk.not.sigma', { o: fmtP(p.resimler[0].tarif.sigma) }) : '') : '');
     planla(kaba, kaba ? 0 : 60);
   }
   function buyut(acik) {

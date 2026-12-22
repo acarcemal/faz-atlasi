@@ -36,7 +36,7 @@ Uygulama Türkçe ve İngilizcedir (sağ üstteki **TR | EN**), tek bir web sayf
   küreselleştirme, gerilim giderme bantları; östenitik paslanmazda bunların yerine çözeltiye alma, hassaslaşma riski, σ, Ms
   (Eichelman–Hull) ve Md30 (Angel); dupleks ve ferritik paslanmazların kendi modları vardır.
 - **Mikroyapı çizimi:** beklenen yapı (ferrit + perlit, Fe₃C ağı, küresel karbür, beynit, kalıntı östenitli çıta/plaka martenzit,
-  temperlenmiş martenzit) hesaplanan paylarla çizilir; 120 µm'den 4 µm'ye yakınlaştırılır. Temsilidir, mikrograf değildir.
+  temperlenmiş martenzit; kütüphanedeki paslanmazlarda ikizli östenit, ferrit, dubleks ve δ-ferrit) hesaplanan paylarla çizilir; 120 µm'den 4 µm'ye yakınlaştırılır. Temsilidir, mikrograf değildir.
 - Soğuma ortamına göre beklenen yapı, Ms, kalıntı östenit, martenzit sertliği ve sertleşebilirlik (D<sub>I</sub>) hesaplanır.
 - Her çelikte, sınıfının 746 ölçülmüş Ac1/Ac3 değerine ne kadar uyduğu yazar (*Doğrulama* bölümü).
 - Her kartta, konuyu terim terim anlatan bir bilgi penceresi (i) vardır.
@@ -188,7 +188,7 @@ ve çelik dışı elementleri ayıklar.
 | `web/kesit.js` | Alaşımlı çelik kesitleri (gerçek hesap), seçilen çeliğe göre kaydırma |
 | `web/api.js` | Hesap sunucusu istemcisi; sunucu yoksa aynı istekler `web/veri/kutuphane` ve `web/veri/aile` dosyalarından karşılanır |
 | `backend/` | Çelik veritabanı, alaşım aileleri, kesit izleme, ısıl işlem rejimleri, doğrulama, FastAPI ([ayrıntılar](backend/README.tr.md)) |
-| `web/mikroyapi/` | Mikroyapı kartı: yapı modeli, çizim motoru, testler (`test.html`) |
+| `web/mikroyapi/` | Mikroyapı kartı: yapı modeli, çizim motoru, testler (`test.html`); `paslanmaz.js` dosyasını `hesap/paslanmaz_uret.py` üretir |
 | `web/pin.js` | Sabitlenen noktalar ve bilgi kartı |
 | `web/bilgi.js`, `web/bilgi_en.js` | Bilgi (i) pencereleri (TR / EN), kart katlama |
 | `web/dil.js`, `web/dil_sec.js` | Dil sistemi: bütün arayüz metinleri (TR / EN), TR \| EN seçici |

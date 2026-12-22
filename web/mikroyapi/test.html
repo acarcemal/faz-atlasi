@@ -5,6 +5,7 @@
 <script>let AILE = null; window.AILE_YUKLE = (ad, v) => { AILE = v; };</script>
 <script src="../veri/aile/Mn0.55_Si0.25_Cr1.2_Ni3.25_Mo0.115.js"></script>
 <script src="model.js"></script>
+<script src="paslanmaz.js"></script>
 <script src="cizim.js"></script>
 <script>
 'use strict';
@@ -48,6 +49,31 @@ dene('Fe₃C ağı parlak, perlit koyu çizilir (nital)', () => {
   const D = c.getContext('2d').getImageData(0, 0, 200, 200).data; let n = 0; for (let i = 0; i < D.length; i += 4) n += D[i] > 215;
   return n / 40000 > .02 && n / 40000 < .35 && D[(100 * 200 + 100) * 4] > 215;
 });
+// ---- paslanmaz ----
+dene('ölçüm: 10 martenzitik paslanmazda Ms (ortalama ≤ 25 °C)', () => {
+  const o = [[.07, .5, .4, 13, .2, 0, 342], [.14, .68, .67, 17.98, 2.95, .06, 240], [.09, .45, .4, 12.3, .18, 0, 325], [.24, .27, .37, 13.32, .32, .06, 280], [.22, .54, 0, 12.46, .64, .99, 280],
+    [.11, .44, .37, 12.18, .16, 0, 350], [.45, .4, .32, 13, .38, 0, 196], [.316, .4, .26, 13.4, .1, 0, 260], [.19, .54, .31, 13.2, .1, 0, 308], [.46, .44, .46, 14.3, .16, .52, 170]];
+  return o.reduce((t, [C, Mn, Si, Cr, Ni, Mo, x]) => t + Math.abs(MIKRO.ms(C, { Mn, Si, Cr, Ni, Mo }) - x), 0) / 10 <= 25;
+});
+dene('ölçüm: 5Cr15MoV kalıntı östenit, 950–1150 °C (ortalama ≤ 2,5 puan)', () => {
+  const o = [[.16, 12.17, .34, 1.95], [.23, 12.82, .4, 2.57], [.31, 13.54, .44, 3.28], [.41, 14.34, .46, 7.58], [.46, 14.7, .47, 11.1]];
+  return o.reduce((t, [C, Cr, Mo, x]) => t + Math.abs(100 * MIKRO.kalinti(C, { Mn: .43, Si: .42, Cr, Mo }) - x), 0) / 5 <= 2.5;
+});
+dene('2205 ferrit payı %40–50', () => arada(MIKRO.dubleksFerrit({ C: .024, Si: .45, Mn: .37, Cr: 22.11, Ni: 5.72, Mo: 2.98, Cu: .21, N: .16 }, 1060), .4, .5));
+dene('dubleks sınıfında östenitik kalan çelik: bütün paylar sayı', () => { const r = MIKRO.paslanmaz('duplex_stainless', { C: .2, Si: 1, Mn: 2, Cr: 23, Ni: 13.5 }, null); return r.matris === 'ostenit' && [r.ferrit, r.ada, r.karbur, r.sigma].every(Number.isFinite); });
+dene('döküm ferriti: Cre/Nie 0,9 altında sıfır, krom artınca artar', () => {
+  const F = (Cr) => MIKRO.dokumFerrit({ C: .05, Si: 1, Mn: 1, Cr, Ni: 9 });
+  return F(14) === 0 && F(19) > .03 && F(19) < .2 && F(21) > F(19);
+});
+dene('Ti karbonun tamamını bağlarsa boşta karbon kalmaz', () => esit(MIKRO.kararliKarbur({ C: .05, Ti: .35 }).bos, 0));
+{
+  const T = (o) => ({ tur: 'tane', matris: 'ostenit', ferrit: 0, ada: 0, karbur: 0, sigma: 0, dokum: false, ...o });
+  for (const [ad, r, f, x] of [['dubleks', { tur: 'dubleks', ferrit: .45, dokum: false }, 'ferrit', .45], ['döküm δ', T({ ferrit: .12, dokum: true }), 'ferrit', .12],
+    ['hadde δ', T({ ferrit: .05 }), 'ferrit', .05], ['martenzitte δ', { ...MIKRO.tarif('martenzit', { C: .1, alas: { Cr: 16 }, kalan: 0 }), delta: .2 }, 'ferrit', .2],
+    ['ferritikte ada', T({ matris: 'ferrit', ada: .1 }), 'martenzit', .1]])
+    for (const tohum of [3, 8]) dene(`çizim ${ad} payı tohum${tohum}`, () => arada(MIKRO.olc(r, tohum)[f], x - .02, x + .02));
+}
+dene('kütüphane: her paslanmazın faz payları 0–1 arasında, toplamı 1', () => Object.values(PASLANMAZ).every((v) => Object.values(v).every((q) => Math.abs(Object.values(q.f).reduce((a, b) => a + b, 0) - 1) < .003)));
 dene('kaynak değer: Fe-0,8C Ms ~218–245 °C', () => arada(MIKRO.ms(.8, {}), 218, 250));
 dene('kaynak değer: Fe-0,8C KM katsayısı ~0,0122–0,0131', () => arada(MIKRO.kmKatsayi(.8, {}), .0120, .0133));
 dene('9310 %1 C kalıntı östenit makul', () => arada(MIKRO.kalinti(1, A9310), .2, .6));
