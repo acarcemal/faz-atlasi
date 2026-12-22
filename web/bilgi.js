@@ -14,19 +14,19 @@ Yatay eksen <b>karbon oranı</b> (ağırlıkça %), dikey eksen <b>sıcaklık</b
 <h4>Renkler ve desenler</h4>
 <ul>
   <li><b>Düz renk</b>: tek fazlı bölge (yalnızca östenit, yalnızca ferrit…).</li>
-  <li><b>Çizgili</b>: iki ya da daha fazla fazın bir arada bulunduğu bölge; çizgilerin renkleri o fazlardır.</li>
+  <li><b>Karışım rengi</b>: iki ya da daha fazla fazın bir arada bulunduğu bölge; renk o fazların renklerinin karışımıdır.</li>
   <li><b>Siyah noktalar</b>: değişmez noktalar (ötektoid, ötektik, peritektik).</li>
-  <li><b>Turuncu kesikli çizgiler</b>: seçtiğin karbon (dikey) ve sıcaklık (yatay); kesiştikleri nokta seçili noktadır.</li>
-  <li>İki fazlı bölgede seçili noktanın sağına ve soluna uzanan <b>kalın turuncu çizgi</b> bağlantı çizgisidir (tie-line): uçları iki fazın kendi karbon oranlarını gösterir.</li>
+  <li><b>İnce çizgiler</b>: seçtiğin karbon (dikey) ve sıcaklık (yatay); kesiştikleri nokta seçili noktadır.</li>
+  <li>İki fazlı bölgede seçili noktanın sağına ve soluna uzanan <b>kalın çizgi</b> bağlantı çizgisidir (tie-line): uçları iki fazın kendi karbon oranlarını gösterir.</li>
 </ul>
 <h4>Kullanım</h4>
 <table>
   <tr><td>Tıkla / sürükle</td><td>Noktayı seç, sürükleyerek gez</td></tr>
   <tr><td><kbd>Shift</kbd> + tık</td><td>Noktayı sabitle (karşılaştırma için); üstüne gelince bilgi kartı açılır</td></tr>
-  <tr><td>Sabit noktaya tık / sağ tık</td><td>Turuncu noktayı oraya taşı / sabiti sil</td></tr>
+  <tr><td>Sabit noktaya tık / sağ tık</td><td>Seçili noktayı oraya taşı / sabiti sil</td></tr>
   <tr><td>Fare tekerleği</td><td>İmlecin olduğu yere yakınlaştır</td></tr>
   <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Diyagram seçiliyken noktayı klavyeyle gezdir (<kbd>Shift</kbd> ile 10 kat hızlı)</td></tr>
-  <tr><td>Görünüm düğmeleri</td><td>Sık bakılan bölgelere hızlı geçiş (çelik bölgesi, ötektoid köşesi…)</td></tr>
+  <tr><td>Görünüm listesi</td><td>Sık bakılan bölgelere hızlı geçiş (çelik bölgesi, ötektoid köşesi…)</td></tr>
 </table>
 <h4>Metastabil diyagram</h4>
 <p>Gösterilen Fe–Fe₃C (demir–sementit) diyagramıdır. Gerçekte en kararlı karbon fazı grafittir; fakat çeliklerde grafit
@@ -71,7 +71,7 @@ karbürler hem tane büyümesini engeller hem de östenitteki karbonu (ve sertle
 termodinamik kesitine geçer: karbürler ayrı fazlar olarak görünür. Hesap yoksa <b>empirik model</b> kullanılır: ikili
 Fe–C sınırları, Andrews (1965) formüllerindeki alaşım katsayılarıyla kaydırılır.</p>
 <h4>Kaydetme</h4>
-<p>Elle girdiğin bileşimi bir adla kaydedebilirsin; kayıtlı çelikler arama listesinin en üstünde turuncu görünür ve bu
+<p>Elle girdiğin bileşimi bir adla kaydedebilirsin; kayıtlı çelikler arama listesinin en üstünde görünür ve bu
 tarayıcıda saklanır. Kaydettiğin bileşim, hesabı hazır bir alaşımla aynıysa gerçek hesap otomatik açılır.</p>`,
   },
 
@@ -181,7 +181,15 @@ soğuma dönüşüm) diyagramına bağlıdır.</div>`,
   <li>Yapı ~25 mm kesit için Soğuma kartındaki kabul ile seçilir.</li>
   <li>Paylar ağırlıkça hesaplanır ve alan payı olarak çizilir; aradaki yoğunluk farkı ihmal edilir.</li>
   <li>Sementasyonlu yüzeyde kalıntı östenit düşük hesaplanıyor: ölçülmüş beş yüzeyde gerçek değer 6–25 puan daha yüksekti.</li>
-  <li>Paslanmaz, yüksek alaşımlı çelik ve dökme demir henüz çizilmiyor.</li>
+  <li>Takım çeliği gibi yüksek alaşımlı çelikler ve dökme demir henüz çizilmiyor.</li>
+</ul>
+<h4>Paslanmaz çelikler</h4>
+<ul>
+  <li><b>Östenitik</b>: açık renkli östenit taneleri; içlerindeki paralel çizgiler tavlama ikizleridir. Dökümde koyu δ-ferrit adacıkları da olur.</li>
+  <li><b>Ferritik</b>: ikizsiz ferrit taneleri ve küçük krom karbürleri.</li>
+  <li><b>Martenzitik</b>: çıta martenzit, çözünmemiş karbür, bazen δ-ferrit. Havada bile sertleşir.</li>
+  <li><b>Dubleks</b>: koyu ferrit içinde haddeleme yönünde uzamış açık östenit adaları.</li>
+  <li>Faz payları çeliğin sınıfına uygun tek bir işlem sıcaklığı içindir (kartın altında yazar). Azot bu hesaba girmez; dublekste oran, azotu da içeren bir bağıntıdan gelir.</li>
 </ul>
 <div class="ozet">Bu çizim bir numunenin fotoğrafı değildir; metalografi incelemesinin yerini tutmaz.</div>`,
   },

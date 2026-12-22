@@ -349,6 +349,5 @@ function lejantYaz() {
     : ['A', 'G', 'D', 'L', 'C'];
   document.getElementById('lejant').innerHTML = fazlar
     .map((k) => `<span><i style="background:var(--ph-${k})"></i>${FAZ[k].ad}</span>`).join('') +
-    `<span><i style="background:repeating-linear-gradient(45deg,var(--ph-A) 0 4px,var(--ph-G) 4px 8px)"></i>${t(KAYNAK.alt ? 'lejant.cokfaz' : 'lejant.cokfaz.ikili')}</span>` +
-    (KAYNAK.alt ? `<span class="kaynak-rozet">${t('kesit.rozet', { ad: esc(KAYNAK.alt.ad) })}</span>` : '');
+    `<span><i class="karisim"></i>${t(KAYNAK.alt ? 'lejant.cokfaz' : 'lejant.cokfaz.ikili')}</span>`;
 }

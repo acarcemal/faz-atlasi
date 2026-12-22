@@ -14,19 +14,19 @@ The horizontal axis is <b>carbon content</b> (wt%), the vertical axis is <b>temp
 <h4>Colors and patterns</h4>
 <ul>
   <li><b>Solid color</b>: single-phase field (austenite only, ferrite only…).</li>
-  <li><b>Hatched</b>: two or more phases coexist; the stripe colors are those phases.</li>
+  <li><b>Blended color</b>: two or more phases coexist; the color is the mix of those phases' colors.</li>
   <li><b>Black dots</b>: invariant points (eutectoid, eutectic, peritectic).</li>
-  <li><b>Orange dashed lines</b>: your chosen carbon (vertical) and temperature (horizontal); where they cross is the selected point.</li>
-  <li>In a two-phase field, the <b>thick orange line</b> through the selected point is the tie-line: its ends give the carbon content of each phase.</li>
+  <li><b>Thin lines</b>: your chosen carbon (vertical) and temperature (horizontal); where they cross is the selected point.</li>
+  <li>In a two-phase field, the <b>thick line</b> through the selected point is the tie-line: its ends give the carbon content of each phase.</li>
 </ul>
 <h4>Controls</h4>
 <table>
   <tr><td>Click / drag</td><td>Pick a point, drag to explore</td></tr>
   <tr><td><kbd>Shift</kbd> + click</td><td>Pin a point for comparison; hover over it to see its card</td></tr>
-  <tr><td>Click / right-click a pin</td><td>Move the orange point there / remove the pin</td></tr>
+  <tr><td>Click / right-click a pin</td><td>Move the selected point there / remove the pin</td></tr>
   <tr><td>Mouse wheel</td><td>Zoom in around the cursor</td></tr>
   <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Move the point with the keyboard when the diagram has focus (<kbd>Shift</kbd> for 10× steps)</td></tr>
-  <tr><td>View buttons</td><td>Jump to frequently used regions (steel range, eutectoid corner…)</td></tr>
+  <tr><td>View list</td><td>Jump to frequently used regions (steel range, eutectoid corner…)</td></tr>
 </table>
 <h4>A metastable diagram</h4>
 <p>What you see is the Fe–Fe₃C (iron–cementite) diagram. Strictly, graphite is the stable carbon phase, but it forms so slowly in steels
@@ -71,7 +71,7 @@ temperature pin the grain boundaries but also lower the carbon in the austenite 
 that steel's thermodynamic isopleth, with carbides shown as separate phases. Otherwise the <b>empirical model</b> is used: the binary
 Fe–C boundaries are shifted with the alloy coefficients from Andrews' (1965) equations.</p>
 <h4>Saving</h4>
-<p>You can save a composition you entered under a name. Saved steels appear in orange at the top of the search list and are stored in this
+<p>You can save a composition you entered under a name. Saved steels appear at the top of the search list and are stored in this
 browser. If a saved composition has the same alloy content as one with a calculated isopleth, the calculated diagram opens automatically.</p>`,
   },
 
@@ -184,7 +184,15 @@ the steel's CCT (continuous cooling transformation) diagram.</div>`,
   <li>The structure is chosen for a ~25 mm section with the same rule as the Cooling card.</li>
   <li>Fractions are by weight and drawn as area fractions; the density difference is ignored.</li>
   <li>Retained austenite in a carburized surface is underestimated: in five measured surfaces the real value was 6–25 points higher.</li>
-  <li>Stainless steels, high-alloy steels and cast irons are not drawn yet.</li>
+  <li>High-alloy steels such as tool steels, and cast irons, are not drawn yet.</li>
+</ul>
+<h4>Stainless steels</h4>
+<ul>
+  <li><b>Austenitic</b>: light austenite grains; the parallel lines inside them are annealing twins. Castings also contain dark δ-ferrite islands.</li>
+  <li><b>Ferritic</b>: ferrite grains without twins, with small chromium carbides.</li>
+  <li><b>Martensitic</b>: lath martensite, undissolved carbide, sometimes δ-ferrite. It hardens even in air.</li>
+  <li><b>Duplex</b>: light austenite islands, elongated in the rolling direction, in dark ferrite.</li>
+  <li>Phase shares are for one treatment temperature typical of the class (given below the drawing). Nitrogen is not in that calculation; for duplex steels the share comes from a relation that includes nitrogen.</li>
 </ul>
 <div class="ozet">This drawing is not a photo of a specimen and does not replace metallography.</div>`,
   },

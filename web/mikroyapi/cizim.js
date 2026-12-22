@@ -266,6 +266,54 @@
     } };
   }
 
+  /* ---------- paslanmaz: östenit / ferrit taneleri, dubleks, δ-ferrit ---------- */
+  /** Yassı gürültü: δ-ferrit adacıkları ve dubleks bantları için. Haddelenmiş yapıda yatay uzar, dökümde uzamaz. */
+  function bantSkor(t, en, s, puruz = 1) {
+    const bx = t.dokum ? en * 1.5 : en * 4, by = t.dokum ? en * 1.3 : en;
+    return (x, y) => {
+      const a = x + 0.35 * bx * gur(x / bx, y / by, s), b = y + 0.8 * by * gur(x / (bx * 1.3), y / (by * 2), s + 1);
+      return gur(a / bx, b / by, s + 2) + 0.55 * puruz * gur(a / (bx * 0.45), b / (by * 0.5), s + 3) + 0.15 * puruz * gur(a / (bx * 0.15), b / (by * 0.2), s + 4);
+    };
+  }
+  /** Tavlanmış östenit tanesi: düz sınırlı ikiz bantları. boy: tane boyutu */
+  function ostenitTanesi(x, y, px, boy, s) {
+    const ax = x + 0.02 * boy * gur(x / 6, y / 6, s + 8), ay = y + 0.02 * boy * gur(x / 6, y / 6, s + 9);
+    voro(ax, ay, boy, s); const id = V.id, k = V.kenar;
+    let g = 216 + 20 * (H(id, 1, s + 2) - 0.5), cz = 0;
+    const kac = H(id, 2, s + 3) < 0.25 ? 0 : H(id, 2, s + 3) < 0.8 ? 1 : 2;   // tanelerin çoğunda ikiz görünür
+    for (let q = 0; q < kac; q++) {
+      const aci = Math.PI * (H(id, 3, s + 4) + q * 0.39), u = x * Math.cos(aci) + y * Math.sin(aci), ad = boy * (0.55 + 0.7 * H(id, 5 + q, s + 5));
+      const n = Math.floor(u / ad), bas = (n + 0.15 + 0.4 * H(n, id + q, s + 6)) * ad, en = ad * (0.05 + 0.18 * H(n, id + q, s + 7));
+      if (u > bas && u < bas + en) g += H(id, 9 + q, s + 5) < 0.5 ? -24 : 8;
+      cz = Math.max(cz, cizgi(Math.min(Math.abs(u - bas), Math.abs(u - bas - en)), 0.05, px));
+    }
+    renk(g, g * 0.985, g * 0.94); SINIF = 'ostenit';
+    kar(74, 68, 62, 0.75 * cz); kar(58, 52, 48, 0.85 * cizgi(k, 0.14, px));
+  }
+  function hazirTane(t) {
+    const ost = t.matris === 'ostenit', skor = bantSkor(t, 3, 81), az = ost ? t.ferrit : t.ada || 0, esik = az > 0.002 ? esikBul(skor, az) : -Infinity;
+    return { px(x, y, px) {
+      if (ost) {
+        ostenitTanesi(x, y, px, 34, 84);
+        const s = skor(x, y); if (s < esik) { SINIF = 'ferrit'; renk(112, 100, 90); }
+      } else {
+        voro(x + 1.4 * gur(x / 8, y / 8, 31), y + 1.4 * gur(x / 8, y / 8, 32), 28, 11);
+        const k = 14 * (H(V.id, 1, 40) - 0.5); renk(228 + k, 223 + k, 210 + k); SINIF = 'ferrit'; kar(84, 74, 64, 0.8 * cizgi(V.kenar, 0.13, px));
+        if (skor(x, y) < esik) { SINIF = 'martenzit'; const q = 8 * gur(x / 1.2, y / 0.6, 89); renk(150 + q, 138 + q, 122 + q); }
+      }
+      if (t.karbur > 0.0005) iriKarbur(x, y, 0.32, t.karbur, 45, px);
+    } };
+  }
+  function hazirDubleks(t) {
+    // sodyum hidroksitle elektrolitik dağlama gibi: ferrit koyu, östenit açık
+    const skor = bantSkor(t, 3.4, 81, 0.5), esik = esikBul(skor, t.ferrit);
+    return { px(x, y, px) {
+      const s = skor(x, y);
+      if (s < esik) { SINIF = 'ferrit'; const k = 8 * gur(x / 9, y / 9, 88); renk(158 + k, 122 + k, 88 + k); return; }
+      ostenitTanesi(x, y, px, 16, 91); kar(244, 238, 226, 0.82); kar(70, 52, 40, 0.5 * (1 - sm(0, 0.05, s - esik)));
+    } };
+  }
+
   /* ---------- hazırlık önbelleği ---------- */
   const BELLEK = new Map();
   function hazirla(t, tohum) {
@@ -274,8 +322,18 @@
     let h = BELLEK.get(k);
     if (h) { BELLEK.delete(k); BELLEK.set(k, h); return h; }
     if (t.tur === 'perlit') h = hazirPerlit(t);
+    else if (t.tur === 'tane') h = hazirTane(t);
+    else if (t.tur === 'dubleks') h = hazirDubleks(t);
     else if (t.tur === 'martenzit' && t.cita < 1) h = hazirPlaka(t);
     else { const q = { ...t, filmPay: t.kalinti || 0 }; h = { px: (x, y, px) => cita(x, y, px, q) }; }
+    if (t.delta > 0.002) {
+      // su verme sıcaklığında dönüşmeden kalan δ-ferrit: matrisin içinde açık, uzamış adacıklar
+      const alt = h.px, skor = bantSkor(t, 3, 81), esik = esikBul(skor, t.delta);
+      h = { px(x, y, px) {
+        const s = skor(x, y); if (s >= esik) { alt(x, y, px); return; }
+        SINIF = 'ferrit'; renk(238, 232, 218); kar(66, 56, 48, 0.7 * (1 - sm(0, 0.06, esik - s)));
+      } };
+    }
     if (t.kalan > 0) {
       // östenitlemede çözünmeden kalan küresel karbürler, matrisin üstüne
       const alt = h.px;

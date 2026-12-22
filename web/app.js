@@ -31,6 +31,7 @@ const GORUNUM = {
 /* detay.js gibi eklentilerin çizime ve panele bağlandığı yerler */
 const KANCA = {
   ciz: [], panel: [],
+  imlec: [],      // ({w, T} | null) => imlecin diyagramdaki yeri değişti (durum çubuğu)
   ust: [],        // seçim noktasının üstüne çizilenler (sabit noktalar)
   tik: [],        // (e, w, T, px, py) => true ise varsayılan tıklama yapılmaz
   uzerinde: [],   // (px, py, e) => true ise imleç bir öğenin üstünde, artı imleci çizilmez
@@ -49,7 +50,7 @@ const st = {
   view: { x: [...GORUNUM.tam.x], y: [...GORUNUM.tam.y] },
   hover: null,
   // görünür katmanlar (Detay modundaki katman düğmeleri)
-  katman: { faz: true, bant: true, emp: true, etiket: true },
+  katman: { faz: true, bant: true, emp: true, etiket: true, izgara: false },
 };
 
 /* ---------- sayı biçimi ---------- */
@@ -205,13 +206,36 @@ function poligonlar(rows) {
 }
 const POLY = poligonlar(ROWS);
 const aktifPoly = () => KAYNAK.alt ? KAYNAK.alt.poly : POLY;
-const desenId = (p) => 'd-' + p.join('_');
+/** Fazların o anki temadaki renkleri (CSS değişkenlerinden) ve çok fazlı bölgenin karışım rengi */
+function fazRenkleri() {
+  const s = getComputedStyle(document.documentElement);
+  const tek = (f) => { const h = s.getPropertyValue('--ph-' + f).trim(); return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); };
+  return (p) => { const r = p.map(tek); return `rgb(${[0, 1, 2].map((i) => Math.round(r.reduce((t, c) => t + c[i], 0) / p.length)).join(',')})`; };
+}
 
 function adimSec(aralik, hedef) {
   const ham = aralik / hedef;
   const us = Math.pow(10, Math.floor(Math.log10(ham)));
   for (const k of [1, 2, 5, 10]) if (k * us >= ham) return k * us;
   return 10 * us;
+}
+
+/** Bölge adının yeri: adın eni boyunca bölgenin içinde kalan en geniş dikey aralığın ortası (sığmıyorsa null) */
+function adYeri(P) {
+  const yazi = kisaAd(P.p), en = yazi.length * 7 + 10, boy = 18, n = P.sol.length;
+  const icinde = (i, x) => sx(P.sol[i][0]) <= x - en / 2 + 4 && sx(P.sag[i][0]) >= x + en / 2 - 4;
+  let iyi = null;
+  for (let i = 0; i < n; i += Math.max(1, Math.floor(n / 40))) {
+    const a = Math.max(sx(P.sol[i][0]), M.l), b = Math.min(sx(P.sag[i][0]), W - M.r), x = (a + b) / 2;
+    if (b - a < en) continue;
+    let alt = i, ust = i;
+    while (alt > 0 && icinde(alt - 1, x)) alt--;
+    while (ust < n - 1 && icinde(ust + 1, x)) ust++;
+    const y0 = Math.max(sy(P.sol[ust][1]), M.t), y1 = Math.min(sy(P.sol[alt][1]), H - M.b);
+    const puan = Math.min((y1 - y0) / 20, (b - a) / en);
+    if (y1 - y0 >= boy && (!iyi || puan > iyi.puan)) iyi = { x, y: (y0 + y1) / 2, en, boy, yazi, puan };
+  }
+  return iyi;
 }
 
 function ciz() {
@@ -222,31 +246,23 @@ function ciz() {
   const defs = el('defs', {}, svg);
   const clip = el('clipPath', { id: 'kirp' }, defs);
   el('rect', { x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b }, clip);
-  // iki fazlı bölgeler için iki renkli çizgili desen
-  const desenler = new Set();
-  for (const P of aktifPoly()) if (P.p.length > 1 && !desenler.has(desenId(P.p))) {
-    desenler.add(desenId(P.p));
-    const n = P.p.length, gen = 5;
-    const pat = el('pattern', { id: desenId(P.p), width: n * gen, height: 10, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-    P.p.forEach((f, j) => el('rect', { x: j * gen, width: gen, height: 10, style: `fill:var(--ph-${f})` }, pat));
-  }
+  const renk = fazRenkleri();
 
   // bölgeler
   const gb = el('g', { 'clip-path': 'url(#kirp)' }, svg);
   for (const P of aktifPoly()) {
     const pts = [...P.sol, ...P.sag.slice().reverse()].map(([w, T]) => sx(w).toFixed(1) + ',' + sy(T).toFixed(1));
-    const fill = P.p.length > 1 ? `url(#${desenId(P.p)})` : `var(--ph-${P.p[0]})`;
-    el('polygon', { points: pts.join(' '), class: 'bolge', style: st.katman.faz ? `fill:${fill}` : 'fill:none' }, gb);
+    el('polygon', { points: pts.join(' '), class: 'bolge', style: st.katman.faz ? `fill:${renk(P.p)}` : 'fill:none' }, gb);
   }
   // kareli zemin
   const gx = adimSec(st.view.x[1] - st.view.x[0], 10), gy = adimSec(st.view.y[1] - st.view.y[0], 10);
   const kare = el('g', { class: 'izgara' }, svg);
   const ince = (s) => s / 5;
-  for (const [adim, sinif] of [[ince(gx), 'kare-ince'], [gx, 'kare-kalin']]) {
+  if (st.katman.izgara) for (const [adim, sinif] of [[ince(gx), 'kare-ince'], [gx, 'kare-kalin']]) {
     for (let w = Math.ceil(st.view.x[0] / adim) * adim; w <= st.view.x[1] + 1e-9; w += adim)
       el('line', { x1: sx(w), x2: sx(w), y1: M.t, y2: H - M.b, class: sinif }, kare);
   }
-  for (const [adim, sinif] of [[ince(gy), 'kare-ince'], [gy, 'kare-kalin']]) {
+  if (st.katman.izgara) for (const [adim, sinif] of [[ince(gy), 'kare-ince'], [gy, 'kare-kalin']]) {
     for (let T = Math.ceil(st.view.y[0] / adim) * adim; T <= st.view.y[1] + 1e-9; T += adim)
       el('line', { y1: sy(T), y2: sy(T), x1: M.l, x2: W - M.r, class: sinif }, kare);
   }
@@ -255,30 +271,25 @@ function ciz() {
   const cTepe = Math.max(...POLY.filter((P) => P.p.includes('C')).flatMap((P) => P.sag.map((q) => q[1])));
   if (ikili()) el('line', { x1: sx(W_CEM), x2: sx(W_CEM), y1: sy(D.meta.T_min), y2: sy(cTepe), class: 'bolge', style: 'stroke-width:2.5' }, gb);
 
-  // bölge etiketleri: bölgenin en geniş göründüğü satır
+  // değişmez noktalar (yazıları bölge adlarından önce yer kapar)
+  const noktalar = (ikili() ? [
+    [INV.otektoid.G, INV.otektoid.T, t('inv.otektoid')],
+    [INV.otektik.L, INV.otektik.T, t('inv.otektik')],
+    [INV.peritektik.G, INV.peritektik.T, t('inv.peritektik')],
+  ] : []).map(([w, T, ad]) => {
+    const yazi = `${ad} ${fmt(T, 0)} °C · ${fmtC(w)}`, en = yazi.length * 6.2;
+    const sola = sx(w) + 6 + en > W - M.r;
+    return { w, T, yazi, sola, x: sx(w) + (sola ? -6 - en / 2 : 6 + en / 2), y: sy(T) + 11, en, boy: 14 };
+  });
+
+  // bölge adları: adın sığdığı en rahat yer; sığmayan ya da başka bir yazıyla kesişecek olan yazılmaz
   const ge = el('g', { 'clip-path': 'url(#kirp)' }, svg);
-  for (const P of st.katman.etiket ? aktifPoly() : []) {
-    const yazi = kisaAd(P.p);
-    const gerek = yazi.length * 7.5 + 10;
-    let en = null;
-    for (let i = 0; i < P.sol.length; i++) {
-      const T = P.sol[i][1];
-      if (T < st.view.y[0] + 8 * (st.view.y[1] - st.view.y[0]) / (H - M.t - M.b) || T > st.view.y[1]) continue;
-      const a = Math.max(sx(P.sol[i][0]), M.l), b = Math.min(sx(P.sag[i][0]), W - M.r);
-      const g = b - a;
-      if (g > gerek && (!en || g > en.g * 1.15 || (g > en.g * 0.85 && Math.abs(i - P.sol.length / 2) < Math.abs(en.i - P.sol.length / 2)))) en = { g, i, a, b, T };
-    }
-    if (!en) continue;
-    // dikeyde bölgenin ortası: aynı genişlik bandında orta satır
-    const bant = [];
-    for (let i = 0; i < P.sol.length; i++) {
-      const a = Math.max(sx(P.sol[i][0]), M.l), b = Math.min(sx(P.sag[i][0]), W - M.r);
-      const T = P.sol[i][1];
-      if (b - a > gerek && T >= st.view.y[0] && T <= st.view.y[1]) bant.push(i);
-    }
-    const orta = bant.length ? bant[Math.floor(bant.length / 2)] : en.i;
-    const a = Math.max(sx(P.sol[orta][0]), M.l), b = Math.min(sx(P.sag[orta][0]), W - M.r);
-    el('text', { x: (a + b) / 2, y: sy(P.sol[orta][1]), class: 'etiket' }, ge).textContent = yazi;
+  const dolu = [...noktalar];
+  const adaylar = st.katman.etiket ? aktifPoly().map(adYeri).filter(Boolean).sort((a, b) => b.puan - a.puan) : [];
+  for (const a of adaylar) {
+    if (dolu.some((d) => Math.abs(d.x - a.x) < (d.en + a.en) / 2 && Math.abs(d.y - a.y) < (d.boy + a.boy) / 2)) continue;
+    dolu.push(a);
+    el('text', { x: a.x, y: a.y, class: 'etiket' }, ge).textContent = a.yazi;
   }
 
   // eksenler
@@ -297,21 +308,19 @@ function ciz() {
   const yb = el('text', { x: 14, y: (M.t + H - M.b) / 2, 'text-anchor': 'middle', class: 'baslik', transform: `rotate(-90 14 ${(M.t + H - M.b) / 2})` }, ga);
   yb.textContent = t('eksen.T');
 
-  // değişmez noktalar
   const gi = el('g', { 'clip-path': 'url(#kirp)' }, svg);
-  const noktalar = [
-    [INV.otektoid.G, INV.otektoid.T, t('inv.otektoid')],
-    [INV.otektik.L, INV.otektik.T, t('inv.otektik')],
-    [INV.peritektik.G, INV.peritektik.T, t('inv.peritektik')],
-  ];
-  for (const [w, T, ad] of ikili() ? noktalar : []) {
+  for (const { w, T, yazi, sola } of noktalar) {
     el('circle', { cx: sx(w), cy: sy(T), r: 3.5, class: 'inv-nokta' }, gi);
-    const yazi = `${ad} ${fmt(T, 0)} °C · ${fmtC(w)}`;
-    const sola = sx(w) + 6 + yazi.length * 6 > W - M.r;
     el('text', { x: sx(w) + (sola ? -6 : 6), y: sy(T) + 14, class: 'inv-yazi', 'text-anchor': sola ? 'end' : 'start' }, gi).textContent = yazi;
   }
 
   for (const f of KANCA.ciz) f();
+  // eklentilerin yazıları (çelik adı, A1′…) bölge adının üstüne geldiyse bölge adı yazılmaz
+  const ekYazi = [...svg.querySelectorAll('.nominal-yazi, .alas-yazi')].map((e) => e.getBBox());
+  if (ekYazi.length) for (const e of ge.querySelectorAll('.etiket')) {
+    const b = e.getBBox();
+    if (ekYazi.some((k) => k.x < b.x + b.width && b.x < k.x + k.width && k.y < b.y + b.height && b.y < k.y + k.height)) e.remove();
+  }
 
   // seçim
   const gs = el('g', { 'clip-path': 'url(#kirp)' }, svg);
@@ -320,7 +329,7 @@ function ciz() {
   el('line', { x1: sx(st.C), x2: sx(st.C), y1: M.t, y2: H - M.b, class: 'sec-cizgi' }, gs);
   el('line', { x1: M.l, x2: W - M.r, y1: sy(st.T), y2: sy(st.T), class: 'sec-cizgi sec-yatay' }, gs);
   if (d.r.p.length === 2) {
-    el('line', { x1: sx(d.r.x[0]), x2: sx(d.r.x[1]), y1: sy(st.T), y2: sy(st.T), stroke: 'var(--vurgu)', 'stroke-width': 3 }, gs);
+    el('line', { x1: sx(d.r.x[0]), x2: sx(d.r.x[1]), y1: sy(st.T), y2: sy(st.T), class: 'sec-bag' }, gs);
     for (const x of d.r.x) el('circle', { cx: sx(x), cy: sy(st.T), r: 4.5, class: 'sec-uc' }, gs);
   }
   el('circle', { cx: sx(st.C), cy: sy(st.T), r: 6, class: 'sec-nokta' }, gs);
@@ -333,6 +342,7 @@ function ciz() {
 
 /** İmleç (hover) katmanı: fare hareketinde sadece bu katman yeniden çizilir, diyagram ve panel değil */
 function hoverCiz() {
+  for (const f of KANCA.imlec) f(st.hover);
   const eski = svg.querySelector('g.hover-katman');
   if (eski) eski.remove();
   if (!st.hover) return;
@@ -485,12 +495,13 @@ function kesis(a, s) {
 /** Veri kaynağı değişince görünümü ve seçimi yeni sınırlara uydur */
 function kaynakDegisti() {
   st.view = { x: [...sinirX()], y: [...sinirY()] };
-  document.querySelectorAll('.gorunum button').forEach((x) => x.classList.toggle('aktif', x.dataset.v === 'tam'));
+  gorunumSec.value = 'tam';
   const [x0, x1] = sinirX(), [y0, y1] = sinirY();
   slC.min = x0; slC.max = x1; inC.max = x1;
   slT.min = y0; slT.max = y1; inT.min = y0; inT.max = y1;
   sec(st.C, st.T);
 }
+const gorunumSec = document.getElementById('gorunumSec');
 const inC = document.getElementById('inC'), slC = document.getElementById('slC');
 const inT = document.getElementById('inT'), slT = document.getElementById('slT');
 
@@ -559,12 +570,8 @@ svg.addEventListener('keydown', (e) => {
   sec(st.C + yon[0], st.T + yon[1]);
 });
 
-svg.addEventListener('wheel', (e) => {
-  const p = svgNokta(e);
-  if (!icinde(p)) return;
-  e.preventDefault();
-  const k = Math.exp(e.deltaY * 0.0015);
-  const w0 = ix(p.px), T0 = iy(p.py);
+/** Görünümü (w0, T0) çevresinde k katına getirir (k < 1: yakınlaştır); veri sınırlarının dışına çıkmaz */
+function yakinlastir(k, w0 = st.C, T0 = st.T) {
   const yeni = (a, b, m, lim, minAr) => {
     let lo = m - (m - a) * k, hi = m + (b - m) * k;
     if (hi - lo < minAr) { const c = (lo + hi) / 2; lo = c - minAr / 2; hi = c + minAr / 2; }
@@ -575,20 +582,29 @@ svg.addEventListener('wheel', (e) => {
   };
   st.view.x = yeni(st.view.x[0], st.view.x[1], w0, sinirX(), 0.005);
   st.view.y = yeni(st.view.y[0], st.view.y[1], T0, sinirY(), 10);
-  document.querySelectorAll('.gorunum button').forEach((b) => b.classList.remove('aktif'));
+  gorunumSec.value = '';   // hazır görünümlerden biri değil
   guncelle();
+}
+svg.addEventListener('wheel', (e) => {
+  const p = svgNokta(e);
+  if (!icinde(p)) return;
+  e.preventDefault();
+  yakinlastir(Math.exp(e.deltaY * 0.0015), ix(p.px), iy(p.py));
 }, { passive: false });
 
-document.querySelectorAll('.gorunum button').forEach((b) => b.addEventListener('click', () => {
-  const g = GORUNUM[b.dataset.v];
+/** Hazır görünüme geç (GORUNUM anahtarı) */
+function gorunumUygula(ad) {
+  const g = GORUNUM[ad];
+  if (!g) return;
   st.view = { x: kesis(g.x, sinirX()), y: kesis(g.y, sinirY()) };
-  document.querySelectorAll('.gorunum button').forEach((x) => x.classList.toggle('aktif', x === b));
+  gorunumSec.value = ad;
   guncelle();
-}));
+}
+gorunumSec.addEventListener('change', () => gorunumUygula(gorunumSec.value));
 
 document.getElementById('lejant').innerHTML = Object.entries(FAZ)
   .map(([k, f]) => `<span><i style="background:var(--ph-${k})"></i>${f.ad}</span>`).join('') +
-  `<span><i style="background:repeating-linear-gradient(45deg,var(--ph-A) 0 4px,var(--ph-G) 4px 8px)"></i>${t('lejant.cokfaz.ikili')}</span>`;
+  `<span><i class="karisim"></i>${t('lejant.cokfaz.ikili')}</span>`;
 
 /* ---------- gece / gündüz modu ---------- */
 const sistemKoyu = window.matchMedia('(prefers-color-scheme: dark)');
@@ -596,8 +612,8 @@ const koyuMu = () => (document.documentElement.dataset.theme || (sistemKoyu.matc
 const temaBtn = document.getElementById('temaBtn');
 function temaYaz() {
   temaBtn.innerHTML = koyuMu()
-    ? `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M4.2 15.8l1.4-1.4M14.4 5.6l1.4-1.4"/></svg><span>${t('tema.gunduz')}</span>`
-    : `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.3A7 7 0 0 1 7.7 3.5a7 7 0 1 0 8.8 8.8z"/></svg><span>${t('tema.gece')}</span>`;
+    ? `<svg class="ikon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M4.2 15.8l1.4-1.4M14.4 5.6l1.4-1.4"/></svg><span>${t('tema.gunduz')}</span>`
+    : `<svg class="ikon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.3A7 7 0 0 1 7.7 3.5a7 7 0 1 0 8.8 8.8z"/></svg><span>${t('tema.gece')}</span>`;
   temaBtn.setAttribute('aria-pressed', koyuMu());
 }
 temaBtn.addEventListener('click', () => {

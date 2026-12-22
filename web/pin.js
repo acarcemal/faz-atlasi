@@ -130,7 +130,7 @@ function pinAraclari() {
     k = document.createElement('span');
     k.id = 'pinAraclar';
     k.className = 'pin-araclar';
-    document.querySelector('.gorunum .pin-yuva').append(k);
+    document.querySelector('.pin-yuva').append(k);
     k.addEventListener('click', (e) => {
       const b = e.target.closest('[data-pin]');
       if (!b) return;
@@ -165,10 +165,10 @@ function pinAraclari() {
   const liste = gorunenPinler(), n = liste.length;
   if (n < 2) silMenuAcik = false;
   let sil = '';
-  if (n === 1) sil = `<button data-pin="tek" title="${t('pin.tekSil.ipucu')}">${t('pin.tekSil')}</button>`;
+  if (n === 1) sil = `<button data-pin="tek" title="${t('pin.tekSil.ipucu')}" aria-label="${t('pin.tekSil.ipucu')}">${ikon('pinSil')}</button>`;
   else if (n > 1) {
     sil = `<span class="sil-menu">
-      <button data-pin="menu" aria-expanded="${silMenuAcik}" title="${t('pin.menu.ipucu')}">${t('pin.menu', { n })} <span class="ok">${silMenuAcik ? '▴' : '▾'}</span></button>
+      <button data-pin="menu" aria-expanded="${silMenuAcik}" title="${t('pin.menu.ipucu')}" aria-label="${t('pin.menu', { n })}">${ikon('pinSil')}<span class="sayi">${n}</span></button>
       ${silMenuAcik ? `<span class="sil-liste" role="menu">
         ${liste.map((p, i) => `<button data-pin="sil" data-id="${p.id}" role="menuitem">
           <span class="pk-no">${i + 1}</span><span>${fmtC(p.w)} C · ${fmtT(p.T)}</span><span class="carpi">×</span></button>`).join('')}
@@ -176,7 +176,7 @@ function pinAraclari() {
       </span>` : ''}
     </span>`;
   }
-  k.innerHTML = `<button data-pin="ekle" title="${t('pin.ekle.ipucu')}">＋ ${t('pin.ekle')}</button>` + sil;
+  k.innerHTML = `<button data-pin="ekle" title="${t('pin.ekle.ipucu')}" aria-label="${t('pin.ekle.ipucu')}">${ikon('pin')}</button>` + sil;
 }
 document.getElementById('ipucu').textContent = t('ipucu');
 pinAraclari();
