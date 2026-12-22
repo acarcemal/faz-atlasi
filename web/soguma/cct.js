@@ -85,7 +85,7 @@ window.Cct = (() => {
     const BC = Math.exp(-10.23 + 10.18 * b.C + 0.85 * b.Mn + 0.55 * b.Ni + 0.9 * b.Cr + 0.36 * b.Mo);
     const kF = 2 ** (0.41 * tane) / FC, kP = 2 ** (0.32 * tane) / PC, kB = 2 ** (0.29 * tane) / BC;
     const baslangic = { ferrit: null, perlit: null, beynit: null, martenzit: null };
-    let f = 0, p = 0, y = 0;
+    let f = 0, p = 0, y = 0, bitis = null;
     const kalan = () => Math.max(0, 1 - f - p - y);
     const isle = (ad, x, T) => { if (baslangic[ad] === null && x >= BASLANGIC) baslangic[ad] = T; };
     for (let T = Math.max(S.A3, S.A1) - adim / 2; T > S.Ms && kalan() > 1e-6; T -= adim) {
@@ -96,10 +96,11 @@ window.Cct = (() => {
       }
       if (T < S.A1) { const w = p + kalan(); p = Math.min(w, p + w * kP * (S.A1 - T) ** 3 * E * pay(p / w)); isle('perlit', p, T); }
       if (T < S.Bs) { const w = y + kalan(); if (w > 0) { y = Math.min(w, y + w * kB * (S.Bs - T) ** 2 * E * pay(y / w)); isle('beynit', y, T); } }
+      if (bitis === null && kalan() < BASLANGIC) bitis = T;
     }
     const m = kalan(), g = MIKRO.kalinti(b.C, b);
     if (m >= BASLANGIC) baslangic.martenzit = S.Ms;
-    return { oran: { ferrit: f, perlit: p, beynit: y, martenzit: m * (1 - g), kalinti: m * g }, baslangic };
+    return { oran: { ferrit: f, perlit: p, beynit: y, martenzit: m * (1 - g), kalinti: m * g }, baslangic, bitis };
   }
 
   /** HV → HRC (ASTM E140); 238–940 HV dışında null */
@@ -110,16 +111,17 @@ window.Cct = (() => {
   function hizT85(t_s) { artiMi(t_s, 't85'); return 300 / t_s; }
 
   /** bilesim: {C, Si, Mn, Ni, Cr, Mo, V} % (östenitte ÇÖZÜNMÜŞ miktar) · secenek: { hiz_C_s, tane?: ASTM no, adim?: °C }
-      çıktı: { oran: {ferrit, perlit, beynit, martenzit, kalinti}, baslangic: {ferrit, perlit, beynit, martenzit} °C ya da null, HV, HRC, uyarilar } */
+      çıktı: { oran: {ferrit, perlit, beynit, martenzit, kalinti}, baslangic: {ferrit, perlit, beynit, martenzit} °C ya da null,
+               bitis: östenitin %99'unun dönüştüğü °C (martenzit oluşuyorsa null), HV, HRC, uyarilar } */
   function hesapla(bilesim, { hiz_C_s, tane = TANE, adim = 0.5 }) {
     const b = tamamla(bilesim);
     artiMi(hiz_C_s, 'hiz_C_s'); artiMi(tane, 'tane'); artiMi(adim, 'adim');
-    const { oran, baslangic } = donus(b, hiz_C_s, tane, adim), s = fazSertligi(b, hiz_C_s), uyarilar = [];
+    const { oran, baslangic, bitis } = donus(b, hiz_C_s, tane, adim), s = fazSertligi(b, hiz_C_s), uyarilar = [];
     const HV = (oran.ferrit + oran.perlit) * s.ferritPerlit + oran.beynit * s.beynit + oran.martenzit * s.martenzit + oran.kalinti * s.ostenit;
     if (b.C < EN_AZ_C || ELEMENTLER.some((e) => b[e] > EN_COK[e])) uyarilar.push({ kod: 'bilesim_disi' });
     if (b.C > YUKSEK_C && hiz_C_s < YAVAS) uyarilar.push({ kod: 'yuksek_karbon_yavas' });
     if (Object.keys(bilesim).some((e) => e !== 'Fe' && !ELEMENTLER.includes(e) && bilesim[e] > (e === 'B' ? 0.0005 : 0.05))) uyarilar.push({ kod: 'element_yok_sayildi' });
-    return { oran, baslangic, HV, HRC: HRC(HV), uyarilar };
+    return { oran, baslangic, bitis, HV, HRC: HRC(HV), uyarilar };
   }
   /** Sertlik bandı, HV: hız yarısı ve iki katıyken çıkan uçlar ± ortalama sapma payı */
   function bant(bilesim, secenek) {

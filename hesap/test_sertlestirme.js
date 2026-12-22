@@ -118,6 +118,25 @@ test('Yüzeyin yarısı bile martenzit olmadıysa sertleşme derinliği verilmez
 test('%0,7 üstü karbonda indüksiyon ve alev güvenilmez sayılır', () => {
   dogru(kos(IND, { bilesim: { C: 0.8, Mn: 0.25, Si: 0.2 }, donusum: { A1: 727, A3: 740 } }).guvenilmez, 'işaret yok');
 });
+/* ---------- soğuma eğrisi (CCT diyagramı için) ---------- */
+const t85 = ({ t_s, T }) => {
+  const gec = (s) => { for (let i = T.length - 1; i > 0; i--) if (T[i] <= s && T[i - 1] > s) return t_s[i - 1] + (t_s[i] - t_s[i - 1]) * (T[i - 1] - s) / (T[i - 1] - T[i]); throw new Error(`${s} °C geçilmedi`); };
+  return gec(500) - gec(800);
+};
+test('Soğuma eğrisi, sertliğin hesaplandığı hızla aynı 800–500 süresini verir', () => {
+  for (const ortam of ['su', 'yag', 'hava', 'firin']) {
+    const s = Sertlestirme.sogumaEgrileri({ geometri: CAP(25), ilkT: 860, ortam });
+    for (const x of [0, 5, 12.5]) yakin(300 / t85(s.egri(x)) / s.hiz(x), 1, 0.03, `${ortam} ${x} mm`);
+  }
+  for (const g of [IND, KARB]) { const s = kos(g), n = s.noktalar[0]; yakin(300 / t85(s.egri(0)) / n.hiz_C_s, 1, 0.03, g.yontem); }
+});
+test('Soğuma eğrisi dönüşümlerin altına kadar iner; merkez yüzeyden geç soğur', () => {
+  for (const [ortam, son] of [['su', 200], ['yag', 200], ['hava', 200]]) {
+    const s = Sertlestirme.sogumaEgrileri({ geometri: CAP(25), ilkT: 860, ortam }), y = s.egri(0), m = s.egri(12.5);
+    dogru(y.T[0] === 860 && m.T[m.T.length - 1] <= son, `${ortam} ${m.T[m.T.length - 1]}`);
+    dogru(m.T.every((T, i) => T >= y.T[i] - 0.01), ortam);
+  }
+});
 test('Bileşim kapsam dışıysa sayı güvenilmez', () => {
   dogru(kos(IND, { bilesim: { ...CR42, Cr: 5 } }).guvenilmez && !kos(IND).guvenilmez, 'işaret yanlış');
 });

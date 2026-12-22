@@ -5,7 +5,7 @@
 /* ---------- paneller ---------- */
 const PANELLER = [
   { k: 'islem', kartlar: ['kIslem'], isil: true },
-  { k: 'sogu', kartlar: ['kSogu', 'kMikro'], isil: true },
+  { k: 'sogu', kartlar: ['kSogu', 'kCct', 'kMikro'], isil: true },
   { k: 'nokta', kartlar: ['kBolge', 'kOran', 'kKritik', 'kYatay', 'kYapi'] },
   { k: 'celik', kartlar: ['kAlas'], isil: true },
 ];
@@ -83,7 +83,7 @@ function mikroYerlestir() {
   const buyuk = mikroBuyuk(), kart = $('kMikro');
   if (buyuk === (kart.parentElement === $('yanPencere'))) return;
   const odak = document.activeElement === mikroDugme;
-  if (buyuk) $('yanPencere').append(kart); else $('kSogu').after(kart);
+  if (buyuk) $('yanPencere').append(kart); else $('kCct').after(kart);
   $('yanPencere').hidden = !buyuk;
   document.body.classList.toggle('yanli', buyuk);
   panelleriYaz();

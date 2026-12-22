@@ -156,6 +156,27 @@ the steel's CCT (continuous cooling transformation) diagram.</div>`,
   },
 
   /* ------------------------------------------------------------------ */
+  kCct: {
+    baslik: 'CCT diagram',
+    html: `
+<p>A CCT (continuous cooling transformation) diagram shows what austenite turns into <b>while it cools</b>, and at which temperature. The phase diagram knows nothing about time; here the horizontal axis is time.</p>
+<h4>How to read it</h4>
+<ul>
+  <li>Follow the cooling curve from top left to bottom right. Each coloured field it enters forms that structure.</li>
+  <li>A steep curve is fast cooling. If it reaches the <b>Ms</b> line without entering the ferrite, pearlite or bainite field, the structure is martensite.</li>
+  <li>In a thick part the centre cools more slowly than the surface, so its curve lies further right. Increase the diameter to see the centre enter pearlite or bainite.</li>
+  <li>Cr, Mo, Ni and Mn push the fields to the right: the steel hardens even when cooled more slowly (hardenability).</li>
+</ul>
+<h4>What is calculated</h4>
+<p>The fields are calculated for small samples cooling at a constant rate (equations of Li et al. 1998, grain size 8). Time starts when the temperature falls below A3 (A1 above the eutectoid).
+The edges are 1% and 99% transformation. The curve of the part comes from a heat calculation with measured water and oil data. The heat released by the transformation does not show on the curve.</p>
+<h4>How reliable is it?</h4>
+<p>The same calculation differed by 35 HV on average from 90 measured hardness values in 9 steels. The largest error is at rates where hardness drops suddenly; it reached 268 HV there. The position of the fields has not been compared separately with measured CCT diagrams.
+Cementite that forms before pearlite in steels above the eutectoid is not shown.</p>
+<div class="ozet">For production decisions use the measured CCT diagram of the steel itself.</div>`,
+  },
+
+  /* ------------------------------------------------------------------ */
   kMikro: {
     baslik: 'Microstructure',
     html: `

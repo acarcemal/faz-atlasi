@@ -1,0 +1,35 @@
+/* CCT diyagramı (soguma/kart.js, soguma/bagla.js). Renkler style.css'ten; .ys-soluk, .ys-tablo, .ys-ipucu yuzey/ekran.css'ten */
+.cct [hidden], #kCct [hidden] { display: none !important; }
+.cct-lejant { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 0 0 6px; font-size: 12px; }
+.cct-lejant span { display: inline-flex; align-items: center; gap: 5px; }
+.cct-kare { width: 11px; height: 11px; background: var(--renk); border: 1px solid var(--cizgi); }
+.cct-cizim { position: relative; min-height: 250px; touch-action: pan-y; cursor: crosshair; }
+.cct-cizim svg { display: block; width: 100%; }
+.cct-cizim text { font-size: 12px; fill: var(--metin); font-variant-numeric: tabular-nums; }
+.cct-cizim .soluk-yazi { fill: var(--soluk); }
+.cct-izgara { stroke: var(--cizgi); stroke-opacity: .5; }
+.cct-taban { fill: none; stroke: var(--metin); }
+.cct-ferrit { --renk: var(--ph-A); }
+.cct-perlit { --renk: var(--ph-C); }
+.cct-beynit { --renk: var(--ph-K23); }
+.cct-martenzit { --renk: var(--ph-L); }
+.cct-alan { fill: var(--renk); fill-opacity: .75; }
+.cct-kenar { fill: none; stroke: var(--metin); stroke-width: 1.5; }
+.cct-sinir { stroke: var(--soluk); stroke-dasharray: 6 4; }
+.cct-soguma { fill: none; stroke: var(--cct-egri, var(--bantb-vurgu)); stroke-width: 2.5; }
+.cct-s1 { stroke-dasharray: 7 4; }
+.cct-hale { fill: none; stroke: var(--yuzey); stroke-width: 5; stroke-opacity: .8; }
+.cct-imlec { fill: none; stroke: var(--metin); stroke-dasharray: 2 3; }
+.cct-cizim .cct-ad { font-weight: 600; paint-order: stroke; stroke: var(--yuzey); stroke-width: 3px; stroke-linejoin: round; }
+.cct .ys-soluk { margin: 6px 0 0; }
+.cct .ys-tablo { margin-top: 8px; }
+
+/* ısıl işlem kartı */
+.cct-ust { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.cct-ust input { width: 64px; height: 28px; padding: 0 6px; border: 1px solid var(--cizgi); background: var(--yuzey); color: var(--metin); font: inherit; text-align: right; }
+.cct-ust input[aria-invalid="true"] { border-color: var(--bantu-vurgu); outline: 1px solid var(--bantu-vurgu); }
+.cct-ust .soluk { font-size: 12px; }
+.cct-sonuc { width: 100%; margin-top: 10px; border-collapse: collapse; }
+.cct-sonuc th { font-size: 12px; font-weight: 600; text-align: left; }
+.cct-sonuc td, .cct-sonuc th { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
+@media (max-width: 760px) { .cct-ust input { height: 34px; font-size: 16px; } }

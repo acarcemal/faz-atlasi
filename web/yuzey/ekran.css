@@ -87,6 +87,10 @@ fieldset.ys-grup { margin-inline: 0; padding: 0; border: 0; min-width: 0; }
 .ys-sinir { fill: none; stroke: var(--metin); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .ys-dene { margin-top: 10px; }
 
+/* CCT diyagramı (soguma/kart.js) */
+.ys-cct { max-width: 760px; margin-top: 18px; }
+.ys-cct .ys-grafik-bas { margin-bottom: 6px; }
+
 /* Ana sayfada sekme: diyagramın ve seçenek çubuğunun yerini kaplar (yuzey/bagla.js) */
 .yuzey-alan { min-height: 0; overflow: hidden auto; background: var(--bg); }
 .yuzey-alan > div { height: 100%; }

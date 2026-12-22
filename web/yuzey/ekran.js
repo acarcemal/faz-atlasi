@@ -36,6 +36,8 @@ window.YuzeyEkrani = (() => {
     'ys.oner.karb': ['Bu çeliğin karbonu yüksek. Karbürleme, %0,25’ten az karbonlu çeliklere yapılır; yoksa çekirdek de sertleşir.', 'This steel is high in carbon. Carburizing is for steels below 0.25 % C; otherwise the core hardens too.'],
     'ys.oner.ind': ['Bu çeliğin karbonu düşük, yüzeyi pek sertleşmez. İndüksiyon ve alev için %0,35–0,55 karbonlu çelik uygundur.', 'This steel is low in carbon, so its surface gains little hardness. Induction and flame suit steels with 0.35–0.55 % C.'],
     'ys.dene': ['{ad} dene', 'Try {ad}'], 'ys.celikSec': ['Önce yukarıdaki aramadan bir çelik seç.', 'First pick a steel in the search box above.'],
+    'ys.cct': ['{x} mm derinlik, {C} C', '{x} mm deep, {C} C'], 'ys.cctEgri': ['{x} mm derinliğin soğuması', 'cooling at {x} mm'],
+    'ys.cctIsinmadi': ['Bu derinlik östenitleme sıcaklığına çıkmadı; su verilince dönüşmez, CCT diyagramı burada geçerli değil.', 'This depth did not reach the austenitizing temperature, so it does not transform on quenching and a CCT diagram does not apply.'],
     'ys.kesitHata': ['Çeliğin sıcaklık verisi yüklenemedi.', 'Could not load the temperature data of this steel.'],
   });
 
@@ -89,7 +91,7 @@ window.YuzeyEkrani = (() => {
       boy: 25, kT: 925, kSure: 4, kCp: 0.9, dSure: 1, dCp: 0.75, suT: 840, iT: 1000, iSure: 2, f: 100, tabanHV: 300,
       ortam: { karburleme: 'yag', induksiyon: 'polimer', alev: 'su' }, sure: { induksiyon: 2, alev: 20 } };
     for (const k in st) if (ayar && ayar[k] != null) st[k] = ayar[k];
-    let celik = null, sonuc = null, zaman = 0, resimZaman = 0;
+    let celik = null, sonuc = null, zaman = 0, resimZaman = 0, cctZaman = 0, cct = null;
 
     const giris = (ad) => { const [k, b, a, c, adim] = ALAN[ad]; return `<label data-alan="${ad}"><span>${k ? t(k) : ''}</span><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-adim="${adim}" value="${sayiMetni(st[ad])}"><i>${b.startsWith('ys.') ? t(b) : b}</i></label>`; };
     const secim = (ad, secenekler, sinif) => `<div class="ortamlar ${sinif}" role="radiogroup" data-secim="${ad}">${secenekler.map((s) => `<label><input type="radio" name="ys-${ad}" value="${s}"><span>${t('ys.' + s)}</span></label>`).join('')}</div>`;
@@ -107,6 +109,7 @@ window.YuzeyEkrani = (() => {
             <div><div class="ys-resimler">${['yuzey', 'secili', 'cekirdek'].map((y) => `<figure><div class="mk-cerceve"><canvas width="10" height="10" role="img"></canvas><div class="mk-olcek"><span>20 µm</span><i style="width:0"></i></div></div><figcaption><b data-m="${y}"></b><span></span></figcaption></figure>`).join('')}</div>
             <p class="ys-soluk">${t('ys.m.not')}</p></div>
           </div>
+          <div class="ys-cct"><div class="ys-grafik-bas"><b>${t('cct.aria')}</b><span class="ys-soluk" data-r="cctAd"></span></div><p class="ys-soluk" data-r="cctYok"></p><div data-r="cct" id="cctYuzey"></div></div>
           <details class="ys-tablo"><summary>${t('ys.tablo')}</summary><div data-r="tablo"></div></details>
         </div>
         <p data-r="bos">${t('ys.celikSec')}</p>
@@ -293,6 +296,17 @@ window.YuzeyEkrani = (() => {
         f.querySelector('figcaption span').textContent = y; f.querySelector('canvas').setAttribute('aria-label', `${ad}: ${y}`); f._p = q;
       });
       clearTimeout(resimZaman); resimZaman = setTimeout(() => resimler(0), 90);
+      R.cctAd.textContent = t('ys.cct', { x: say(st.x, 2), C: yz(p.C, 2) });
+      clearTimeout(cctZaman); cctZaman = setTimeout(() => cctYaz(p, st.x), 200);
+    }
+    /** Seçili derinliğin kendi karbonuyla CCT diyagramı ve o derinliğin soğuma eğrisi */
+    function cctYaz(p, x) {
+      if (!sonuc) return;
+      const b = { ...celik.bilesim, C: p.C }, neden = p.ostenit === 0 ? 'ys.cctIsinmadi' : Cct.hesapla(b, { hiz_C_s: 10, adim: 2 }).uyarilar.some((u) => u.kod === 'bilesim_disi') ? 'ys.kapsam' : null;
+      R.cct.hidden = !!neden; R.cctYok.hidden = !neden; R.cctYok.textContent = neden ? t(neden) : '';
+      if (neden) return;
+      if (!cct) cct = CctKarti.kur(R.cct);
+      cct.yaz({ bilesim: b, egriler: [{ ad: t('ys.cctEgri', { x: say(x, 2) }), ...sonuc.egri(x) }] });
     }
     function resimler(i) {
       if (!sonuc || i > 2) return;

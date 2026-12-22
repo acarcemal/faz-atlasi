@@ -124,9 +124,10 @@ window.Isitma = (() => {
                  | {sure_s, h_W_m2K, ortamT} ],      soğutma; h sayı ya da [[yüzey °C, W/m²K], ...]; bekleme için guc_kW_cm2: 0
         geometri?: {tip:'levha', kalinlik_mm} | {tip:'silindir', cap_mm}   (yoksa yarı sonsuz; levha iki yüzden ısınır),
         ilkT?: 20,  donusum?: {A1, A3},  solidus?: °C,
+        gecmis?: true (her andaki sıcaklıklar da dönsün),
         ozellik?: {k(T), cp(T), nufuz_mm(T)}  (sınama için),  dugum?: 200,  zamanAdimi?: adım başına 300 }
       çıktı: { derinlik_mm, T_enYuksek, T_son, t85_s, yuzey:{t_s, T, guc_kW_cm2}, adimlar:[{sure_s, guc_kW_cm2, yuzeyT, alan_kA_m}],
-               emilen_J_cm2, depolanan_J_cm2, uyarilar }.  t85_s: 800→500 °C süresi, inmediyse null.
+               emilen_J_cm2, depolanan_J_cm2, uyarilar, gecmis: yuzey.t_s anlarında derinlik_mm boyunca sıcaklık ya da null }.  t85_s: 800→500 °C süresi, inmediyse null.
                guc_kW_cm2 adımın ortalama gücüdür; alan_kA_m yalnız sabit akımda (etkin değer), yoksa null */
   function hesapla(girdi) {
     denetle(girdi);
@@ -169,6 +170,7 @@ window.Isitma = (() => {
         surucu: güç W/m², alanMi ise yüzeydeki alan şiddeti A/m */
     function yurut(durum, ad, surucu, alanMi = false) {
       let { T, yuzeyT } = durum;
+      const anlar = [];
       const tepe = Float64Array.from(durum.tepe), t800 = [...durum.t800], t500 = [...durum.t500], iz = [];
       const h = ad.h_W_m2K, sogutma = h !== undefined, akis = enduksiyon || sogutma ? 0 : surucu;
       const a = new Float64Array(N), b = new Float64Array(N), c = new Float64Array(N), d = new Float64Array(N);
@@ -211,9 +213,10 @@ window.Isitma = (() => {
         }
         T = Y; yuzeyT = ys; t0 = t1;
         iz.push([durum.t + t1, ys, (ic ? q : aki) / 1e7]);
+        if (girdi.gecmis) anlar.push(Float32Array.of(ys, ...Y));
         if (ys > ERIME + 200) break;        // güç aranırken boşuna sürdürme
       }
-      return { T, yuzeyT, tepe, t800, t500, t: durum.t + ad.sure_s, giren, iz };
+      return { T, yuzeyT, tepe, t800, t500, t: durum.t + ad.sure_s, giren, iz, anlar };
     }
 
     /** Adım sonunda yüzeyi hedefe getiren sabit güç (W/m²) ya da alan (A/m); yanlış nokta yöntemi, Illinois */
@@ -236,7 +239,7 @@ window.Isitma = (() => {
 
     const bos = () => new Array(N + 1).fill(null);
     let durum = { T: new Float64Array(N).fill(ilkT), yuzeyT: ilkT, tepe: new Float64Array(N + 1).fill(ilkT), t800: bos(), t500: bos(), t: 0 };
-    const yuzey = { t_s: [0], T: [ilkT], guc_kW_cm2: [0] };
+    const yuzey = { t_s: [0], T: [ilkT], guc_kW_cm2: [0] }, gecmis = [new Float32Array(N + 1).fill(ilkT)];
     let emilen = 0;
     const adimlar = girdi.adimlar.map((ad) => {
       const alanMi = akimla && ad.hedefT !== undefined;
@@ -244,6 +247,7 @@ window.Isitma = (() => {
       durum = yurut(durum, ad, q, alanMi);
       if (durum.tepe[0] > ERIME) throw new RangeError(`yüzey ${ERIME} °C'yi aştı: güç ya da süre fazla`);
       emilen += durum.giren;
+      gecmis.push(...durum.anlar);
       for (const [t, T, g] of durum.iz) { yuzey.t_s.push(t); yuzey.T.push(T); yuzey.guc_kW_cm2.push(g); }
       return { sure_s: ad.sure_s, guc_kW_cm2: (alanMi ? durum.giren / ad.sure_s : q) / 1e7, yuzeyT: durum.yuzeyT, alan_kA_m: alanMi ? q / 1000 : null };
     });
@@ -264,7 +268,7 @@ window.Isitma = (() => {
       derinlik_mm: [0, ...Array.from(en, (e, i) => 1000 * (yer[i] + e / 2))],
       T_enYuksek: Array.from(durum.tepe), T_son: [durum.yuzeyT, ...durum.T],
       t85_s: durum.t500.map((t, i) => t !== null && durum.t800[i] !== null && t > durum.t800[i] ? t - durum.t800[i] : null),
-      yuzey, adimlar, uyarilar,
+      yuzey, adimlar, uyarilar, gecmis: girdi.gecmis ? gecmis : null,
       emilen_J_cm2: emilen / 1e4,
       depolanan_J_cm2: durum.T.reduce((t, x, i) => t + kutle[i] * (H.h(x) - H.h(ilkT)), 0) / 1e4,
     };

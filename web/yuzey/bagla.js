@@ -10,9 +10,7 @@ const YUZEY = (() => {
   function seciliCelik() {
     const alasimli = ELEMENTLER.some((e) => st.alas[e.s] > 0), c = st.celik;
     if (!c && !alasimli) return null;
-    const alas = Object.fromEntries(ELEMENTLER.filter((e) => st.alas[e.s] > 0).map((e) => [e.s, st.alas[e.s]]));
-    // sunucu çeliğinde programın kullanmadığı elementler (B, Al, Ti...) de geçer: hesap onları saymadığını söyleyebilsin
-    if (c && c.tur === 'api' && API_CELIK && API_CELIK.id === c.id) for (const x of API_CELIK.composition) if (x.nominal > 0 && !['C', 'P', 'S', 'Fe'].includes(x.element)) alas[x.element] = x.nominal;
+    const alas = hesapAlasimi();   // soguma/bagla.js
     const kendi = alasAnahtari(), C = +((c && c.C) ?? st.C).toFixed(3);
     return { ad: c ? c.ad : `${t('girilen.bilesim')} · ${fmtC(C)} C`, bilesim: { C, ...alas },
       anahtar: kesitVar(kendi) ? kendi : c && c.tur === 'api' && c.kesit ? 'api:' + c.aile : alasimli ? null : 'ikili' };

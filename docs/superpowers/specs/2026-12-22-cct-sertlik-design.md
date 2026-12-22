@@ -1,6 +1,6 @@
 # CCT ve sertlik hesabı
 
-Durum: hesap çekirdeği. Arayüz yok. Kod: `web/soguma/cct.js`, test: `hesap/test_cct.html` (çift tıkla açılır).
+Durum: hesap ve CCT kartı hazır (son bölüm). Kod: `web/soguma/cct.js`, test: `hesap/test_cct.html` (çift tıkla açılır).
 
 ## 1. Neden?
 
@@ -139,3 +139,16 @@ Cct.sertlikDerinligi(p, 550);                          // mm ya da null
 6. L. Zhang, doktora tezi, WPI. Şekil 4 (Krauss derlemesi), 52, 55–58, Tablo 9. <https://digital.wpi.edu/downloads/zp38wc749>
 7. Uranaka ve ark., ISIJ Int. 63 (2023) 569–578. <https://www.jstage.jst.go.jp/article/isijinternational/63/3/63_ISIJINT-2022-416/_html/-char/en>
 8. X. Wang, yüksek lisans tezi, WPI, 2008. Tablo 3. <https://digital.wpi.edu/downloads/765371506>
+
+## CCT kartı
+
+- Çizim `web/soguma/kart.js` (`CctKarti`), ısıl işlem kartı `web/soguma/bagla.js` (`kCct`). Yüzey sertleştirme sekmesi aynı çizimi seçili
+  derinliğin karbonu ve o derinliğin soğuma eğrisiyle kullanır.
+- Bölgeler 131 sabit hızdan (10.000–0,003 °C/s) kurulur; kenarlar dönüşümün %1'i ve %99'u. Bir fazdan sonra başlayan önceki faz (ör. beynit
+  içindeki az perlit) ayrı bölge olarak çizilmez, paylarda yazılır.
+- Zamanın sıfırı A3'ün (ötektoid üstünde A1'in) altına inilen an. Parçanın eğrisi de buna hizalanır.
+- Parçanın eğrisi `Sertlestirme.sogumaEgrileri` ile ısı hesabından gelir; dönüşüm ısısı eğride yok. Fırında soğutma için saatte 30 °C **varsayıldı**.
+- Yapı ve sertlik eğri boyunca değil, 800–500 °C ortalama hızıyla hesaplanır. Parça en az 820 °C'den soğutulur ki bu hız tanımlı olsun.
+- Sınanmayan: bölgelerin yeri, yayımlanmış CCT diyagramlarıyla karşılaştırılmadı; yalnız sertlik ölçümleriyle sınandı.
+- Soğuma ve Mikroyapı kartları `MIKRO.sogumaDurumu` ile ~25 mm için kaba sınıf verir. 25 mm çapta, C ≤ %0,75 olan 37 çelikte yüzey ya da merkezin
+  "martenzit mi" kararı suda 11, yağda 9 çelikte ayrışıyor; havada ve fırında ayrışma yok. Kartta bu fark yazılı.

@@ -30,6 +30,24 @@ test('Oranların toplamı 1; hız arttıkça martenzit azalmaz', () => {
     dogru(m >= once - 1e-6, `${v} °C/s: ${m} < ${once}`); once = m;
   }
 });
+test('Dönüşümün bittiği sıcaklık: martenzit kaldıysa yok, yavaşlayınca yükselir', () => {
+  const a = kos(C45, 0.05), b = kos(C45, 1);
+  dogru(kos(C45, 1000).bitis === null, 'martenzitli');
+  dogru(a.bitis > b.bitis && a.bitis < a.baslangic.perlit && b.bitis > Cct.diyagram(C45, { hizlar: [1] }).Ms, `${a.bitis} ${b.bitis}`);
+});
+test('Diyagram bölgeleri üst üste binmez: aynı hızda her faz bir öncekinin altında başlar', () => {
+  const hizlar = Array.from({ length: 131 }, (_, i) => 10 ** (4 - i * 0.05));
+  for (const b of [C45, { C: 0.415, Si: 0.2, Mn: 0.75, Cr: 1.05, Mo: 0.22 }, { C: 0.33, Mn: 1.15, Cr: 0.95 }]) {
+    const D = Cct.diyagram(b, { hizlar, adim: 1 }), T0 = Math.max(D.A3, D.A1), alt = {};
+    for (const faz of ['ferrit', 'perlit', 'beynit']) for (const a of CctKarti.bolgeler(D).filter((x) => x.faz === faz)) a.ust.forEach(([s, T], i) => {
+      const k = Math.round(20 * Math.log10((T0 - T) / s)), son = a.alt[i][1];
+      dogru(!(k in alt) || T <= alt[k] + 0.01, `${faz} ${T} > ${alt[k]}`); dogru(son <= T, faz); alt[k] = son;
+    });
+    if (b === C45) continue;      // hesap C45'te %1'e ulaşan beynit vermez; perlit bölgesi Ms'e kadar iner
+    dogru(CctKarti.bolgeler(D).filter((a) => a.faz === 'beynit').length === 1, 'beynit tek parça');
+    for (const a of CctKarti.bolgeler(D).filter((x) => x.faz === 'perlit')) a.alt.forEach(([, T]) => dogru(T > D.Ms + 1, `perlit Ms'e iniyor`));
+  }
+});
 test('Perlit başlangıcı toplanırlık kuralının bağımsız hesabıyla aynı', () => {
   // ötektoid üstü çelikte ferrit yok: ∑ dt·2^(0,32G)·ΔT³·exp(−Q/RT)/PC = S(0,01) olduğu sıcaklık
   const b = { C: 0.78, Si: 0.25, Mn: 0.6 }, G = 8, v = 1;

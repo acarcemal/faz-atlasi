@@ -153,6 +153,27 @@ soğuma dönüşüm) diyagramına bağlıdır.</div>`,
   },
 
   /* ------------------------------------------------------------------ */
+  kCct: {
+    baslik: 'CCT diyagramı',
+    html: `
+<p>CCT (sürekli soğuma dönüşüm) diyagramı, östenitin <b>soğurken</b> neye, hangi sıcaklıkta dönüştüğünü gösterir. Faz diyagramı zamanı bilmez; bu diyagramda yatay eksen zamandır.</p>
+<h4>Nasıl okunur?</h4>
+<ul>
+  <li>Soğuma eğrisini soldan sağa, yukarıdan aşağı izle. Girdiği her renkli bölgede o yapı oluşur.</li>
+  <li>Dik inen eğri hızlı soğumadır. Ferrit, perlit ve beynit bölgelerine girmeden <b>Ms</b> çizgisine inerse yapı martenzit olur.</li>
+  <li>Kalın parçada merkez yüzeyden yavaş soğur, eğrisi sağa kayar. Çapı büyütünce merkezin perlit ya da beynite girdiğini görürsün.</li>
+  <li>Cr, Mo, Ni ve Mn bölgeleri sağa iter: çelik daha yavaş soğutulsa da sertleşir (sertleşebilirlik).</li>
+</ul>
+<h4>Ne hesaplanıyor?</h4>
+<p>Bölgeler, sabit hızla soğuyan küçük parçalar için hesaplanır (Li ve ark. 1998 bağıntıları, tane boyutu 8). Zaman, sıcaklığın A3'ün (ötektoid üstünde A1'in) altına indiği an başlar.
+Kenarlar dönüşümün %1'i ve %99'udur. Parçanın eğrisi, ölçülmüş su ve yağ değerleriyle ısı hesabından gelir. Dönüşürken açığa çıkan ısı eğride görünmez.</p>
+<h4>Ne kadar güvenilir?</h4>
+<p>Aynı hesap 9 çelikte ölçülen 90 sertlikten ortalama 35 HV saptı. En büyük sapma, sertliğin birden düştüğü hızlarda çıkar; orada fark 268 HV'ye ulaştı. Bölgelerin yerini ölçülmüş CCT diyagramlarıyla ayrıca karşılaştırmadık.
+Ötektoid üstü çelikte perlitten önce çöken sementit gösterilmez.</p>
+<div class="ozet">Üretim kararı için çeliğin kendi ölçülmüş CCT diyagramına bak.</div>`,
+  },
+
+  /* ------------------------------------------------------------------ */
   kMikro: {
     baslik: 'Mikroyapı',
     html: `

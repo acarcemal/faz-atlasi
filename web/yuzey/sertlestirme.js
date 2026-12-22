@@ -18,6 +18,7 @@ window.Sertlestirme = (() => {
   };
   const CHD_HV = 550, SHD_ORANI = 0.8;           // ISO 18203: karbürlemede 550 HV; indüksiyon ve alevde en az yüzey sertliğinin %80'i
   const PAY = { karburleme: 0.25, induksiyon: 0.2, alev: null };
+  const FIRIN_HIZI = 30 / 3600;                  // °C/s: kapalı fırında saatte 30 °C (varsayım)
   const NOKTA = 40, SU_VERME_ALT = 810;
 
   const UYARILAR = {
@@ -50,15 +51,25 @@ window.Sertlestirme = (() => {
   }
   const suYeter = (s) => s.t85_s.every((t, i) => t !== null || !(s.T_enYuksek[i] > 800));
 
-  /** Baştan sona aynı sıcaklıktaki parçanın soğutulması: derinlik (mm) -> 800–500 °C ortalama hızı (°C/s) */
-  function sogutma({ geometri, ilkT, ortam }) {
+  /** gecmis: true ile yapılmış ısı hesabından bir derinliğin soğuma eğrisi */
+  const egriFonksiyonu = (s) => (x) => ({ t_s: s.yuzey.t_s, T: s.gecmis.map((an) => oku(s.derinlik_mm, an, x)) });
+  function sogut({ geometri, ilkT, ortam }, yeter, gecmis) {
     const o = ORTAM[ortam];
     if (!o) throw new RangeError(`ortam: ${ortam}`);
     for (let sure_s = ortam === 'hava' ? 600 : 20 + yarisi(geometri) ** 2 / 8, i = 0; i < 12; i++, sure_s *= 2) {
-      const s = Isitma.hesapla({ kaynak: { tip: 'alev' }, geometri, ilkT, adimlar: [{ sure_s, h_W_m2K: o.h, ortamT: o.T }], dugum: 80 });
-      if (suYeter(s)) return hizFonksiyonu(s);
+      const s = Isitma.hesapla({ kaynak: { tip: 'alev' }, geometri, ilkT, adimlar: [{ sure_s, h_W_m2K: o.h, ortamT: o.T }], dugum: 80, gecmis });
+      if (yeter(s, o)) return s;
     }
-    throw new RangeError('parça 500 °C altına inmedi');
+    throw new RangeError('parça soğumadı');
+  }
+  /** Baştan sona aynı sıcaklıktaki parçanın soğutulması: derinlik (mm) -> 800–500 °C ortalama hızı (°C/s) */
+  const sogutma = (g) => hizFonksiyonu(sogut(g, suYeter, false));
+  /** Aynı parçanın CCT diyagramına çizilecek soğuma eğrileri, merkez 200 °C'ye (sıcak ortamda ortamın 40 °C üstüne) inene kadar.
+      ortam ayrıca 'hava' ve 'firin' olabilir. çıktı: { hiz(x) °C/s, egri(x): { t_s, T } } */
+  function sogumaEgrileri(g) {
+    if (g.ortam === 'firin') return { hiz: () => FIRIN_HIZI, egri: () => ({ t_s: [0, (g.ilkT - 20) / FIRIN_HIZI], T: [g.ilkT, 20] }) };
+    const s = sogut(g, (q, o) => suYeter(q) && q.T_son[q.T_son.length - 1] <= Math.max(200, o.T + 40), true);
+    return { hiz: hizFonksiyonu(s), egri: egriFonksiyonu(s) };
   }
 
   /** Yapısı ve sertliği bilinen iki parçanın karışımı; w: birincinin payı */
@@ -87,7 +98,7 @@ window.Sertlestirme = (() => {
     const yari = yarisi(geometri), kaynak = g.yontem === 'alev' ? { tip: 'alev' } : { tip: 'induksiyon', frekans_kHz: g.frekans_kHz };
     let s;
     for (let sogut = 10 + Math.min(yari ** 2 / 8, 30 * g.sure_s), i = 0; i < 6; i++, sogut *= 3) {
-      s = Isitma.hesapla({ kaynak, geometri, donusum: D, solidus: g.solidus, dugum: 120, zamanAdimi: 200,
+      s = Isitma.hesapla({ kaynak, geometri, donusum: D, solidus: g.solidus, dugum: 120, zamanAdimi: 200, gecmis: true,
         adimlar: [{ sure_s: g.sure_s, hedefT: g.T }, { sure_s: sogut, h_W_m2K: o.h, ortamT: o.T }] });
       if (suYeter(s)) break;
     }
@@ -114,7 +125,7 @@ window.Sertlestirme = (() => {
         alt: Math.min(a * q.alt + (1 - a) * ham.alt, HV), ust: Math.max(wUst * q.ust + (1 - wUst) * ham.ust, HV) };
     };
     const son = Math.min(yari, Math.max(0.5, 2.2 * Isitma.sicaklikDerinligi(s, D.A1)));
-    return { nokta, son, ek: { t_s: s.yuzey.t_s, yuzeyT: s.yuzey.T, guc_kW_cm2: s.adimlar[0].guc_kW_cm2 } };
+    return { nokta, son, ek: { egri: egriFonksiyonu(s), t_s: s.yuzey.t_s, yuzeyT: s.yuzey.T, guc_kW_cm2: s.adimlar[0].guc_kW_cm2 } };
   }
 
   function karbonlu(g, uyar) {
@@ -125,13 +136,14 @@ window.Sertlestirme = (() => {
     if (g.donusum && suVermeT < g.donusum.A3) uyar('cekirdek_ferrit');
     const hiz = sogutma({ geometri, ilkT: suVermeT, ortam: g.ortam }), kd = Karburleme.esikDerinligi(k, 0.35), yari = yarisi(geometri);
     const karbon = (x) => oku(k.derinlik_mm, k.karbon, x), P = PAY.karburleme;
+    let egriler = null;       // yalnız CCT diyagramı istenince hesaplanır
     const nokta = (x) => {
       const C = karbon(x), v = hiz(x), q = suVerilmis({ ...alas, C }, v);
       // aralık, karbon derinliğinin payını da içerir
       const yan = [karbon(x / (1 - P)), karbon(x / (1 + P))].map((c) => (Math.abs(c - C) < 0.005 ? q : Cct.bant({ ...alas, C: c }, { hiz_C_s: v })));
       return { x, C, T: suVermeT, hiz_C_s: v, ostenit: 1, HV: q.HV, alt: Math.min(q.alt, ...yan.map((y) => y.alt)), ust: Math.max(q.ust, ...yan.map((y) => y.ust)), oran: karistir(1, q, null), uyarilar: q.uyarilar };
     };
-    return { nokta, son: Math.min(yari, Math.max(0.5, 2.2 * (kd || Karburleme.esikDerinligi(k, (C0 + k.yuzeyC) / 2) || 1))), ek: { karbonDerinligi_mm: kd, yuzeyC: k.yuzeyC } };
+    return { nokta, son: Math.min(yari, Math.max(0.5, 2.2 * (kd || Karburleme.esikDerinligi(k, (C0 + k.yuzeyC) / 2) || 1))), ek: { egri: (x) => (egriler ??= sogumaEgrileri({ geometri, ilkT: suVermeT, ortam: g.ortam })).egri(x), karbonDerinligi_mm: kd, yuzeyC: k.yuzeyC } };
   }
 
   /** girdi: { yontem: 'karburleme'|'induksiyon'|'alev', bilesim, geometri: {tip:'silindir',cap_mm}|{tip:'levha',kalinlik_mm},
@@ -139,7 +151,7 @@ window.Sertlestirme = (() => {
         karbürleme: adimlar [{T, sure_saat, Cp}], suVermeT, sinirVerisi?
         indüksiyon/alev: T (yüzey), sure_s, frekans_kHz (indüksiyon), taban: {tip:'normalize'}|{tip:'islah', HV}, solidus? }
       çıktı: { noktalar: [{x, T, C, hiz_C_s, ostenit, HV, alt, ust, oran}], cekirdek (aynı biçim, merkez), nokta(x),
-               derinlik_mm (0: sertleşmedi, null: çekirdeğe kadar sert), sinirHV, pay (derinliğin oransal hata payı ya da null),
+               derinlik_mm (0: sertleşmedi, null: çekirdeğe kadar sert), sinirHV, egri(x): soğuma eğrisi { t_s, T } (indüksiyon ve alevde ısıtma da içinde), pay (derinliğin oransal hata payı ya da null),
                uyarilar, guvenilmez, karbürlemede karbonDerinligi_mm ve yuzeyC }.  Sertlikler menevişten öncedir. */
   function hesapla(girdi) {
     if (!(girdi.yontem in PAY)) throw new RangeError(`yontem: ${girdi.yontem}`);
@@ -173,5 +185,5 @@ window.Sertlestirme = (() => {
     return sonuc;
   }
 
-  return { hesapla, sogutma, tarifler, ORTAM, UYARILAR, GUVENSIZ, SU_VERME_ALT };
+  return { hesapla, sogutma, sogumaEgrileri, tarifler, ORTAM, UYARILAR, GUVENSIZ, SU_VERME_ALT };
 })();
