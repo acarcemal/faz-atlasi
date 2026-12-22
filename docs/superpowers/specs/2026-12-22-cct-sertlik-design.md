@@ -60,25 +60,71 @@ Bu yüzden tek sayı yerine **bant** verilir: hız yarısı ve iki katıyken ç�
 Hesaplanan %90 martenzit için gereken hız (tane 8; parantezde tane 6–10): C45 ~400 (255–615), 41Cr4 17 (11–26),
 42CrMo4 5 (3–7), 34CrNiMo6 1,4 (0,9–2,1), 16MnCr5 62 (40–92) °C/s. Bunlar ölçümle ayrıca sınanmadı.
 
-## 5. Sınırlar
+## 5. Karbürlenmiş yüzey
 
-- **Karbürlenmiş yüzey kapsam dışı.** Sertlik ve hız bağıntıları yaklaşık %0,6 C'un üstünde sınanmadı; martenzit formülü %0,8 C'da
-  fazla sert sonuç verir (kalıntı östenit). `bilesim_disi` uyarısı çıkar. Yüksek karbon için ayrı bağıntı gerekir: sıradaki iş.
-- Kapsam: C 0,15–0,6; Mn ≤ 1,9; Si ≤ 0,5; Ni ≤ 3,5; Cr ≤ 1,6; Mo ≤ 0,35; V ≤ 0,2. Bu sınırları denenen çeliklere ve [1] Tablo A4'e
+Maynier'nin martenzit bağıntısı karbonla sınırsız artar (%1 C'da ~1200 HV). İki ekleme yapıldı:
+
+1. %0,45 C'dan itibaren martenzit sertliği, Krauss derlemesindeki alaşımsız çelik eğrisiyle [6, Şekil 4] üstten sınırlanır.
+2. Kalıntı östenit payı (`MIKRO.kalinti`) kendi sertliğiyle karışıma girer: 51·C + 109 HV (Cohen; [7]'nin aktardığı bağıntı, özgün metin görülmedi).
+   Krauss eğrisi bir miktar kalıntı östeniti zaten içerir; küçük bir çift sayım olabilir.
+
+Beş martenzit seçeneği × üç kalıntı östenit seçeneği aynı ölçümlerde denendi; bu ikili, ölçüm kümelerinin çoğunda en iyi ya da en iyiye yakındı.
+Yani seçim bu ölçümlere bakılarak yapıldı. Tam bağımsız sınama 16MnCr5
+çekirdeğidir. 550 HV derinliği seçimden etkilenmez (%0,3 C civarında formül değişmedi), ama Zhang'ın derinlikleri yukarıdaki C–HV
+noktalarıyla aynı parçalardan gelir.
+
+| Ölçüm | Nokta | Ort. sapma, HV | En büyük, HV |
+|---|---|---|---|
+| 8620, C–HV [6] | 16 | 30 | +49 |
+| 9310, C–HV [6] | 22 | 41 | +165 |
+| 1018, C ≥ %0,69 [6] | 3 | 38 | +45 |
+| 16MnCr5, %1,0 C, ≥ 2 °C/s [5] | 4 | 51 | −88 |
+| 16MnCr5 çekirdek, CCT [5] (bağımsız) | 11 | 15 | −35 |
+
+8620 ve 9310'da C ile HV aynı parçadan. 1018'in %0,69 altı alınmadı: hangi hızla soğuduğu yazmıyor, tam sertleşmediği görülüyor.
+
+Baştan sona zincir (`Karburleme.hesapla` → `Cct.profil` → 550 HV derinliği), sınır sonuç görülmeden ±%20 kondu:
+
+| Deney | Ölçülen, mm | Hesap (34 °C/s) | Hesap (20–60 °C/s) | Sapma |
+|---|---|---|---|---|
+| Zhang, 8620 [6] | 1,65 | 1,76 | 1,68–1,81 | +%6 |
+| Zhang, 9310 [6] | 1,34 | 1,34 | 1,33–1,36 | 0 |
+| Wang, 8620 [8] | 0,84 | 0,78 | 0,75–0,81 | −%7 |
+
+Soğuma hızları yayımlanmamış; 34 °C/s, 10 mm kalın parça ve yağ için 1500 W/m²K varsayımıyla bizim tahminimiz. Wang'ın parçası
+177 °C'de menevişli. Zhang'ın değerleri grafikten okundu. Karbürleme çekirdeğinin sınamasında Wang'ın karbon ölçümü de kullanılmıştı.
+
+Belirsizlik payı %0,45 C'dan itibaren ±70 HV (altında ±35). İlk deneme (%0,6'dan başlatmak) ölçümlerin %73'ünü kapsadı;
+sınır, formülün değiştiği yere alındı.
+
+## 6. Sınırlar
+
+- **Yüksek karbonda yavaş soğuma.** %0,6 C üstünde 2 °C/s'den yavaşta karbür çökelir, hesap bunu görmez: 16MnCr5, %1,0 C'da
+  1,2 °C/s için 500 HV ölçülmüş, hesap hâlâ martenzit der. `yuksek_karbon_yavas` uyarısı çıkar.
+- **Kalıntı östenit az çıkabilir.** 16MnCr5, %1,0 C, 930 °C'den: ölçülen %60 [5], `MIKRO.kalinti` %24. 9310'da %0,78 C için
+  XRD %27 [6], hesap ~%17. Bu yüzden Ni'li çelikte yüzeydeki sertlik düşüşü hesapta daha zayıf (en kötü nokta +165 HV).
+- Kapsam: C 0,1–1,0; Mn ≤ 1,9; Si ≤ 0,5; Ni ≤ 3,5; Cr ≤ 1,6; Mo ≤ 0,35; V ≤ 0,2. Bu sınırları denenen çeliklere ve [1] Tablo A4'e
   bakarak biz seçtik. Takım çeliği ve paslanmaz için sonuç gösterilmemeli.
 - Bileşim östenitte çözünmüş miktardır. Kısa indüksiyon ısıtmasında karbürler tam çözünmeyebilir.
 - Sabit soğuma hızı varsayılır. `hizT85` ile 800–500 °C ortalaması alınır.
 - İndüksiyonla sertleşmiş yüzeyde ölçülen sertlik daha yüksek olabilir: Schwenk 42CrMo4'te 750–900 HV0,1 ölçtü, bu hesap ~690 HV verir.
   Farkın ne kadarının mikrosertlik yükünden, ne kadarının hızlı ısıtmadan geldiği ayrılmadı.
-- Su verilmiş, menevişlenmemiş hâl hesaplanır.
+- Su verilmiş, menevişlenmemiş hâl hesaplanır. Karbürlenmiş parça çoğunlukla 150–200 °C'de menevişlenir; sertlik biraz düşer.
 
-## 6. Kullanım
+## 7. Kullanım
 
 ```js
 const b = { C: 0.42, Si: 0.25, Mn: 0.75, Cr: 1.05, Mo: 0.22 };
 Cct.hesapla(b, { hiz_C_s: 10 });            // { oran: {ferrit, perlit, beynit, martenzit, kalinti}, baslangic, HV, HRC, uyarilar }
 Cct.bant(b, { hiz_C_s: Cct.hizT85(12) });   // { alt, orta, ust } HV
 Cct.diyagram(b, { hizlar: [0.1, 1, 10] });  // { A3, A1, Bs, Ms, egriler }
+```
+
+```js
+const k = Karburleme.hesapla({ bilesim, adimlar });
+const { C, ...alasim } = bilesim;
+const p = Cct.profil(alasim, { ...k, hiz_C_s: 34 });   // { derinlik_mm, HV, HRC, oran, uyarilar }; hız derinlik dizisi de olabilir
+Cct.sertlikDerinligi(p, 550);                          // mm ya da null
 ```
 
 `web/mikroyapi/model.js` önce yüklenmelidir. İndüksiyonda hız, `Isitma.hesapla` çıktısındaki `t85_s` dizisinden derinlik derinlik alınır.
@@ -89,3 +135,7 @@ Cct.diyagram(b, { hizlar: [0.1, 1, 10] });  // { A3, A1, Bs, Ms, egriler }
 2. Collins, Steel-CCT-Predictor v1.1, Zenodo 7767620 (MIT).
 3. Trzaska, Archives of Materials Science and Engineering 61/2 (2013) 87–92. Denklem 1–13, Şekil 1–6.
 4. Trzaska, Arch. Metall. Mater. 61 (2016) 1297–1302. Denklem 3–10, Tablo 5.
+5. *Merkblatt 452: Einsatzhärten*, Stahl-Informations-Zentrum, 2008. Resim 11, 12. <https://d-nb.info/1261039181/34>
+6. L. Zhang, doktora tezi, WPI. Şekil 4 (Krauss derlemesi), 52, 55–58, Tablo 9. <https://digital.wpi.edu/downloads/zp38wc749>
+7. Uranaka ve ark., ISIJ Int. 63 (2023) 569–578. <https://www.jstage.jst.go.jp/article/isijinternational/63/3/63_ISIJINT-2022-416/_html/-char/en>
+8. X. Wang, yüksek lisans tezi, WPI, 2008. Tablo 3. <https://digital.wpi.edu/downloads/765371506>

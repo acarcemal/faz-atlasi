@@ -77,7 +77,7 @@ test('CCT diyagramı: her hız için dönüşüm başlangıçları, sıcaktan so
 test('Uyarılar: kapsam dışı bileşim ve yok sayılan element', () => {
   const k = (b) => kos(b, 10).uyarilar.map((u) => u.kod);
   dogru(k(CR42).length === 0, 'gereksiz uyarı');
-  dogru(k({ ...C45, C: 0.9 }).includes('bilesim_disi'), 'yüksek C'); dogru(k({ C: 0.4, Cr: 5, Mo: 1.3 }).includes('bilesim_disi'), 'H13');
+  dogru(k({ ...C45, C: 1.2 }).includes('bilesim_disi'), 'yüksek C'); dogru(k({ C: 0.4, Cr: 5, Mo: 1.3 }).includes('bilesim_disi'), 'H13');
   dogru(k({ ...C45, W: 1 }).includes('element_yok_sayildi'), 'W');
   for (const u of Object.values(Cct.UYARILAR)) dogru(u.tr && u.en, 'çeviri');
 });
@@ -118,7 +118,75 @@ test('Bütün noktalarda ortalama sapma ≤ 40 HV; bandın içindeki noktalar �
   satir.push(['Hepsi', nokta, (fark / nokta).toFixed(1), '', `${icinde}/${nokta}`]);
   yakin(nokta, 90, 0, 'nokta sayısı'); yakin(fark / nokta, 0, 40, 'sapma'); dogru(icinde / nokta >= 0.75, `${icinde}/${nokta}`);
 });
-document.getElementById('tablolar').innerHTML = `<h2>Ölçülen ve hesaplanan sertlik (HV)</h2><table><tr><th>Çelik</th><th>Nokta</th><th>Ort. sapma</th><th>En çok</th><th>Bant içinde</th></tr>${satir.map((r) => `<tr>${r.map((h) => `<td>${h}</td>`).join('')}</tr>`).join('')}</table>`;
+
+/* ---------- 5. yüksek karbon: karbürlenmiş yüzey ---------- */
+test('Martenzit sertliği yüksek karbonda doyar, %0,45 altında Maynier aynen kalır', () => {
+  const m = (C) => Cct.fazSertligi({ C, Si: 0.25, Mn: 1.15, Cr: 0.95 }, 30).martenzit;
+  dogru(m(1) < 900 && m(1) >= m(0.6), `${m(1)}`);
+  yakin(m(0.3), 127 + 949 * 0.3 + 27 * 0.25 + 11 * 1.15 + 16 * 0.95 + 21 * Math.log10(108000), 1e-9);
+});
+test('Kalıntı östenit yüzeyi yumuşatır: Ni\'li çelikte sertlik %1 C\'da %0,6\'dakinden düşük', () => {
+  const b = { Si: 0.26, Mn: 0.59, Cr: 1.12, Ni: 3.18, Mo: 0.07 };
+  dogru(kos({ C: 1, ...b }, 30).HV < kos({ C: 0.6, ...b }, 30).HV, 'düşmedi');
+});
+test('Yüksek karbonda yavaş soğuma uyarı verir', () => {
+  const k = (v) => kos({ C: 0.8, Si: 0.25, Mn: 1.15, Cr: 0.95 }, v).uyarilar.map((u) => u.kod);
+  dogru(k(1).includes('yuksek_karbon_yavas') && k(30).length === 0, `${k(1)} / ${k(30)}`);
+});
+// Zhang 2016 (WPI), Şekil 52, 56, 58: aynı parçada OES ile karbon, kesitte HV; su verilmiş, menevişsiz
+const A8620 = { Si: 0.2355, Mn: 0.805, Cr: 0.56, Mo: 0.1535, Ni: 0.4525 }, A9310 = { Si: 0.259, Mn: 0.59, Cr: 1.12, Ni: 3.18, Mo: 0.073 };
+const YUZEY = [
+  ['8620', A8620, [[0.267, 541], [0.298, 571], [0.317, 581], [0.337, 600], [0.358, 632], [0.38, 653], [0.404, 657], [0.43, 668], [0.456, 665], [0.484, 687], [0.513, 694], [0.544, 722], [0.577, 732], [0.61, 740], [0.645, 763], [0.682, 742]]],
+  ['9310', A9310, [[0.115, 425], [0.135, 427], [0.145, 451], [0.168, 464], [0.182, 471], [0.198, 489], [0.215, 506], [0.234, 523], [0.254, 531], [0.276, 557], [0.3, 577], [0.325, 583], [0.351, 631], [0.379, 628], [0.409, 630], [0.44, 645], [0.473, 652], [0.507, 655], [0.543, 661], [0.58, 637], [0.619, 632], [0.66, 588]]],
+  ['1018 (yalnız yüzey)', { Si: 0.215, Mn: 0.745, Cr: 0.12, Ni: 0.081, Mo: 0.0225 }, [[0.69, 750], [0.75, 745], [0.797, 758]], 500],
+];
+const satir2 = []; let yN = 0, yT = 0, yIc = 0;
+for (const [ad, a, n, v = 50] of YUZEY) test(`Karbon–sertlik ölçümleri, ortalama sapma ≤ 50 HV: ${ad}`, () => {
+  let t = 0, mx = 0, ic = 0;
+  for (const [C, HV] of n) {
+    const b = Cct.bant({ C, ...a }, { hiz_C_s: v }), d = b.orta - HV;
+    t += Math.abs(d); if (Math.abs(d) > Math.abs(mx)) mx = d; if (b.alt <= HV && HV <= b.ust) ic++;
+  }
+  yN += n.length; yT += t; yIc += ic;
+  satir2.push([ad, n.length, (t / n.length).toFixed(0), mx.toFixed(0), `${ic}/${n.length}`]);
+  yakin(t / n.length, 0, 50);
+});
+test('Yüzey ölçümlerinin en az %75\'i bandın içinde', () => {
+  satir2.push(['Hepsi', yN, (yT / yN).toFixed(1), '', `${yIc}/${yN}`]); dogru(yIc / yN >= 0.75, `${yIc}/${yN}`);
+});
+// Merkblatt 452, Resim 11 ve 12: 16MnCr5 çekirdek ve %1,0 C'a karbürlenmiş yüzey; hız = 300/(t500 − t800), grafikten
+const MNCR = { Si: 0.25, Mn: 1.15, Cr: 0.95 };
+const ZTU = [
+  ['16MnCr5 çekirdek', 0.16, 25, [[545, 423], [96, 412], [15.7, 305], [6, 268], [3.7, 260], [1.67, 229], [1.17, 207], [0.69, 188], [0.52, 182], [0.25, 181], [0.15, 165]]],
+  ['16MnCr5 yüzey, %1,0 C (hız ≥ 2 °C/s)', 1, 100, [[470, 770], [20, 735], [5.1, 720], [2.3, 705]]],
+];
+for (const [ad, C, sinir, n] of ZTU) test(`Ölçülmüş CCT diyagramındaki sertlikler, ortalama sapma ≤ ${sinir} HV: ${ad}`, () => {
+  const d = n.map(([v, HV]) => kos({ C, ...MNCR }, v).HV - HV), t = d.reduce((x, y) => x + Math.abs(y), 0) / n.length;
+  satir2.push([ad, n.length, t.toFixed(0), d.reduce((x, y) => Math.abs(y) > Math.abs(x) ? y : x).toFixed(0), '']); yakin(t, 0, sinir);
+});
+
+/* ---------- 6. baştan sona: karbürleme → su verme → 550 HV derinliği ---------- */
+test('Profil: diziler aynı boyda, 550 HV derinliği içten dışa bulunur, yoksa null', () => {
+  const p = Cct.profil(MNCR, { derinlik_mm: [0, 0.5, 1, 2], karbon: [0.8, 0.6, 0.35, 0.16], hiz_C_s: 60 });
+  dogru(p.HV.length === 4 && p.HRC.length === 4 && p.oran.length === 4, 'boy'); dogru(Cct.sertlikDerinligi(p, 550) > 0.5 && Cct.sertlikDerinligi(p, 550) < 2, 'derinlik');
+  dogru(Cct.sertlikDerinligi(p, 1500) === null, 'null');
+  const hizli = Cct.profil(MNCR, { derinlik_mm: [0, 1], karbon: [0.3, 0.3], hiz_C_s: [200, 0.5] }); dogru(hizli.HV[0] > hizli.HV[1] + 100, 'derinliğe göre hız');
+});
+const Z = [{ T: 927, sure_saat: 10, Cp: 0.95 }, { T: 927, sure_saat: 4, Cp: 0.8 }, { T: 843, sure_saat: 3, Cp: 0.8 }];
+const satir3 = [];
+for (const [ad, bilesim, adimlar, olcum] of [
+  ['Zhang, 8620', { C: 0.2, ...A8620 }, Z, 1.65], ['Zhang, 9310', { C: 0.11, ...A9310 }, Z, 1.34],
+  ['Wang, 8620 (177 °C menevişli)', { C: 0.2, ...A8620 }, [{ T: 925, sure_saat: 3, Cp: 0.95 }, { T: 843, sure_saat: 1, Cp: 0.8 }], 0.84],
+]) test(`550 HV derinliği ölçülenden en çok %20 sapar: ${ad}`, () => {
+  const k = Karburleme.hesapla({ bilesim, adimlar }), { C, ...alas } = bilesim;
+  const d = [20, 34, 60].map((hiz_C_s) => Cct.sertlikDerinligi(Cct.profil(alas, { ...k, hiz_C_s }), 550));
+  satir3.push([ad, olcum, ...d.map((x) => x.toFixed(2)), `${((d[1] / olcum - 1) * 100).toFixed(0)} %`]);
+  yakin(d[1] / olcum, 1, 0.2);
+});
+const tablo = (bas, r) => `<table><tr>${bas.map((h) => `<th>${h}</th>`).join('')}</tr>${r.map((x) => `<tr>${x.map((h) => `<td>${h}</td>`).join('')}</tr>`).join('')}</table>`;
+document.getElementById('tablolar').innerHTML = `<h2>Ölçülen ve hesaplanan sertlik (HV)</h2><table><tr><th>Çelik</th><th>Nokta</th><th>Ort. sapma</th><th>En çok</th><th>Bant içinde</th></tr>${satir.map((r) => `<tr>${r.map((h) => `<td>${h}</td>`).join('')}</tr>`).join('')}</table>`
+  + '<h2>Karbürlenmiş yüzey (HV)</h2>' + tablo(['Ölçüm', 'Nokta', 'Ort. sapma', 'En çok', 'Bant içinde'], satir2)
+  + '<h2>550 HV derinliği, mm</h2>' + tablo(['Deney', 'Ölçülen', '20 °C/s', '34 °C/s', '60 °C/s', 'Sapma (34)'], satir3);
 
 const kalan = sonuclar.filter((s) => s[1]).length;
 document.getElementById('liste').innerHTML = sonuclar.map(([a, h]) => `<li${h ? ' class="kaldi"' : ''}>${h ? 'KALDI' : 'geçti'}: ${a}${h ? ` (${h})` : ''}</li>`).join('\n');
