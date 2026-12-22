@@ -70,6 +70,16 @@ window.Isitma = (() => {
     return { hizli: sicaklikDerinligi(sonuc, A3 + HIZLI_KAYMA.A3), denge: sicaklikDerinligi(sonuc, A3), baslangic: sicaklikDerinligi(sonuc, A1) };
   }
 
+  /** Isı geçiş katsayısı, W/m²K. h: sayı ya da yüzey sıcaklığına göre [[°C, W/m²K], ...]; tablo dışında uç değer */
+  function isiGecisi(h, T) {
+    if (typeof h === 'number') return h;
+    let i = 1;
+    while (i < h.length && h[i][0] < T) i++;
+    if (T <= h[0][0]) return h[0][1];
+    if (i === h.length) return h[i - 1][1];
+    return h[i - 1][1] + (h[i][1] - h[i - 1][1]) * (T - h[i - 1][0]) / (h[i][0] - h[i - 1][0]);
+  }
+
   function denetle(g) {
     const sayi = (v, ne, alt, acik) => {
       if (typeof v !== 'number' || !Number.isFinite(v) || v < alt || (acik && v === alt)) throw new RangeError(`${ne}: ${v}`);
@@ -81,7 +91,12 @@ window.Isitma = (() => {
     if (!Array.isArray(g.adimlar) || !g.adimlar.length) throw new RangeError('adimlar boş');
     for (const a of g.adimlar) {
       sayi(a.sure_s, 'sure_s', 0, true);
-      if (a.h_W_m2K !== undefined) { sayi(a.h_W_m2K, 'h_W_m2K', 0); sayi(a.ortamT, 'ortamT', -50); }
+      if (a.h_W_m2K !== undefined) { 
+        const tablo = Array.isArray(a.h_W_m2K) ? a.h_W_m2K : [[0, a.h_W_m2K]];
+        if (!tablo.length) throw new RangeError('h_W_m2K: tablo boş');
+        tablo.forEach(([T, h], i) => { sayi(T, 'h_W_m2K sıcaklığı', i ? tablo[i - 1][0] : -Infinity, i > 0); sayi(h, 'h_W_m2K', 0); });
+        sayi(a.ortamT, 'ortamT', -50);
+      }
       else if (a.hedefT !== undefined) { sayi(a.hedefT, 'hedefT', -50); if (a.hedefT > ERIME) throw new RangeError(`hedefT: ${a.hedefT}`); }
       else sayi(a.guc_kW_cm2, 'guc_kW_cm2', 0);
     }
@@ -106,7 +121,7 @@ window.Isitma = (() => {
                 şiddeti; çelik Curie sıcaklığını geçince çektiği güç kendiliğinden düşer. 'guc': güç denetimli jeneratör
         adimlar: [ {sure_s, guc_kW_cm2}              parçaya giren net güç
                  | {sure_s, hedefT}                  adım sonundaki yüzey sıcaklığı; gereken akım ya da güç bulunur
-                 | {sure_s, h_W_m2K, ortamT} ],      soğutma; bekleme için guc_kW_cm2: 0
+                 | {sure_s, h_W_m2K, ortamT} ],      soğutma; h sayı ya da [[yüzey °C, W/m²K], ...]; bekleme için guc_kW_cm2: 0
         geometri?: {tip:'levha', kalinlik_mm} | {tip:'silindir', cap_mm}   (yoksa yarı sonsuz; levha iki yüzden ısınır),
         ilkT?: 20,  donusum?: {A1, A3},  solidus?: °C,
         ozellik?: {k(T), cp(T), nufuz_mm(T)}  (sınama için),  dugum?: 200,  zamanAdimi?: adım başına 300 }
@@ -164,7 +179,7 @@ window.Isitma = (() => {
         const ic = enduksiyon && !sogutma && q > 0 ? dagit(q, T) : null;
         let Y = Float64Array.from(T), ys = yuzeyT, aki = akis;
         for (let tur = 0; tur < 40; tur++) {
-          const kys = k((ys + Y[0]) / 2), G = sogutma ? 1 / (en[0] / (2 * kys) + 1 / h) : 0;
+          const kys = k((ys + Y[0]) / 2), G = sogutma ? 1 / (en[0] / (2 * kys) + 1 / isiGecisi(h, ys)) : 0;
           let sol = 0;
           for (let i = 0; i < N; i++) {
             const sag = i < N - 1 ? alan[i + 1] * k((Y[i] + Y[i + 1]) / 2) * 2 / (en[i] + en[i + 1]) : 0;

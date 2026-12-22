@@ -243,6 +243,15 @@ test('Ölçülen yüzey sıcaklığı geçmişi (C) sabit güçle 25 °C içinde
   for (const [t, T] of [[2, 440], [3, 585], [6, 740]]) yakin(yuzey.T[yuzey.t_s.findIndex((x) => x >= t)], T, 25, `${t}. s`);
 });
 
+test('Isı geçiş katsayısı sıcaklık tablosu olabilir: sabit tablo sabit sayıyla aynı, tablo dışı uç değer', () => {
+  const kos = (h) => Isitma.hesapla({ kaynak: ALEV, ilkT: 850, geometri: { tip: 'silindir', cap_mm: 20 }, adimlar: [{ sure_s: 60, h_W_m2K: h, ortamT: 30 }] });
+  const a = kos(2000), b = kos([[100, 2000], [700, 2000]]), c = kos([[100, 2000], [600, 2000], [700, 200]]);
+  yakin(b.t85_s[0], a.t85_s[0], 1e-9); dogru(c.t85_s[0] > a.t85_s[0] * 1.2, `${c.t85_s[0]} ${a.t85_s[0]}`);
+});
+test('Bozuk ısı geçiş tablosu reddedilir', () => {
+  for (const h of [[], [[500, 100], [400, 100]], [[100, -1]], [[100]]]) hataVerir(() => Isitma.hesapla({ kaynak: ALEV, ilkT: 850, adimlar: [{ sure_s: 1, h_W_m2K: h, ortamT: 30 }] }), JSON.stringify(h));
+});
+
 const kalan = sonuclar.filter((s) => s[1]).length;
 document.getElementById('liste').innerHTML = sonuclar.map(([a, h]) => `<li${h ? ' class="kaldi"' : ''}>${h ? 'KALDI' : 'geçti'}: ${a}${h ? ` (${h})` : ''}</li>`).join('\n');
 document.getElementById('ozet').textContent = `SONUC: ${sonuclar.length - kalan} geçti, ${kalan} kaldı (${((performance.now() - bas) / 1000).toFixed(1)} s)`;
