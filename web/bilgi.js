@@ -181,7 +181,15 @@ soğuma dönüşüm) diyagramına bağlıdır.</div>`,
   <li>Yapı ~25 mm kesit için Soğuma kartındaki kabul ile seçilir.</li>
   <li>Paylar ağırlıkça hesaplanır ve alan payı olarak çizilir; aradaki yoğunluk farkı ihmal edilir.</li>
   <li>Sementasyonlu yüzeyde kalıntı östenit düşük hesaplanıyor: ölçülmüş beş yüzeyde gerçek değer 6–25 puan daha yüksekti.</li>
-  <li>Paslanmaz, yüksek alaşımlı çelik ve dökme demir henüz çizilmiyor.</li>
+  <li>Takım çeliği gibi yüksek alaşımlı çelikler ve dökme demir henüz çizilmiyor.</li>
+</ul>
+<h4>Paslanmaz çelikler</h4>
+<ul>
+  <li><b>Östenitik</b>: açık renkli östenit taneleri; içlerindeki paralel çizgiler tavlama ikizleridir. Dökümde koyu δ-ferrit adacıkları da olur.</li>
+  <li><b>Ferritik</b>: ikizsiz ferrit taneleri ve küçük krom karbürleri.</li>
+  <li><b>Martenzitik</b>: çıta martenzit, çözünmemiş karbür, bazen δ-ferrit. Havada bile sertleşir.</li>
+  <li><b>Dubleks</b>: koyu ferrit içinde haddeleme yönünde uzamış açık östenit adaları.</li>
+  <li>Faz payları çeliğin sınıfına uygun tek bir işlem sıcaklığı içindir (kartın altında yazar). Azot bu hesaba girmez; dublekste oran, azotu da içeren bir bağıntıdan gelir.</li>
 </ul>
 <div class="ozet">Bu çizim bir numunenin fotoğrafı değildir; metalografi incelemesinin yerini tutmaz.</div>`,
   },

@@ -18,7 +18,7 @@ Ortalama mutlak hata, °C:
 | 1,0–1,3 (18 satır) | 92 | 26 |
 | 1,3 üstü (5 satır) | 245 | 52 |
 
-Van Bohemen'in katsayıları bu verinin bir bölümüyle bulunmuş olabilir; tam bağımsız sınama sayılmaz. Paslanmazda hata 65 °C: kullanılmaz.
+Van Bohemen'in katsayıları bu verinin bir bölümüyle bulunmuş olabilir; tam bağımsız sınama sayılmaz. Deneysel yüksek azotlu ve manganlı alaşımlarda geçersizdir (paslanmaz bölümüne bak).
 
 ## Kalıntı östenit
 **100Cr6, yağ** ([Reis ve ark. 2025](https://doi.org/10.1590/1980-5373-MR-2025-0258)): 760–920 °C arası 9 ölçümde ortalama fark ~2 puan.
@@ -51,6 +51,27 @@ Perlit payı: 0,08–0,2 C'de 0–4 puan içinde; 0,5–0,6 C'de hesap 5–15 pu
 Düzeltilenler: Fe₃C ağı ve iri karbür koyu yerine parlak; perlit kolonileri arası ton farkı arttı; karışık martenzitte çıta ve plaka bölgeleri uzaktan
 çok daha az yama gibi görünüyor (57 µm ve altında hâlâ seçilir; gerçekte geçiş daha dağınıktır); beynitin blokları belirginleşti.
 
+## Paslanmaz çelikler
+Faz payları tek bir temsili işlem sıcaklığı için `hesap/paslanmaz_uret.py` ile hesaplandı (MatCalc mc_fe v2.062, N/Ti/Nb hariç).
+
+- **Ms:** Cambridge verisindeki 10 ticari martenzitik paslanmazda ortalama hata 19 °C.
+- **5Cr15MoV** ([Liu ve ark. 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9788143/)), hesap / ölçüm:
+
+| °C | Karbür (%, hesap ağırlıkça) | Kalıntı östenit (%) |
+|---|---|---|
+| 950 | 5,6 / 8,8 | 0,2 / 1,95 |
+| 1000 | 4,3 / 6,4 | 0,7 / 2,6 |
+| 1050 | 2,8 / 2,8 | 2,4 / 3,3 |
+| 1100 | 0,9 / 2,2 | 6,4 / 7,6 |
+| 1150 | 0 / 0,25 | 9,2 / 11,1 |
+
+- **Dubleks:** oran, [IMOA kılavuzundaki](https://www.imoa.info/download_files/stainless-steel/Duplex_Stainless_Steel_Spanish.pdf) bağıntıdan. X2CrNiMoN22-5-3 için 1060 °C'de %44,6 ferrit.
+  Aynı veritabanı azotla hesaplayınca ~%29 veriyordu; yayımlanan değerler %42–48 civarında (yalnız arama özetlerinde görüldü, makaleden okunmadı).
+- **Döküm östenitik:** δ-ferrit Schoefer diyagramından (ASTM A800). Katsayılar standardın kendisinden değil, onu alıntılayan ikincil kaynaklardan alındı.
+- **Görünüş:** östenitik DoITPoMS 771, dubleks Wikimedia Commons'taki S32205 ve 2707 mikrograflarıyla karşılaştırıldı. Ferritik ve martenzitik
+  paslanmazın görünüşü ayrı bir gerçek resimle karşılaştırılmadı.
+
 ## Bilinen sınırlar
 - Su verme sıcaklığı sabit (Ae3 + 40 °C). 100Cr6 için ~785 °C; pratikte ~840 °C ve kalıntı östenit daha yüksek.
-- Kütüphanedeki paslanmaz, yüksek alaşımlı çelikler ve dökme demir çizilmiyor.
+- Takım çeliği gibi yüksek alaşımlı çelikler ve dökme demir çizilmiyor. Paslanmazlar yalnızca kütüphaneden ve kendi karbonunda çizilir.
+- Isıl işlem kartı martenzitik paslanmazda Ae3 + 30–50 °C veriyor (X46Cr13: 873–893 °C); pratikteki ~950–1050 °C'den düşük.

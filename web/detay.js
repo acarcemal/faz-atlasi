@@ -91,6 +91,8 @@ const msHesap = (C, a = st.alas) => MIKRO.ms(C, a);
 /** Su verme sıcaklığında (ferritin bittiği çizgi + 40 °C) östenitte çözünmüş karbon ve çözünmeden kalan karbür payı.
     Hiperötektoid çelik (100Cr6 gibi) A1 üstünden sertleştirilir: karbonun hepsi çözünmez, martenziti çözünen kısım belirler. */
 function suVermeKarbonu(C, m, k) {
+  const ps = paslanmazCelik();
+  if (ps && ps.kendiC && ps.sinif === 'martensitic_stainless' && ps.veri && ps.veri[1020]) return MIKRO.pasOstenit(ps.n, ps.veri[1020], 1020);
   if (k.ae3 == null) return { C, kalan: 0 };
   const T = k.ae3 + 40;
   let Cd = null;
@@ -102,7 +104,14 @@ function suVermeKarbonu(C, m, k) {
     for (let i = 0; i < 40; i++) { const o = (lo + hi) / 2; if (m.Acm(o) > T) hi = o; else lo = o; }
     Cd = lo;
   }
-  return MIKRO.cozunen(C, Cd);
+  return { ...MIKRO.cozunen(C, Cd), T };
+}
+/** Kütüphaneden seçili çelik paslanmaz (ya da Fe-Ni) ise sınıfı, bileşimi ve önceden hesaplanmış fazları (mikroyapi/paslanmaz.js); değilse null.
+    Hesap çeliğin kendi karbonu içindir: kendiC, diyagramda başka bir karbon seçilmediğini söyler. */
+function paslanmazCelik() {
+  if (!st.celik || st.celik.tur !== 'api' || !API_CELIK || API_CELIK.id !== st.celik.id || !MIKRO.PAS_SINIF.includes(API_CELIK.steel_class)) return null;
+  const n = Object.fromEntries(API_CELIK.composition.map((x) => [x.element, x.nominal || 0]));
+  return { sinif: API_CELIK.steel_class, n, veri: PASLANMAZ[API_CELIK.id], kendiC: st.celik.C == null || Math.abs(st.C - st.celik.C) < 0.0006 };
 }
 function martenzitHRC(C) {
   if (C > 0.6) return null;
@@ -828,12 +837,12 @@ KANCA.panel.push(() => {
     return;
   }
   const cz = suVermeKarbonu(w, m, k);
-  const Ms = msHesap(cz.C), Mf = Ms - 215;
-  const fM = 1 - MIKRO.kalinti(cz.C, a);
+  const Ms = msHesap(cz.C, cz.alas || a), Mf = Ms - 215, kati = 1 - cz.kalan - (cz.delta || 0);
+  const fM = 1 - MIKRO.kalinti(cz.C, cz.alas || a);
   const hrc = martenzitHRC(cz.C);
   const DI = DIhesap(w);
   const sertlesebilirlik = t(DI < 25 ? 'sb.dusuk' : DI < 60 ? 'sb.orta' : DI < 120 ? 'sb.yuksek' : 'sb.cokYuksek');
-  const yapi = sogumaYapisi(w, m, DI, fM, k, cz.kalan);
+  const yapi = cz.alas ? pasSogumaYapisi(fM, kati) : sogumaYapisi(w, m, DI, fM, k, cz.kalan);
   $('kSogu').innerHTML = `
     ${baslik(t('kart.sogu'), ORTAMLAR[st.ortam])}
     <div class="ortamlar">${Object.entries(ORTAMLAR).map(([k, ad]) => `<label class="${st.ortam === k ? 'secili' : ''}"><input type="radio" name="ortam" value="${k}" ${st.ortam === k ? 'checked' : ''}>${ad}</label>`).join('')}</div>
@@ -842,12 +851,13 @@ KANCA.panel.push(() => {
     <table class="liste" style="margin-top:10px">
       <tr><td>${t('sogu.Ms')}</td><td class="sag"><b>${fmt(Ms, 0)} °C</b></td></tr>
       <tr><td>${t('sogu.Mf')}</td><td class="sag">${fmt(Mf, 0)} °C</td></tr>
-      <tr><td>${t('sogu.martenzit')}</td><td class="sag">${fmtP(fM * (1 - cz.kalan))}</td></tr>
-      <tr><td>${t('sogu.kalinti')}</td><td class="sag">${fmtP((1 - fM) * (1 - cz.kalan))}</td></tr>
+      <tr><td>${t('sogu.martenzit')}</td><td class="sag">${fmtP(fM * kati)}</td></tr>
+      <tr><td>${t('sogu.kalinti')}</td><td class="sag">${fmtP((1 - fM) * kati)}</td></tr>
       <tr><td>${t('sogu.hrc')}</td><td class="sag">${hrc ? '≈ ' + fmt(hrc, 0) + ' HRC' : '≈ 64–66 HRC'}</td></tr>
       <tr><td>${t('sogu.DI')}</td><td class="sag">${fmt(DI, 0)} mm · ${sertlesebilirlik}</td></tr>
     </table>
-    ${cz.kalan > 0.002 ? `<div class="kucuk" style="margin-top:6px">${t('sogu.cozunen', { C: fmtC(cz.C), T: fmt(k.ae3 + 40, 0), k: fmtP(cz.kalan) })}</div>` : ''}
+    ${cz.kalan > 0.002 ? `<div class="kucuk" style="margin-top:6px">${t('sogu.cozunen', { C: fmtC(cz.C), T: fmt(cz.T, 0), k: fmtP(cz.kalan) })}</div>` : ''}
+    ${cz.delta > 0.002 ? `<div class="kucuk" style="margin-top:6px">${t('sogu.delta', { T: fmt(cz.T, 0), o: fmtP(cz.delta) })}</div>` : ''}
     <div class="kucuk soluk" style="margin-top:6px">${t('sogu.not', { cizgi: hipo ? 'A3' : 'A1' })}</div>
     ${karbonsuzCelik() ? `<div class="kucuk soluk" style="margin-top:6px">${t('karbon.secilen', { C: fmtC(w) })}</div>` : ''}`;
 });
@@ -869,6 +879,13 @@ function kesitOtektoidi(m) {
   }
   const o = otektoidOnbellek.get(K);
   return o ? o.C : m.we;
+}
+/** Martenzitik paslanmaz havada bile sertleşir; yalnız fırında çok yavaş soğutulunca yumuşar (karar mikroyapı resmiyle ortak) */
+function pasSogumaYapisi(fM, kati) {
+  const ps = paslanmazCelik();
+  if (st.ortam === 'firin' && MIKRO.pasYumusar(ps.veri, ps.n)) return { baslik: t('sy.pas.tav'), aciklama: t('sy.pas.tav.a') };
+  return { baslik: t('sy.martenzit') + (fM < 0.95 ? ' ' + t('sy.artiKalinti') : ''),
+    aciklama: t(st.ortam === 'firin' ? 'sy.pas.firinMart' : 'sy.pas.mart') + (fM < 0.9 ? ' ' + t('sy.kalinti', { oran: fmtP((1 - fM) * kati) }) : '') };
 }
 function sogumaYapisi(w, m, DI, fM, k, kalan = 0) {
   // yapı adı: önce proötektoid faz (varsa), sonra perlit; dile göre ayrı kalıplar. Karar mikroyapı resmiyle ortak (model.js)

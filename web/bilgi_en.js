@@ -184,7 +184,15 @@ the steel's CCT (continuous cooling transformation) diagram.</div>`,
   <li>The structure is chosen for a ~25 mm section with the same rule as the Cooling card.</li>
   <li>Fractions are by weight and drawn as area fractions; the density difference is ignored.</li>
   <li>Retained austenite in a carburized surface is underestimated: in five measured surfaces the real value was 6–25 points higher.</li>
-  <li>Stainless steels, high-alloy steels and cast irons are not drawn yet.</li>
+  <li>High-alloy steels such as tool steels, and cast irons, are not drawn yet.</li>
+</ul>
+<h4>Stainless steels</h4>
+<ul>
+  <li><b>Austenitic</b>: light austenite grains; the parallel lines inside them are annealing twins. Castings also contain dark δ-ferrite islands.</li>
+  <li><b>Ferritic</b>: ferrite grains without twins, with small chromium carbides.</li>
+  <li><b>Martensitic</b>: lath martensite, undissolved carbide, sometimes δ-ferrite. It hardens even in air.</li>
+  <li><b>Duplex</b>: light austenite islands, elongated in the rolling direction, in dark ferrite.</li>
+  <li>Phase shares are for one treatment temperature typical of the class (given below the drawing). Nitrogen is not in that calculation; for duplex steels the share comes from a relation that includes nitrogen.</li>
 </ul>
 <div class="ozet">This drawing is not a photo of a specimen and does not replace metallography.</div>`,
   },
