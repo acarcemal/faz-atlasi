@@ -1,5 +1,9 @@
 /* CCT diyagramı (soguma/kart.js, soguma/bagla.js). Renkler style.css'ten; .ys-soluk, .ys-tablo, .ys-ipucu yuzey/ekran.css'ten */
 .cct [hidden], #kCct [hidden] { display: none !important; }
+.cct-bicim { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 12px; }
+.cct-bicim span { color: var(--soluk); margin-right: 2px; }
+.cct-bicim button { min-height: 28px; padding: 2px 10px; border: 1px solid var(--cizgi); background: var(--yuzey); color: var(--metin); font: inherit; cursor: pointer; }
+.cct-bicim button[aria-pressed="true"] { border-color: var(--vurgu); background: var(--vurgu-acik); font-weight: 600; }
 .cct-lejant { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 0 0 6px; font-size: 12px; }
 .cct-lejant span { display: inline-flex; align-items: center; gap: 5px; }
 .cct-kare { width: 11px; height: 11px; background: var(--renk); border: 1px solid var(--cizgi); }
@@ -39,4 +43,4 @@
 .cct-sonuc { width: 100%; margin-top: 10px; border-collapse: collapse; }
 .cct-sonuc th { font-size: 12px; font-weight: 600; text-align: left; }
 .cct-sonuc td, .cct-sonuc th { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
-@media (max-width: 760px) { .cct-ust input { height: 34px; font-size: 16px; } }
+@media (max-width: 760px) { .cct-ust input { height: 34px; font-size: 16px; } .cct-bicim button { min-height: 36px; } }

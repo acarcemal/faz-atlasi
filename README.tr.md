@@ -38,7 +38,7 @@ Uygulama Türkçe ve İngilizcedir (sağ üstteki **TR | EN**), tek bir web sayf
 - **Mikroyapı çizimi:** beklenen yapı (ferrit + perlit, Fe₃C ağı, küresel karbür, beynit, kalıntı östenitli çıta/plaka martenzit,
   temperlenmiş martenzit; kütüphanedeki paslanmazlarda ikizli östenit, ferrit, dubleks ve δ-ferrit) hesaplanan paylarla çizilir; 120 µm'den 4 µm'ye yakınlaştırılır. Temsilidir, mikrograf değildir.
 - Soğuma ortamına göre beklenen yapı, Ms, kalıntı östenit, martenzit sertliği ve sertleşebilirlik (D<sub>I</sub>) hesaplanır.
-- **CCT diyagramı:** düşük alaşımlı çelikte, seçilen çap ve ortam için yüzeyin ve merkezin soğuma eğrisi, yapısı ve sertlik aralığı. Hesap, hiç görmediği çeliklerde ölçülen sertlikten ortalama 37 HV saptı (1.100 ölçüm).
+- **CCT diyagramı:** düşük alaşımlı çelikte, seçilen çap ve ortam için yüzeyin ve merkezin soğuma eğrisi, yapısı ve sertlik aralığı. Hesap, hiç görmediği çeliklerde ölçülen sertlikten ortalama 36 HV saptı (1.100 ölçüm). Yayımlanmış dilatometre diyagramlarıyla karşılaştırmak için sabit hızlı görünüm de var.
 - **Temperleme:** seçilen sıcaklık ve sürede sertlik; görülmemiş çelikte ortalama sapma 2,1 HRC (34 çelik, 1.466 ölçüm). Yöntem, veri ve zayıf yerler: [docs/cct-kalibrasyon.md](docs/cct-kalibrasyon.md).
 - **Kristal yapısı:** faz adına basınca birim hücresi atom atom açılır (östenit, ferrit, martenzit, sementit, M₂₃C₆, M₇C₃, M₆C, MC, M₂C, σ, χ, Laves). Alaşım atomları, o çelik için hesaplanan payla metal yerlerine yerleşir; hangi atomun tam hangi yerde durduğu temsilidir.
 - Her çelikte, sınıfının 746 ölçülmüş Ac1/Ac3 değerine ne kadar uyduğu yazar (*Doğrulama* bölümü).
@@ -215,7 +215,7 @@ ve çelik dışı elementleri ayıklar.
 - Seçilen noktanın mikroyapısını gösterme fikri, ikili Fe–C yapılarını 3B çizen [Oğuzhan Gül'ün forkundan](https://github.com/gulOguzhanSkry/faz-atlasi) esinlendi; kodu
   burada kullanılmıyor.
 - **Kristal yapıları** — [Crystallography Open Database](https://www.crystallography.net/cod/) (kamu malı); kayıt numaraları `hesap/veri_kristal/` içindeki dosya adlarıdır.
-- **CCT ve sertlik ölçümleri** — Rose–Hougardy atlası verisi, [*Metals* 2021, 11, 714](https://www.mdpi.com/2075-4701/11/5/714) (CC BY 4.0); temperleme verisi Raiipa derlemesi: Hollomon–Jaffe (1945), Grange–Baughman (1956), Penha (2010).
+- **CCT ve sertlik ölçümleri** — Rose–Hougardy atlası verisi, [*Metals* 2021, 11, 714](https://www.mdpi.com/2075-4701/11/5/714) (CC BY 4.0); açık erişimli makale ve veri setlerinden okunan CCT diyagramları: [Collins 2023](https://zenodo.org/records/7770264), [*Materials* 2020, 13, 5116](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7696398/), [2022, 15, 3076](https://www.mdpi.com/1996-1944/15/9/3076), [2026, 19, 290](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12842779/), [METAL 2019](https://www.confer.cz/metal/2019/download/694-comparison-of-transformation-diagrams-of-seamless-tubes-steels-4130-x70-p620q.pdf), [METAL 2023](https://doi.org/10.37904/metal.2023.4692) (CC BY 4.0); temperleme verisi Raiipa derlemesi: Hollomon–Jaffe (1945), Grange–Baughman (1956), Penha (2010).
 - **Doğrulama verisi** — MAP_DATA_AUSTENMAT, L. Gavard, H.K.D.H. Bhadeshia, D.J.C. MacKay, S. Suzuki, *Mater. Sci. Technol.* 12 (1996)
   453–463, Cambridge Üniversitesi; sadece karşılaştırma için kullanıldı.
 

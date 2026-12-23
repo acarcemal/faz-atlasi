@@ -55,3 +55,4 @@ Koyu alan payı ölçüldü; yöntem, payı bilinen çizimlerde %0,55 C'ye kadar
   beynit 19, martenzit 15 puan, 54 HV; beynit başlangıcı +34 °C (eski +51). Orta hızlardaki eksik martenzit **duruyor**: 42CrMo4, 2 °C/s'de hesap %31, ölçüm %69.
 - **Isıl işlem kartı** artık payı %2 ve üstü olan bütün yapıları birlikte çiziyor. 210 karışık durumda resimden ölçülen pay hesaptan ortalama 0,4, en çok 0,8 puan sapıyor.
 - 278 çelik, 30.024 nokta: geçersiz sonuç yok, hız artınca martenzit azalmıyor.
+- **Sonraki ayar:** açık lisanslı 127 ölçüm satırı eklendi, sabit hızlı diyagramlar ayrı ele alındı; sonuçlar `cct-kalibrasyon.md` 1c'de.

@@ -5,6 +5,8 @@ Kod: `web/soguma/cct.js` (CCT ve sertlik), `web/soguma/temper.js` (temperleme). 
 
 ## 1. CCT ve su verilmiş sertlik
 
+Güncel sayılar 1c bölümündedir; 1 ve 1b önceki ayarların kaydıdır.
+
 **Biçim.** Ferrit, perlit ve beynit hızları Li ve ark. (1998) / Kirkaldy biçiminde, sertlik Maynier biçiminde (bileşim + log soğuma hızı).
 Yayımlanmış katsayılar başlangıç noktasıdır; ölçüm bir katsayıyı desteklemiyorsa yayımlanmış değerde kalır (ridge).
 
@@ -59,6 +61,41 @@ de biraz farklı). Yeni ölçümlere daha çok ağırlık verince (2 ve 4) gör�
 **Değişen sınama ölçütü.** 1045, Ø25,4 mm, suda: 6,35 mm ve merkez hesapta aynı hızda soğur (59,8 ve 61,5 °C/s), ölçülen martenzit %60 ve %6.
 Nokta başına 30 puanlık sınır, iki noktanın ortalamasına uygulandı (eski ve yeni ayarda 28 puan). Ağırlıklar bu test görülerek seçildi.
 
+## 1c. Üçüncü ayar (2026-12-23): açık lisanslı ölçümler ve sabit hız
+
+`yayin_cct.csv` 50 satırdan 177 satıra çıktı (80 yeni sertlik değeri, 7 yeni çelik ailesi). Yeni satırların hepsi CC BY lisanslı yayınlardan; değerler tablodan ya da grafikten okundu:
+Collins 2023 (EN3B, EN8, SA-540; yalnız başlangıç sıcaklığı), 23MnNiCrMo5-3, iki 42CrMo4 dökümü, 29MnCrMo boru çeliği, beş Mo–Ni levha çeliği, X70.
+
+**Bulunan hata.** Dilatometre ölçümlerinde soğuma hızı sabittir. Hesap bunlarda sertleşmeyi hep düşük gösteriyordu (yan −46 HV), gerçek parça ve Jominy
+ölçümlerinde ise yüksek. İkisini tek katsayı takımı birlikte tutturamıyor. Bu yüzden sabit hızda dönüşüme kalan süreyi bölen tek bir çarpan eklendi: **1,81**.
+Çarpan deneyseldir. Olası sebep dönüşüm ısısı: parçayı yavaşlatır, dilatometre ise hızı zorla sabit tutar. Bu açıklama ayrıca sınanmadı.
+Çarpan yalnız `sabit: true` iken kullanılır; parça sonuçlarına girmez. CCT kartındaki "Sabit hız" düğmesi bunu gösterir.
+
+Aşağıda aynı çelik ailesi ayara hiç girmedi; iki sütun aynı ölçümlerle sınandı.
+
+| Görülmemiş aileler | Yeni veri ve çarpan yok | Şimdiki |
+|---|---|---|
+| Sertlik, sabit hızlı diyagramlar (121) | 52 HV (yan −46) | **34 HV** (yan −17) |
+| Bunların CC BY olanları (80) | 51 HV | 38 HV |
+| Martenzit payı, sabit hız | 12,9 puan (yan −12,0) | 8,5 puan (yan −4,0) |
+| En bol yapı doğru, sabit hız | %80 | %92 |
+| Sertlik, öteki 1.100 ölçüm | 36,1 HV | 36,0 HV |
+| Rose–Hougardy F+P / B / M payı | 10,4 / 13,4 / 8,1 | 10,5 / 13,9 / 8,0 |
+| Ferrit/perlit başlangıcı, ölçüm (59) | 27 °C | 34 °C |
+| Beynit başlangıcı, ölçüm (88) | 39 °C | 37 °C |
+| 5 Jominy dökümü | 39 HV | 41 HV |
+
+**Hiç kullanılmayan sınav.** Nürnberger 2011'in 42CrMo4'ü ([PDF](https://www.metaljournal.com.ua/assets/Uploads/attachments/79Nurnberger.pdf); lisansı yazmadığı için verisi depoda yok):
+sertlik sapması 86 → 63 HV, martenzit payı 20 → 14 puan. 6 °C/s'de hesap %81, ölçüm %96; 1 °C/s'de hesap %19, ölçüm %56. **Bu orta hız hâlâ zayıf.**
+
+**Ağırlık seçimi.** Yayın ağırlığı 0,4 / 0,6 / 1 denendi. 1'de sabit hız 32 HV'ye iniyor ama Jominy 42 HV'ye çıkıyor ve ferritin karbon katsayısı eksiye dönüyor; 0,6 seçildi.
+
+**Kötüleşen yer.** Alaşımsız EN8 (C 0,44) sabit hızda 47 → 71 HV; sebep çarpan (çarpansız 43 HV). 20 °C/s'de hesap 438, ölçüm 247 HV. Yani alaşımsız orta karbonlu
+çelikte 10 °C/s üstünde sabit hız görünümü fazla sert gösterir. Testteki döküm sınırı 65 → 70 HV, EN8'de 75 HV yapıldı (T5: 66 HV).
+
+**Kullanılmayanlar.** AISI 4340 (PMC7730636) ve OCHN3MFA (IOP 776 012095): iki ayrı çelik için aynı sekiz sertlik değeri verilmiş. PMC7731123: sertlik, yazılan bileşimle uyuşmuyor.
+S960MC: karbon aynı yayında iki farklı değer. Bileşimi yalnız aralık ya da toplam olarak verilenler, borlu ve W'li çelikler de alınmadı.
+
 ## 2. Temperleme
 
 `P = T(K)·(17 + log10 saat)/1000`. Sertlik P'nin üçüncü derece eğrisidir; eğri karbona (√C ve C) bağlıdır, Mn, Si, Ni, Cr, Mo ve V'nin
@@ -82,7 +119,8 @@ C 0,23–1,2; Cr ≤ 1,7; Mo ≤ 0,45; V ≤ 0,2 dışında sonuç verilmez: iki
 | `jominy_dokumler.csv` | egoistpizza/jominy-ml (GitHub) | MIT |
 | `temperleme.csv` | Raiipa derlemesi (Hollomon–Jaffe 1945; Grange–Baughman 1956; Penha 2010), HachemAhmed/steel-tempering-optimizer (GitHub) | depo MIT; derlemenin kendi lisansı belirtilmemiş; **depoda yok** |
 | `jominy_h_bantlari.csv`, `sae_h_bilesim.csv` | FriToS-Ban/BTP (GitHub), SAE J1268 bantları | lisans yok; **depoda yok** |
-| `yayin_cct.csv` | Metals 2024, 14, 1096; Kawulok 2018; Zhou ve Liu 2012 | makale grafiklerinden okunan değerler |
+| `yayin_cct.csv` (50 satır) | Metals 2024, 14, 1096; Kawulok 2018; Zhou ve Liu 2012 | makale grafiklerinden okunan değerler |
+| `yayin_cct.csv` (127 satır) | [Collins 2023](https://zenodo.org/records/7770264), [*Materials* 2020, 13, 5116](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7696398/), [2022, 15, 3076](https://www.mdpi.com/1996-1944/15/9/3076), [2026, 19, 290](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12842779/), [METAL 2019](https://www.confer.cz/metal/2019/download/694-comparison-of-transformation-diagrams-of-seamless-tubes-steels-4130-x70-p620q.pdf), [METAL 2023](https://doi.org/10.37904/metal.2023.4692) | CC BY |
 
 Uygulama bu tablolar olmadan da çalışır: yalnızca uydurulmuş katsayılar kullanılır. Tablolar yeniden uydurma ve sınama içindir.
 `cct_kalibre.py` ve `temper_kalibre.py` depoda olmayan üç tabloyu da ister; çalıştırmak için kaynağından alınıp `hesap/veri_cct/` içine konmalıdır.

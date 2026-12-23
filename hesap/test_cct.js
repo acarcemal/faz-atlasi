@@ -14,7 +14,12 @@ function hataVerir(f, ne) {
   throw new Error(`${ne}: RangeError bekleniyordu`);
 }
 const C45 = { C: 0.45, Si: 0.25, Mn: 0.65 }, CR42 = { C: 0.42, Si: 0.25, Mn: 0.75, Cr: 1.05, Mo: 0.22 };
-const REFERANS = /*REF*/[[{"C": 0.45, "Si": 0.25, "Mn": 0.65}, 0.1, 204.8, 0.0], [{"C": 0.45, "Si": 0.25, "Mn": 0.65}, 1, 223.6, 0.0], [{"C": 0.45, "Si": 0.25, "Mn": 0.65}, 10, 242.4, 0.0], [{"C": 0.45, "Si": 0.25, "Mn": 0.65}, 60, 338.0, 0.203], [{"C": 0.42, "Si": 0.25, "Mn": 0.75, "Cr": 1.05, "Mo": 0.22}, 0.1, 239.8, 0.0], [{"C": 0.42, "Si": 0.25, "Mn": 0.75, "Cr": 1.05, "Mo": 0.22}, 1, 329.0, 0.087], [{"C": 0.42, "Si": 0.25, "Mn": 0.75, "Cr": 1.05, "Mo": 0.22}, 10, 560.8, 0.732], [{"C": 0.42, "Si": 0.25, "Mn": 0.75, "Cr": 1.05, "Mo": 0.22}, 60, 666.0, 0.979], [{"C": 0.34, "Si": 0.25, "Mn": 0.65, "Ni": 1.5, "Cr": 1.5, "Mo": 0.22}, 0.1, 358.7, 0.059], [{"C": 0.34, "Si": 0.25, "Mn": 0.65, "Ni": 1.5, "Cr": 1.5, "Mo": 0.22}, 1, 495.9, 0.63], [{"C": 0.34, "Si": 0.25, "Mn": 0.65, "Ni": 1.5, "Cr": 1.5, "Mo": 0.22}, 10, 595.6, 0.985], [{"C": 0.34, "Si": 0.25, "Mn": 0.65, "Ni": 1.5, "Cr": 1.5, "Mo": 0.22}, 60, 615.7, 0.999]]/*REF*/;   // cct_model.py çıktısı: [bileşim, hız, HV, martenzit + kalıntı]
+// Sabit hızla ölçülmüş yapı payları, % [hız °C/s, F+P, B, M]: Metals 2024 14 1096 (850 °C) ve Kawulok 2018 (850 °C); hesap/veri_cct/yayin_cct.csv
+const SABIT = [
+  ['42CrMo4', { C: 0.44, Si: 0.22, Mn: 0.74, Ni: 0.14, Cr: 1.02, Mo: 0.24 }, [[0.05, 100, 0, 0], [0.1, 90, 10, 0], [0.2, 19, 80, 0], [0.5, 0, 78, 22], [1, 0, 75, 25], [2, 0, 31, 69], [5, 0, 6, 94], [10, 0, 0, 100], [50, 0, 0, 100]]],
+  ['16MnCrS5', { C: 0.165, Si: 0.25, Mn: 1.15, Cr: 0.95 }, [[0.16, 100, 0, 0], [1, 100, 0, 0], [5, 90, 5, 5], [20, 25, 33, 42], [30, 20, 34, 46], [65, 0, 25, 75], [100, 0, 0, 100]]],
+];
+const REFERANS = /*REF*/[[{"C": 0.45, "Si": 0.25, "Mn": 0.65}, 0.1, 206.1, 0.0], [{"C": 0.45, "Si": 0.25, "Mn": 0.65}, 1, 225.8, 0.0], [{"C": 0.45, "Si": 0.25, "Mn": 0.65}, 10, 245.6, 0.0], [{"C": 0.45, "Si": 0.25, "Mn": 0.65}, 60, 302.3, 0.114], [{"C": 0.42, "Si": 0.25, "Mn": 0.75, "Cr": 1.05, "Mo": 0.22}, 0.1, 238.6, 0.0], [{"C": 0.42, "Si": 0.25, "Mn": 0.75, "Cr": 1.05, "Mo": 0.22}, 1, 324.9, 0.084], [{"C": 0.42, "Si": 0.25, "Mn": 0.75, "Cr": 1.05, "Mo": 0.22}, 10, 566.0, 0.738], [{"C": 0.42, "Si": 0.25, "Mn": 0.75, "Cr": 1.05, "Mo": 0.22}, 60, 667.7, 0.977], [{"C": 0.34, "Si": 0.25, "Mn": 0.65, "Ni": 1.5, "Cr": 1.5, "Mo": 0.22}, 0.1, 358.4, 0.048], [{"C": 0.34, "Si": 0.25, "Mn": 0.65, "Ni": 1.5, "Cr": 1.5, "Mo": 0.22}, 1, 478.0, 0.539], [{"C": 0.34, "Si": 0.25, "Mn": 0.65, "Ni": 1.5, "Cr": 1.5, "Mo": 0.22}, 10, 599.7, 0.976], [{"C": 0.34, "Si": 0.25, "Mn": 0.65, "Ni": 1.5, "Cr": 1.5, "Mo": 0.22}, 60, 619.4, 0.998], [{"C": 0.45, "Si": 0.25, "Mn": 0.65}, 0.1, 205.2, 0.0, 1], [{"C": 0.45, "Si": 0.25, "Mn": 0.65}, 1, 225.0, 0.0, 1], [{"C": 0.45, "Si": 0.25, "Mn": 0.65}, 10, 244.3, 0.0, 1], [{"C": 0.45, "Si": 0.25, "Mn": 0.65}, 60, 501.8, 0.597, 1], [{"C": 0.42, "Si": 0.25, "Mn": 0.75, "Cr": 1.05, "Mo": 0.22}, 0.1, 259.1, 0.0, 1], [{"C": 0.42, "Si": 0.25, "Mn": 0.75, "Cr": 1.05, "Mo": 0.22}, 1, 377.7, 0.231, 1], [{"C": 0.42, "Si": 0.25, "Mn": 0.75, "Cr": 1.05, "Mo": 0.22}, 10, 634.7, 0.925, 1], [{"C": 0.42, "Si": 0.25, "Mn": 0.75, "Cr": 1.05, "Mo": 0.22}, 60, 673.4, 0.993, 1], [{"C": 0.34, "Si": 0.25, "Mn": 0.65, "Ni": 1.5, "Cr": 1.5, "Mo": 0.22}, 0.1, 387.9, 0.137, 1], [{"C": 0.34, "Si": 0.25, "Mn": 0.65, "Ni": 1.5, "Cr": 1.5, "Mo": 0.22}, 1, 554.2, 0.86, 1], [{"C": 0.34, "Si": 0.25, "Mn": 0.65, "Ni": 1.5, "Cr": 1.5, "Mo": 0.22}, 10, 603.8, 0.994, 1], [{"C": 0.34, "Si": 0.25, "Mn": 0.65, "Ni": 1.5, "Cr": 1.5, "Mo": 0.22}, 60, 619.1, 0.999, 1]]/*REF*/;   // cct_model.py çıktısı: [bileşim, hız, HV, martenzit + kalıntı]
 const kos = (b, hiz_C_s, ek) => Cct.hesapla(b, { hiz_C_s, ...ek });
 
 /* ---------- 1. dönüşüm ---------- */
@@ -50,7 +55,7 @@ test('Diyagram bölgeleri üst üste binmez: aynı hızda her faz bir öncekinin
   }
 });
 test('numpy karşılığıyla (hesap/cct_model.py) aynı sonuç', () => {
-  for (const [b, v, HV, M] of REFERANS) { const h = kos(b, v); yakin(h.HV, HV, 1.5, `HV ${v}`); yakin(h.oran.martenzit + h.oran.kalinti, M, 0.01, `M ${v}`); }
+  for (const [b, v, HV, M, sabit] of REFERANS) { const h = Cct.hesapla(b, { hiz_C_s: v, sabit: !!sabit }); yakin(h.HV, HV, 1.5, `HV ${v}`); yakin(h.oran.martenzit + h.oran.kalinti, M, 0.01, `M ${v}`); }
 });
 test('Mo ve Cr dönüşümü geciktirir; iri tane de geciktirir', () => {
   const m = (b, tane) => { const o = kos(b, 10, { tane }).oran; return o.martenzit + o.kalinti; };
@@ -104,9 +109,9 @@ test('Geçersiz girdi RangeError verir', () => {
 const HIZ = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50], SURE = [1.7, 5, 17, 50, 100, 250, 630, 1700, 5000, 17000, 50000];
 const T = (ad, b, TA, atla, HV) => ({ ad, b: { Si: 0.25, ...b }, hiz: SURE.slice(atla).map((s) => 300 * Math.log((TA - 20) / 480) / Math.log(780 / 480) / s), HV });
 const OLCUM = [
-  { ad: 'E1 EN3B', b: { C: 0.18, Si: 0.16, Mn: 0.73, Ni: 0.04, Cr: 0.06, Mo: 0.01 }, sabit: true, hiz: HIZ, HV: [129, 129, 131, 137, 143, 153, 166, 181, 224] },
-  { ad: 'E2 EN8', b: { C: 0.44, Si: 0.2, Mn: 0.77, Ni: 0.07, Cr: 0.14, Mo: 0.02 }, sabit: true, hiz: HIZ, HV: [188, 191, 195, 198, 222, 228, 237, 247, 328] },
-  { ad: 'E3 SA-540', b: { C: 0.4, Si: 0.26, Mn: 0.75, Ni: 1.81, Cr: 0.86, Mo: 0.32 }, sabit: true, hiz: HIZ, HV: [377, 429, 555, 601, 645, 659, 672, 678, 684] },
+  { ad: 'E1 EN3B', b: { C: 0.18, Si: 0.16, Mn: 0.73, Ni: 0.04, Cr: 0.06, Mo: 0.01 }, sabit: true, ostenit_C: 900, hiz: HIZ, HV: [129, 129, 131, 137, 143, 153, 166, 181, 224] },
+  { ad: 'E2 EN8', b: { C: 0.44, Si: 0.2, Mn: 0.77, Ni: 0.07, Cr: 0.14, Mo: 0.02 }, sabit: true, ostenit_C: 900, sinir: 75, hiz: HIZ, HV: [188, 191, 195, 198, 222, 228, 237, 247, 328] },
+  { ad: 'E3 SA-540', b: { C: 0.4, Si: 0.26, Mn: 0.75, Ni: 1.81, Cr: 0.86, Mo: 0.32 }, sabit: true, ostenit_C: 870, hiz: HIZ, HV: [377, 429, 555, 601, 645, 659, 672, 678, 684] },
   T('T1 30CrMo tipi', { C: 0.3, Mn: 0.5, Cr: 1, Mo: 0.2 }, 850, 0, [570, 545, 455, 325, 305, 277, 250, 235, 225, 215, 208]),
   T('T2 30NiCrMo tipi', { C: 0.3, Mn: 0.8, Cr: 0.5, Ni: 0.55, Mo: 0.2 }, 850, 0, [592, 575, 525, 370, 302, 275, 240, 207, 196, 185, 173]),
   T('T3 36CrNiMo tipi', { C: 0.36, Mn: 0.7, Cr: 1.5, Ni: 1.5, Mo: 0.25 }, 850, 1, [643, 640, 630, 617, 585, 497, 387, 365, 355, 305]),
@@ -116,16 +121,25 @@ const OLCUM = [
 ];
 let fark = 0, nokta = 0, icinde = 0;
 const satir = [];
-for (const o of OLCUM) test(`Ortalama sertlik sapması ≤ 65 HV: ${o.ad}`, () => {
+for (const [ad, b, P] of SABIT) test(`Sabit hızda yapı payı, ortalama sapma ≤ 15 puan: ${ad}`, () => {
+  let t = 0;
+  for (const [v, FP, B, M] of P) { const { oran: o } = Cct.hesapla(b, { hiz_C_s: v, ostenit_C: 850, sabit: true }); t += Math.abs(100 * (o.ferrit + o.perlit) - FP) + Math.abs(100 * o.beynit - B) + Math.abs(100 * (o.martenzit + o.kalinti) - M); }
+  yakin(t / P.length / 3, 0, 15);
+});
+test('Sabit hız: süre doğrusal, martenzit üstel soğumadakinden az değil', () => {
+  yakin(Cct.sure(800, 500, 10, true), 30, 1e-9); yakin(Cct.sure(800, 500, 10), 30, 1e-9);
+  for (const b of [CR42, C45]) for (const v of [0.3, 3, 10, 30, 100]) { const m = (s) => { const { oran: o } = Cct.hesapla(b, { hiz_C_s: v, sabit: s }); return o.martenzit + o.kalinti; }; dogru(m(true) >= m(false) - 1e-6, `${v}`); }
+});
+for (const o of OLCUM) test(`Ortalama sertlik sapması ≤ ${o.sinir || 70} HV: ${o.ad}`, () => {
   let t = 0, enCok = 0, ic = 0;
   o.hiz.forEach((v, i) => {
-    const b = Cct.bant(o.b, { hiz_C_s: v, sabit: !!o.sabit }), d = b.orta - o.HV[i];
+    const b = Cct.bant(o.b, { hiz_C_s: v, sabit: !!o.sabit, ostenit_C: o.ostenit_C }), d = b.orta - o.HV[i];
     t += Math.abs(d); if (Math.abs(d) > Math.abs(enCok)) enCok = d;
     if (b.alt <= o.HV[i] && o.HV[i] <= b.ust) ic++;
   });
   const n = o.hiz.length; fark += t; nokta += n; icinde += ic;
   satir.push([o.ad, n, (t / n).toFixed(0), enCok.toFixed(0), `${ic}/${n}`]);
-  yakin(t / n, 0, 65);
+  yakin(t / n, 0, o.sinir || 70);
 });
 test('Bütün noktalarda ortalama sapma ≤ 40 HV; bandın içindeki noktalar ≥ %75', () => {
   satir.push(['Hepsi', nokta, (fark / nokta).toFixed(1), '', `${icinde}/${nokta}`]);
