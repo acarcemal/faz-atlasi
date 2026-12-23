@@ -358,6 +358,10 @@ sozlukEkle({
 sozlukEkle({
   'panel.islem': ['Isıl işlem', 'Heat treat'],
   'panel.sogu': ['Soğuma', 'Cooling'],
+  'panel.cct': ['CCT', 'CCT'],
+  'panel.temper': ['Temperleme', 'Tempering'],
+  'panel.mikro': ['Mikroyapı', 'Structure'],
+  'panel.kristal': ['Kristal', 'Crystal'],
   'panel.nokta': ['Nokta', 'Point'],
   'panel.celik': ['Çelik', 'Steel'],
   'serit.aria': ['Paneller', 'Panels'],

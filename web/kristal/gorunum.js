@@ -2,6 +2,7 @@
 /* Kristal yapısı kartı: diyagramın yanındaki pencerede, seçili noktadaki fazların birim hücresini atom atom gösterir.
    Faz adına basınca açılır ([data-kristal="G"]). Atomların yerleşimi model.js'ten gelir. */
 sozlukEkle({
+  'kf.buyut': ['Büyük modeli aç', 'Open the large model'],
   'kr.baslik': ['Kristal yapısı', 'Crystal structure'], 'kr.kapat': ['Kapat', 'Close'],
   'kr.ac': ['{ad}: atomların dizilişini göster', '{ad}: show how the atoms are arranged'],
   'kr.nokta': ['{ad} · {C} C · {T}', '{ad} · {C} C · {T}'], 'kr.fec': ['Alaşımsız Fe–C', 'Unalloyed Fe–C'],
@@ -125,8 +126,9 @@ const KRISTAL_KART = (() => {
     g.fillStyle = d; g.beginPath(); g.arc(m, m, R, 0, 7); g.fill();
     return (TOP[k] = c);
   }
-  function ciz() {
-    const tuval = kutu.querySelector('canvas');
+  const ciz = () => cizim(kutu.querySelector('canvas'), yapi, o, o.faz, true);
+  /** aci: { yaw, pitch }; etiket: atom adları oklarla yazılsın mı (küçük resimde yazılmaz) */
+  function cizim(tuval, yapi, aci, faz, etiket) {
     if (!tuval || !yapi || !tuval.clientWidth) return;
     const oran = window.devicePixelRatio || 1, W = tuval.clientWidth, H = tuval.clientHeight;
     tuval.width = W * oran; tuval.height = H * oran;
@@ -134,7 +136,7 @@ const KRISTAL_KART = (() => {
     const stil = getComputedStyle(document.documentElement), yazi = stil.getPropertyValue('--metin').trim(), soluk = stil.getPropertyValue('--soluk').trim(), zemin = stil.getPropertyValue('--yuzey-2').trim();
     const { at, bag, kenar } = yapi, uc = [...at.map((a) => a.p), ...kenar.flat()];
     const orta = [0, 1, 2].map((m) => (Math.min(...uc.map((p) => p[m])) + Math.max(...uc.map((p) => p[m]))) / 2);
-    const cy = Math.cos(o.yaw), sy = Math.sin(o.yaw), cp = Math.cos(o.pitch), sp = Math.sin(o.pitch);
+    const cy = Math.cos(aci.yaw), sy = Math.sin(aci.yaw), cp = Math.cos(aci.pitch), sp = Math.sin(aci.pitch);
     // z yukarı: önce z çevresinde (yaw), sonra yatay eksende (pitch) dönüş; d büyüdükçe izleyiciye yakın
     const don = (p) => { const [x, y, z] = p.map((v, i) => v - orta[i]), X = x * cy - y * sy, Y = x * sy + y * cy; return [X, -(z * cp - Y * sp * -1), -Y * cp + z * sp]; };
     const yari = Math.max(...uc.map((p) => Math.hypot(...p.map((v, i) => v - orta[i]))));
@@ -142,7 +144,7 @@ const KRISTAL_KART = (() => {
     const met = at.filter((a) => a.rol === 'M'); let en = 2.5;
     if (met.length > 1) { en = 9; for (let i = 0; i < Math.min(met.length, 40); i++) for (let j = i + 1; j < met.length; j++) en = Math.min(en, Math.hypot(...met[i].p.map((v, m) => v - met[j].p[m]))); }
     const rM = en * (met.length > 60 ? 0.3 : 0.27), rC = Math.min(0.42, rM * 0.62);
-    const kenarBos = W > 460 ? 104 : 70, ol = Math.min((W - 2 * kenarBos) / 2, H / 2 - 16) / (yari * 0.88 + rM), goz = yari * 6;
+    const kenarBos = !etiket ? 6 : W > 460 ? 104 : 70, ol = Math.min((W - 2 * kenarBos) / 2, H / 2 - (etiket ? 16 : 6)) / (yari * 0.88 + rM), goz = yari * 6;
     const izd = (p) => { const [x, y, d] = don(p), s = goz / (goz - d); return { x: W / 2 + x * ol * s, y: H / 2 + y * ol * s, d, s }; };
     const is = [];
     const sis = (d) => 0.42 + 0.58 * Math.min(1, Math.max(0, (d / yari + 1) / 1.5));
@@ -163,8 +165,9 @@ const KRISTAL_KART = (() => {
     });
     is.sort((a, b) => a.d - b.d).forEach((i) => i.f());
     g.globalAlpha = 1;
+    if (!etiket) return;
     etiketle(g, gor, W, H, yazi, zemin);
-    tuval.setAttribute('aria-label', t('kr.tuval', { ad: adi(o.faz), n: at.filter((a) => a.e !== 'bos').length }));
+    tuval.setAttribute('aria-label', t('kr.tuval', { ad: adi(faz), n: at.filter((a) => a.e !== 'bos').length }));
   }
   /** Her atom türünden önde duran bir tanesine adı ve yeri okla yazılır */
   function etiketle(g, gor, W, H, yazi, zemin) {
@@ -235,6 +238,30 @@ const KRISTAL_KART = (() => {
         Y && Y.cod ? `${t(f === 'LAV' ? 'kr.kaynak.dft' : 'kr.kaynak.cod')} <a href="https://www.crystallography.net/cod/${Y.cod}.html" target="_blank" rel="noopener">COD ${Y.cod}</a>.` : '', Y ? t('kr.dondur') : ''].filter(Boolean).join(' ')}</div>`;
     ciz();
   }
+  /* ---------- panel kartı: noktadaki fazların küçük modelleri ---------- */
+  const ozet = document.createElement('div'); ozet.className = 'kart'; ozet.id = 'kKafes';
+  $('kBolge').before(ozet);
+  ozet.innerHTML = `${baslik(t('kr.baslik'), '')}<div></div>`;
+  let ozetAnahtar = '', kucukler = [];
+  const kucukCiz = () => { const l = ozet.querySelectorAll('canvas'); kucukler.forEach((k, i) => cizim(l[i], k.yapi, ILK, k.f, false)); };
+  function ozetYaz() {
+    if (ozet.classList.contains('panel-kapali')) return;   // açılınca ResizeObserver yeniden çağırır
+    const d = durumOku(), k = JSON.stringify([d.C.toFixed(3), Math.round(d.T), d.w, d.id, d.fazlar.map((f) => f.f), !!window.KRISTAL_BILESIM]);
+    if (k === ozetAnahtar) return;
+    ozetAnahtar = k;
+    const mVar = st.detay && !d.fazlar.some((f) => f.f === 'L') && d.ms > 20 && d.C > 0.002 && d.C < 1.6;
+    const model_ = (f) => { const b = pay(d, f), n = d.fazlar.find((q) => q.f === f), w = f === 'M' ? d.C : n && n.w != null ? n.w : f === 'G' ? d.C : null; return { f, yapi: KRISTAL_YAPI[f] ? KRISTAL.kur(f, b.x, w, 'hucre') : sivi(b.x) }; };
+    const burada = d.fazlar.map((f) => model_(f.f)), hizli = mVar ? [model_('M')] : [];
+    kucukler = [...burada, ...hizli];
+    const oge = ({ f }) => `<button type="button" class="kf" data-kristal="${f}" title="${t('kf.buyut')}"><canvas role="img"></canvas><b>${adi(f)}</b><span>${t('kr.k.' + ({ D: 'A', CU: 'G' }[f] || f))}</span></button>`;
+    const grup = (ad, l) => (l.length ? `<div class="kf-grup">${t(ad)}</div><div class="kf-liste${l.length === 1 ? ' tek' : ''}">${l.map(oge).join('')}</div>` : '');
+    ozet.lastElementChild.innerHTML = grup('kr.buNokta', burada) + grup('kr.hizli', hizli);
+    kucukCiz();
+  }
+  KANCA.panel.push(ozetYaz);
+  new ResizeObserver(() => { if (ozet.clientWidth) { ozetYaz(); kucukCiz(); } }).observe(ozet);
+  new MutationObserver(() => kucukCiz()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
   let yukleniyor = null;
   function ac(faz, dugme) {
     if (faz) o.faz = faz;
@@ -247,7 +274,7 @@ const KRISTAL_KART = (() => {
     guncelle_();
     $('yanPencere').scrollTop = 0;
     // faz bileşimleri büyük bir dosya: ilk açılışta yüklenir
-    if (!window.KRISTAL_BILESIM && !yukleniyor) yukleniyor = scriptYukle('kristal/bilesim.js?v=1').catch(() => {}).then(() => { sonAnahtar = ''; guncelle_(); });
+    if (!window.KRISTAL_BILESIM && !yukleniyor) yukleniyor = scriptYukle('kristal/bilesim.js?v=1').catch(() => {}).then(() => { sonAnahtar = ''; guncelle_(); ozetYaz(); });
   }
   function kapat(yerBirak) {
     if (!o.acik) return;
@@ -269,8 +296,8 @@ const KRISTAL_KART = (() => {
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-kristal]'); if (b) ac(b.dataset.kristal, b); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && o.acik && !bilgiPencere.open) kapat(); });
   KANCA.panel.push(guncelle_);
-  new ResizeObserver(ciz).observe($('yanPencere'));
-  new MutationObserver(ciz).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new ResizeObserver(() => ciz()).observe($('yanPencere'));
+  new MutationObserver(() => ciz()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   if (o.acik) setTimeout(() => ac(o.faz), 0);
   return { ac, kapat, acikMi: () => o.acik };
 })();

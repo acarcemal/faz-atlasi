@@ -192,6 +192,18 @@ Kenarlar dönüşümün %1'i ve %99'udur. Parçanın eğrisi, ölçülmüş su v
 Takım çeliği, hız çeliği ve paslanmazda ikincil sertleşme olur; bu hesap onu bilmez, o çeliklerde sonuç verilmez.</p>`,
   },
 
+  kKafes: {
+    baslik: 'Kristal yapısı',
+    html: `
+<p>Seçili noktadaki her fazın atomlarının nasıl dizildiğini gösterir. Küçük resme basınca büyük, döndürülebilir model açılır; atom türleri ve oranları orada yazar.</p>
+<ul>
+  <li><b>HMK</b> (hacim merkezli kübik): ferrit. Boşlukları dar, karbon neredeyse sığmaz.</li>
+  <li><b>YMK</b> (yüzey merkezli kübik): östenit. Boşlukları geniş, çok karbon çözer.</li>
+  <li><b>HMT</b> (hacim merkezli tetragonal): martensit. Sıkışan karbon küpü bir yönde uzatır.</li>
+</ul>
+<p>“Hızlı soğuyunca” altındaki martensit bu noktada bulunmaz; östenit su verilince oluşur.</p>`,
+  },
+
   kMikro: {
     baslik: 'Mikroyapı',
     html: `

@@ -25,7 +25,9 @@ window.YuzeyEkrani = (() => {
     'ys.alevNot': ['Alev hesabı ölçümle sınanmadı; hata payı bilinmiyor.', 'The flame calculation has not been checked against measurements; its error is unknown.'],
     'ys.g.hv': ['Sertlik', 'Hardness'], 'ys.g.hvNot': ['HV · gölge: beklenen aralık', 'HV · shading: expected range'], 'ys.g.c': ['Karbon', 'Carbon'], 'ys.g.cNot': ['ağırlıkça %', 'wt. %'],
     'ys.g.t': ['Isıtmada görülen en yüksek sıcaklık', 'Highest temperature reached during heating'], 'ys.g.tNot': ['°C', '°C'], 'ys.eksen': ['Yüzeyden derinlik, mm', 'Depth below surface, mm'],
-    'ys.derinlik': ['Derinlik seç', 'Pick a depth'], 'ys.kesit': ['Parçanın kesiti', 'Cross-section'], 'ys.kesitAria': ['Parçanın kesiti, sertliğe göre boyalı', 'Cross-section coloured by hardness'],
+    'ys.derinlik': ['Derinlik seç', 'Pick a depth'], 'ys.kesit': ['Parçanın neresi?', 'Where in the part?'], 'ys.kesitAria': ['Parçanın üç boyutlu kesiti, sertliğe göre boyalı; oklar üç mikroyapının alındığı yeri gösterir', 'Three-dimensional section of the part coloured by hardness; arrows show where the three structures are from'],
+    'ys.3b.buyutulmus': ['Yüzeyin büyütülmüşü', 'Surface layer, enlarged'], 'ys.3b.gercek': ['Gerçek oranlarıyla', 'True proportions'],
+    'ys.3b.not': ['Üç resmin alındığı yerler numarayla gösterilir. Kesik çizgi sertlik derinliğidir. Büyütülmüş parçaya basarak derinlik seçebilirsin.', 'Numbers show where the three pictures are from. The dashed line is the case depth. Press the enlarged block to pick a depth.'],
     'ys.m.baslik': ['Mikroyapı', 'Microstructure'], 'ys.m.yuzey': ['Yüzey', 'Surface'], 'ys.m.secili': ['{x} mm derinde', '{x} mm deep'], 'ys.m.cekirdek': ['Çekirdek', 'Core'],
     'ys.o.martenzit': ['martenzit {o}', 'martensite {o}'], 'ys.o.kalinti': ['kalıntı östenit {o}', 'retained austenite {o}'], 'ys.o.beynit': ['beynit {o}', 'bainite {o}'], 'ys.o.ferrit': ['ferrit {o}', 'ferrite {o}'], 'ys.o.perlit': ['perlit {o}', 'pearlite {o}'], 'ys.o.baslangic': ['ıslah yapısı {o}', 'tempered structure {o}'],
     'ys.hiz': ['soğuma {v} °C/s', 'cooling {v} °C/s'], 'ys.m.not': ['Resimler hesaplanan paylardan çizilir; yapıların yan yana dizilişi temsilidir.', 'Images are drawn from the calculated fractions; how the phases sit next to each other is illustrative.'],
@@ -119,8 +121,8 @@ window.YuzeyEkrani = (() => {
           <div class="ys-grafik" data-g="ikinci"></div>
           <label class="ys-kaydir"><span>${t('ys.derinlik')}</span><input type="range" min="0" max="400" data-r="kay"><b data-r="kayY"></b></label>
           <div class="ys-alt">
-            <div class="ys-kesit"><div class="ys-grafik-bas"><b>${t('ys.kesit')}</b></div><div data-r="kesit"></div><div class="ys-olcek"><span>150 HV</span><i></i><span>850 HV</span></div></div>
-            <div><div class="ys-grafik-bas"><b>${t('ys.m.baslik')}</b><button type="button" class="kucuk-buton" data-r="buyut" aria-pressed="false">${t('mk.buyut')}</button></div><div class="ys-resimler">${['yuzey', 'secili', 'cekirdek'].map((y) => `<figure class="oklu"><b class="mk-ad" data-m="${y}"></b><div class="mk-oklu"><div class="mk-cerceve"><canvas width="10" height="10" role="img"></canvas><div class="mk-olcek"><span>20 µm</span><i style="width:0"></i></div></div><svg class="mk-ok" aria-hidden="true"></svg><div class="mk-adlar" aria-hidden="true"></div></div><figcaption><span></span></figcaption></figure>`).join('')}</div>
+            <div><div class="ys-grafik-bas"><b>${t('ys.kesit')}</b><div class="ys-olcek"><span>150 HV</span><i></i><span>850 HV</span></div></div><p class="ys-soluk">${t('ys.3b.not')}</p><div class="ys-3b" data-r="kesit"></div>
+            <div class="ys-grafik-bas"><b>${t('ys.m.baslik')}</b><button type="button" class="kucuk-buton" data-r="buyut" aria-pressed="false">${t('mk.buyut')}</button></div><div class="ys-resimler">${['yuzey', 'secili', 'cekirdek'].map((y, i) => `<figure class="oklu"><div class="ys-ad"><i class="ys-no">${i + 1}</i><b class="mk-ad" data-m="${y}"></b></div><div class="mk-oklu"><div class="mk-cerceve"><canvas width="10" height="10" role="img"></canvas><div class="mk-olcek"><span>20 µm</span><i style="width:0"></i></div></div><svg class="mk-ok" aria-hidden="true"></svg><div class="mk-adlar" aria-hidden="true"></div></div><figcaption><span></span></figcaption></figure>`).join('')}</div>
             <p class="ys-soluk">${t('ys.m.not')}</p></div>
           </div>
           <div class="ys-cct"><div class="ys-grafik-bas"><b>${t('cct.aria')}</b><span class="ys-soluk" data-r="cctAd"></span></div><p class="ys-soluk" data-r="cctYok"></p><div data-r="cct" id="cctYuzey"></div></div>
@@ -202,7 +204,7 @@ window.YuzeyEkrani = (() => {
       }
       R.cizim.hidden = false; R.bos.hidden = true;
       if (st.x === null || st.x > sonX()) st.x = Math.min(sonX(), sonuc.derinlik_mm || sonX() / 3);
-      sonucYaz(); grafikler(); kesit(); tablo(); seciliYaz();
+      sonucYaz(); grafikler(); tablo(); seciliYaz();
     }
     const sonX = () => sonuc.noktalar[sonuc.noktalar.length - 1].x;
     function bosGoster(ileti) { R.cizim.hidden = true; R.bos.hidden = false; R.bos.textContent = ileti; R.sonuc.innerHTML = `<div class="uyari" style="margin:0">${ileti}</div>`; }
@@ -280,16 +282,56 @@ window.YuzeyEkrani = (() => {
 
     /* ---------- kesit, mikroyapılar, tablo ---------- */
     const renk = (hv) => `color-mix(in oklab, var(--bantb-vurgu) ${Math.round(8 + 92 * Math.min(1, Math.max(0, (hv - 150) / 700)))}%, var(--yuzey))`;
+    /** Sağda parça gerçek oranlarıyla, solda yüzey katmanı büyütülmüş durur; derinlik ikisinde de soldan sağa artar.
+        Alt kenardaki 1, 2, 3 numaraları altlarındaki resimlerle aynı hizadadır; oklar resmin alındığı yere gider */
     function kesit() {
-      const Rr = st.boy / 2, xs = [...sonuc.noktalar.map((p) => p.x).filter((_, i) => i % 2 === 0), Rr], hv = xs.map((x) => (x === Rr ? sonuc.cekirdek : sonuc.nokta(x)).HV), d = sonuc.derinlik_mm, yuv = st.tip === 'silindir';
-      const dur = (oranlar) => oranlar.map(([o, h]) => `<stop offset="${(100 * o).toFixed(2)}%" style="stop-color:${renk(h)}"/>`).join('');
-      const ic = xs.map((x, i) => [x, hv[i]]).filter(([x], i, a) => !i || x > a[i - 1][0]);
-      R.kesit.innerHTML = `<svg viewBox="0 0 200 200" role="img" aria-label="${t('ys.kesitAria')}"><defs>${yuv
-        ? `<radialGradient id="ysG" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="92">${dur([...ic].reverse().map(([x, h]) => [1 - x / Rr, h]))}</radialGradient>`
-        : `<linearGradient id="ysG" x1="0" x2="0" y1="0" y2="1">${dur([...ic.map(([x, h]) => [x / Rr / 2, h]), ...[...ic].reverse().map(([x, h]) => [1 - x / Rr / 2, h])])}</linearGradient>`}</defs>
-        ${yuv ? `<circle cx="100" cy="100" r="92" fill="url(#ysG)" stroke="var(--metin)"/>${d ? `<circle cx="100" cy="100" r="${92 * (1 - d / Rr)}" class="ys-sinir"/>` : ''}`
-        : `<rect x="8" y="30" width="184" height="140" fill="url(#ysG)" stroke="var(--metin)"/>${d ? [30 + 70 * d / Rr, 170 - 70 * d / Rr].map((y) => `<line x1="8" x2="192" y1="${y}" y2="${y}" class="ys-sinir"/>`).join('') : ''}`}
-        <text x="100" y="105" text-anchor="middle" font-size="14" fill="var(--metin)">${yuv ? 'Ø' : ''}${say(st.boy)} mm</text></svg>`;
+      const W = Math.max(280, R.kesit.clientWidth || kutuEn()), H = Math.round(Math.min(310, Math.max(236, W * 0.36))), dar = W < 520, yuv = st.tip === 'silindir', Rr = st.boy / 2, son = sonX(), d = sonuc.derinlik_mm;
+      const ALTB = 58, UST = 40, f1 = (v) => v.toFixed(1);
+      // büyütülmüş blok: ön yüz [bx, by, bw, bh], arkaya doğru sola ve yukarı uzar; sol yüz parçanın dış yüzeyidir
+      const ex = dar ? -14 : -30, ey = dar ? -12 : -22, bx = Math.round(W * 0.05 - ex + 4), bw = Math.round(W * (dar ? 0.4 : 0.44)), by = UST - ey, bh = H - ALTB - by;
+      const X = (x) => bx + bw * Math.min(1, x / son), orta = by + bh * 0.6;
+      // parça: ön yüzün merkezi (cx, cy), yatay yarı en ra, düşey yarı boy rb; gövde sola ve yukarı uzar
+      const cy = by + bh / 2 + 4, rb = Math.min(bh / 2 + 4, W * 0.15), ra = rb * (yuv ? 0.86 : 0.5), gx = dar ? -26 : -Math.min(110, W * 0.1), gy = gx * 0.42, cx = W - (dar ? 12 : W * 0.05) - ra;
+      const parlak = (hv, k) => `color-mix(in oklab, ${renk(hv)} ${k}%, var(--metin))`, dolgu = (hv, k = 100) => `style="fill:${k === 100 ? renk(hv) : parlak(hv, k)}"`;
+      const dur = (l) => l.map(([o, h]) => `<stop offset="${(100 * o).toFixed(2)}%" style="stop-color:${renk(h)}"/>`).join('');
+      const n = sonuc.noktalar.filter((_, i) => i % 2 === 0 || i === sonuc.noktalar.length - 1), hY = sonuc.noktalar[0].HV;
+      const ic = [...n.map((p) => [p.x, p.HV]), [Rr, sonuc.cekirdek.HV]].filter(([x], i, a) => !i || x > a[i - 1][0]);
+      const cok = (P, ek) => `<path d="M${P.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')}Z" ${ek}/>`;
+      let govde, yuz;
+      if (yuv) {
+        const ux = gx / (ra / rb), l = Math.hypot(ux, gy), nx = -gy / l * ra, ny = ux / l * rb;     // gövdenin yüze teğet olduğu noktalar
+        govde = `<path d="M${f1(cx + nx)} ${f1(cy + ny)}L${f1(cx + nx + gx)} ${f1(cy + ny + gy)}A${f1(ra)} ${f1(rb)} 0 0 0 ${f1(cx - nx + gx)} ${f1(cy - ny + gy)}L${f1(cx - nx)} ${f1(cy - ny)}Z" fill="url(#ysGv)" class="ys-kenar"/>`;
+        yuz = `<ellipse cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(ra)}" ry="${f1(rb)}" fill="url(#ysG)" class="ys-kenar"/>${d && d < Rr ? `<ellipse cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(ra * (1 - d / Rr))}" ry="${f1(rb * (1 - d / Rr))}" class="ys-sinir"/>` : ''}`;
+      } else {
+        const a = [cx - ra, cy - rb], b = [cx + ra, cy - rb], c = [cx - ra, cy + rb], g = ([x, y]) => [x + gx, y + gy];
+        govde = cok([a, b, g(b), g(a)], 'fill="url(#ysG)" class="ys-kenar"') + cok([a, c, g(c), g(a)], `${dolgu(hY, 88)} class="ys-kenar"`);
+        yuz = `<rect x="${f1(cx - ra)}" y="${f1(cy - rb)}" width="${f1(2 * ra)}" height="${f1(2 * rb)}" fill="url(#ysG)" class="ys-kenar"/>${d && d < Rr ? [-1, 1].map((k) => { const x = f1(cx + k * ra * (1 - d / Rr)); return `<line x1="${x}" x2="${x}" y1="${f1(cy - rb)}" y2="${f1(cy + rb)}" class="ys-sinir"/>`; }).join('') : ''}`;
+      }
+      // parçada büyütülen yer: sol kenardan içeri, grafiğin sonuna kadar
+      const kx = cx - ra, kw = Math.max(4, ra * Math.min(1, son / Rr)), kh = 12, bd = by + bh;
+      const yer = [[bx, orta], [X(st.x), orta], [cx, cy]], bas = [1, 3, 5].map((k) => W * k / 6), ny_ = H - 13;
+      const ok = ([x, y], i) => { const a = Math.atan2(y - (ny_ - 12), x - bas[i]), r = 7, hx = x - Math.cos(a) * r, hy = y - Math.sin(a) * r, u = (s) => `${f1(hx - Math.cos(a + s) * 9)} ${f1(hy - Math.sin(a + s) * 9)}`;
+        const yol = `M${f1(bas[i])} ${f1(ny_ - 12)}L${f1(hx)} ${f1(hy)}`;
+        return `<path class="ys-ok-hale" d="${yol}"/><path class="ys-ok" d="${yol}"/><path class="ys-ok-uc" d="M${f1(hx)} ${f1(hy)}L${u(0.42)}L${u(-0.42)}Z"/><circle class="ys-ok-yer" cx="${f1(x)}" cy="${f1(y)}" r="4.5"/><circle class="ys-ok-no" cx="${f1(bas[i])}" cy="${ny_}" r="11"/><text class="ys-ok-sayi" x="${f1(bas[i])}" y="${ny_ + 4.5}" text-anchor="middle">${i + 1}</text>`; };
+      const olcu = (x1, x2, y, yazi, ustte) => { const w = Math.abs(x2 - x1), ort = (x1 + x2) / 2, dis = !ustte && w < yazi.length * 7 + 12;
+        return `<path class="ys-olcu" d="M${f1(x1)} ${y - 5}v10M${f1(x2)} ${y - 5}v10M${f1(x1)} ${y}H${f1(x2)}"/><text class="ys-yazi" x="${f1(dis ? x2 + 6 : ort)}" y="${dis ? y + 4 : y - 6}" text-anchor="${dis ? 'start' : 'middle'}">${yazi}</text>`; };
+      const oy = by + bh * 0.34, bas3 = (x, a, m) => `<text class="ys-yazi soluk-yazi" x="${f1(x)}" y="13" text-anchor="${a}">${m}</text>`;
+      R.kesit.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${t('ys.kesitAria')}"><defs>
+        ${yuv ? `<radialGradient id="ysG">${dur([...ic].reverse().map(([x, h]) => [1 - x / Rr, h]))}</radialGradient>` : `<linearGradient id="ysG">${dur([...ic.map(([x, h]) => [x / Rr / 2, h]), ...[...ic].reverse().map(([x, h]) => [1 - x / Rr / 2, h])])}</linearGradient>`}
+        <linearGradient id="ysGv" x1="0.4" y1="0" x2="0.6" y2="1"><stop offset="0" style="stop-color:${parlak(hY, 88)}"/><stop offset=".35" style="stop-color:${renk(hY)}"/><stop offset="1" style="stop-color:${parlak(hY, 72)}"/></linearGradient>
+        <linearGradient id="ysB">${dur(n.map((p) => [p.x / son, p.HV]))}</linearGradient></defs>
+        ${govde}${yuz}
+        <path class="ys-buyut" d="M${f1(kx)} ${f1(cy - kh)}L${f1(bx + bw)} ${f1(by)}M${f1(kx)} ${f1(cy + kh)}L${f1(bx + bw)} ${f1(bd)}"/><rect class="ys-buyut" x="${f1(kx)}" y="${f1(cy - kh)}" width="${f1(kw)}" height="${2 * kh}"/>
+        ${cok([[bx, by], [bx + bw, by], [bx + bw + ex, by + ey], [bx + ex, by + ey]], 'fill="url(#ysB)" class="ys-kenar"')}
+        ${cok([[bx, by], [bx, bd], [bx + ex, bd + ey], [bx + ex, by + ey]], `${dolgu(hY, 80)} class="ys-kenar"`)}
+        <rect x="${bx}" y="${by}" width="${bw}" height="${f1(bh)}" fill="url(#ysB)" class="ys-kenar ys-blok"/>
+        ${d && d < son ? `<path class="ys-sinir" d="M${f1(X(d))} ${bd}V${by}l${ex} ${ey}"/>` : ''}
+        ${olcu(bx, X(st.x), oy, `${say(st.x, 2)} mm`)}
+        ${olcu(cx - ra, cx, f1(cy - rb * 0.42) * 1, `${say(Rr, Rr % 1 ? 1 : 0)} mm`, true)}
+        <text class="ys-yazi soluk-yazi" x="${bx + 5}" y="${by + 15}" text-anchor="start">0</text><text class="ys-yazi soluk-yazi" x="${bx + bw - 5}" y="${by + 15}" text-anchor="end">${say(son, son < 10 ? 1 : 0)} mm</text>
+        ${bas3(bx + ex, 'start', t('ys.3b.buyutulmus'))}${bas3(W - 4, 'end', dar ? `${yuv ? 'Ø' : ''}${say(st.boy)} mm` : `${t('ys.' + st.tip)}, ${yuv ? 'Ø' : ''}${say(st.boy)} mm · ${t('ys.3b.gercek')}`)}
+        ${yer.map(ok).join('')}</svg>`;
+      R.kesit._blok = { x: bx, y: by, w: bw, h: bh };
     }
     function yapiYazisi(p) {
       const sira = Object.entries(p.oran).filter(([, o]) => o >= 0.005).sort((a, b) => b[1] - a[1]).map(([k, o]) => t('ys.o.' + k, { o: yz(100 * o) }));
@@ -309,6 +351,7 @@ window.YuzeyEkrani = (() => {
         const f = sekiller[i], y = yapiYazisi(q); f.querySelector('b').textContent = `${ad}: ${say(q.HV)} HV`;
         f.querySelector('figcaption span').textContent = y; f.querySelector('canvas').setAttribute('aria-label', `${ad}: ${y}`); f._p = q;
       });
+      kesit();
       clearTimeout(resimZaman); resimZaman = setTimeout(() => resimler(0), 90);
       R.cctAd.textContent = t('ys.cct', { x: say(st.x, 2), C: yz(p.C, 2) });
       clearTimeout(cctZaman); cctZaman = setTimeout(() => cctYaz(p, st.x), 200);
@@ -334,6 +377,11 @@ window.YuzeyEkrani = (() => {
       const n = sonuc.noktalar.filter((_, i) => i % 4 === 0).concat(sonuc.cekirdek);
       R.tablo.innerHTML = `<table><tr><th>${t('ys.t.derinlik')}</th><th>${isitma() ? '°C' : '% C'}</th><th>HV</th><th>HRC</th><th>${t('ys.t.aralik')}</th><th>${t('ys.t.martenzit')}</th></tr>${n.map((p) => { const h = Cct.HRC(p.HV); return `<tr><td>${say(p.x, 2)}</td><td>${isitma() ? say(p.T) : say(p.C, 2)}</td><td>${say(p.HV)}</td><td>${h === null ? '—' : say(h)}</td><td>${say(p.alt)}–${say(p.ust)}</td><td>${yz(100 * p.oran.martenzit)}</td></tr>`; }).join('')}</table>`;
     }
+    R.kesit.onpointerdown = (o) => {
+      const b = R.kesit._blok; if (!sonuc || o.button || !b) return;
+      const k = R.kesit.getBoundingClientRect(), x = o.clientX - k.left, y = o.clientY - k.top;
+      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) sec((x - b.x) / b.w * sonX());
+    };
     R.buyut.onclick = () => {
       const b = R.cizim.classList.toggle('ys-buyuk'); R.buyut.setAttribute('aria-pressed', b); R.buyut.textContent = t(b ? 'mk.kucult' : 'mk.buyut');
       resimler(0);
