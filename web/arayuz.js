@@ -45,7 +45,7 @@ function panelAc(k, acik = true) {
 }
 const panelKartlari = (k) => PANELLER.find((p) => p.k === k).kartlar.map($).filter((e) => !e.hidden && e.parentElement === $('panel'));
 /* Şeritte sarı duran, bakılan paneldir: basınca o panel, elle kaydırınca en üstte görünen */
-let bakilan = null, gidiliyor = 0;
+let bakilan = null, bakilanMod = null, gidiliyor = 0;
 const ustteki = (sart) => { const p = PANELLER.find((q) => panelAcikMi(q.k) && panelKartlari(q.k).some(sart)); return p ? p.k : null; };
 const gorunenPanel = () => { const ust = $('panel').scrollTop + $('panel').offsetTop + 40; return ustteki((e) => e.offsetTop + e.offsetHeight > ust); };
 function bakilanYaz(k) {
@@ -91,7 +91,8 @@ function panelleriYaz() {
     const metin = t(a ? 'serit.kapat' : 'serit.ac', { ad });
     if (dugme.title !== metin) { dugme.title = metin; dugme.setAttribute('aria-label', metin); dugme.textContent = a ? '×' : '+'; }
   }
-  if (!acik.includes(bakilan)) bakilanYaz(gorunenPanel() || ustteki(() => true));
+  const modDegisti = bakilanMod !== modAdi(); bakilanMod = modAdi();
+  if (modDegisti || !acik.includes(bakilan)) bakilanYaz(gorunenPanel() || ustteki(() => true));
   document.body.classList.toggle('panelsiz', !acik.length);
   document.body.classList.toggle('islem-acik', acik.includes('islem'));
 }
@@ -120,6 +121,17 @@ $('kIslem').addEventListener('mouseleave', () => bantVurgula(null));
 
 /* ---------- büyütülen mikroyapı diyagramın yanında durur ---------- */
 /* Kart (mikroyapi/kart.js) büyüyünce kendine .buyuk-mod sınıfını koyar; burada yalnızca yeri değiştirilir. */
+/** Büyüyen kartın başlığındaki ok, kartı küçülten × olur; küçülünce yeniden katlama oku */
+function baslikDugmesi(kart, buyuk) {
+  const b = kart.querySelector('.katla-btn'); if (!b) return;
+  if (buyuk) kart.classList.remove('kapali');
+  const ad = t(buyuk ? 'mk.kucult' : 'katla'); b.title = ad;
+  if (buyuk) { b.setAttribute('aria-label', ad); b.removeAttribute('aria-expanded'); } else { b.removeAttribute('aria-label'); b.setAttribute('aria-expanded', !katli.has(kart.id)); }
+}
+$('yanPencere').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-katla]'); if (!b) return;
+  if (b.dataset.katla === 'kCct') cctBuyut(false); else if (mikroBuyuk()) mikroDugme.click();
+});
 const mikroBuyuk = () => $('kMikro').classList.contains('buyuk-mod');
 const mikroDugme = $('kMikro').querySelector('[data-a="buyut"]');
 function mikroYerlestir() {
@@ -127,6 +139,7 @@ function mikroYerlestir() {
   if (buyuk === (kart.parentElement === $('yanPencere'))) return;
   const odak = document.activeElement === mikroDugme;
   if (buyuk) { cctBuyut(false, true); KRISTAL_KART.kapat(true); $('yanPencere').append(kart); } else $('kTemper').after(kart);
+  baslikDugmesi(kart, buyuk);
   const dolu = buyuk || KRISTAL_KART.acikMi();   // aynı pencereyi kristal yapısı da kullanır
   $('yanPencere').hidden = !dolu;
   document.body.classList.toggle('yanli', dolu);
@@ -143,6 +156,7 @@ function cctBuyut(acik, yerBirak) {
   if (acik) { if (mikroBuyuk()) mikroDugme.click(); mikroYerlestir(); KRISTAL_KART.kapat(true); }
   kart.classList.toggle('buyuk-mod', acik);
   if (acik) $('yanPencere').append(kart); else $('kSogu').after(kart);
+  baslikDugmesi(kart, acik);
   kart.querySelector('[data-a="cctBuyut"]').textContent = t(acik ? 'mk.kucult' : 'mk.buyut');
   if (!yerBirak) { $('yanPencere').hidden = !acik; document.body.classList.toggle('yanli', acik); }
   if (acik) { $('yanPencere').scrollTop = 0; CCT_KART.ciz(); }

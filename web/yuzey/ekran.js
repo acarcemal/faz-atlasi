@@ -26,8 +26,8 @@ window.YuzeyEkrani = (() => {
     'ys.g.hv': ['Sertlik', 'Hardness'], 'ys.g.hvNot': ['HV · gölge: beklenen aralık', 'HV · shading: expected range'], 'ys.g.c': ['Karbon', 'Carbon'], 'ys.g.cNot': ['ağırlıkça %', 'wt. %'],
     'ys.g.t': ['Isıtmada görülen en yüksek sıcaklık', 'Highest temperature reached during heating'], 'ys.g.tNot': ['°C', '°C'], 'ys.eksen': ['Yüzeyden derinlik, mm', 'Depth below surface, mm'],
     'ys.derinlik': ['Derinlik seç', 'Pick a depth'], 'ys.kesit': ['Parçanın neresi?', 'Where in the part?'], 'ys.kesitAria': ['Parçanın üç boyutlu kesiti, sertliğe göre boyalı; oklar üç mikroyapının alındığı yeri gösterir', 'Three-dimensional section of the part coloured by hardness; arrows show where the three structures are from'],
-    'ys.3b.buyutulmus': ['Yüzeyin büyütülmüşü', 'Surface layer, enlarged'], 'ys.3b.gercek': ['Gerçek oranlarıyla', 'True proportions'],
-    'ys.3b.not': ['Üç resmin alındığı yerler numarayla gösterilir. Kesik çizgi sertlik derinliğidir. Büyütülmüş parçaya basarak derinlik seçebilirsin.', 'Numbers show where the three pictures are from. The dashed line is the case depth. Press the enlarged block to pick a depth.'],
+    'ys.3b.buyutulmus': ['Yüzeyin büyütülmüşü', 'Surface layer, enlarged'], 'ys.3b.duz': ['Bu parçada sertlik dıştan içe neredeyse aynı; o yüzden renk değişmiyor.', 'In this part the hardness is nearly the same from surface to core, so the colour does not change.'], 'ys.3b.dis': ['dış yüzey', 'outer surface'], 'ys.3b.iceri': ['içeri', 'inward'], 'ys.3b.gercek': ['Gerçek oranlarıyla', 'True proportions'],
+    'ys.3b.not': ['Taralı gri yer parçanın dış yüzeyi, renkli yer kesilince görünen içidir. Sarı çerçeve, parçadan alınıp solda büyütülen dilimdir. Numaralar üç resmin alındığı yerdir; kesik çizgi sertlik derinliğidir. Dilime basarak derinlik seçebilirsin.', 'The hatched grey area is the outside of the part; the coloured area is the inside, seen after cutting. The yellow frame is the slice enlarged on the left. Numbers show where the three pictures are from; the dashed line is the case depth. Press the slice to pick a depth.'],
     'ys.m.baslik': ['Mikroyapı', 'Microstructure'], 'ys.m.yuzey': ['Yüzey', 'Surface'], 'ys.m.secili': ['{x} mm derinde', '{x} mm deep'], 'ys.m.cekirdek': ['Çekirdek', 'Core'],
     'ys.o.martenzit': ['martenzit {o}', 'martensite {o}'], 'ys.o.kalinti': ['kalıntı östenit {o}', 'retained austenite {o}'], 'ys.o.beynit': ['beynit {o}', 'bainite {o}'], 'ys.o.ferrit': ['ferrit {o}', 'ferrite {o}'], 'ys.o.perlit': ['perlit {o}', 'pearlite {o}'], 'ys.o.baslangic': ['ıslah yapısı {o}', 'tempered structure {o}'],
     'ys.hiz': ['soğuma {v} °C/s', 'cooling {v} °C/s'], 'ys.m.not': ['Resimler hesaplanan paylardan çizilir; yapıların yan yana dizilişi temsilidir.', 'Images are drawn from the calculated fractions; how the phases sit next to each other is illustrative.'],
@@ -121,7 +121,7 @@ window.YuzeyEkrani = (() => {
           <div class="ys-grafik" data-g="ikinci"></div>
           <label class="ys-kaydir"><span>${t('ys.derinlik')}</span><input type="range" min="0" max="400" data-r="kay"><b data-r="kayY"></b></label>
           <div class="ys-alt">
-            <div><div class="ys-grafik-bas"><b>${t('ys.kesit')}</b><div class="ys-olcek"><span>150 HV</span><i></i><span>850 HV</span></div></div><p class="ys-soluk">${t('ys.3b.not')}</p><div class="ys-3b" data-r="kesit"></div>
+            <div><div class="ys-grafik-bas"><b>${t('ys.kesit')}</b><div class="ys-olcek"><span data-r="olAlt"></span><i></i><span data-r="olUst"></span></div></div><p class="ys-soluk">${t('ys.3b.not')} <b data-r="duz" hidden>${t('ys.3b.duz')}</b></p><div class="ys-3b" data-r="kesit"></div>
             <div class="ys-grafik-bas"><b>${t('ys.m.baslik')}</b><button type="button" class="kucuk-buton" data-r="buyut" aria-pressed="false">${t('mk.buyut')}</button></div><div class="ys-resimler">${['yuzey', 'secili', 'cekirdek'].map((y, i) => `<figure class="oklu"><div class="ys-ad"><i class="ys-no">${i + 1}</i><b class="mk-ad" data-m="${y}"></b></div><div class="mk-oklu"><div class="mk-cerceve"><canvas width="10" height="10" role="img"></canvas><div class="mk-olcek"><span>20 µm</span><i style="width:0"></i></div></div><svg class="mk-ok" aria-hidden="true"></svg><div class="mk-adlar" aria-hidden="true"></div></div><figcaption><span></span></figcaption></figure>`).join('')}</div>
             <p class="ys-soluk">${t('ys.m.not')}</p></div>
           </div>
@@ -281,50 +281,62 @@ window.YuzeyEkrani = (() => {
     function sec(x) { st.x = x; seciliYaz(); }
 
     /* ---------- kesit, mikroyapılar, tablo ---------- */
-    const renk = (hv) => `color-mix(in oklab, var(--bantb-vurgu) ${Math.round(8 + 92 * Math.min(1, Math.max(0, (hv - 150) / 700)))}%, var(--yuzey))`;
+    let ALT = 150, UST_HV = 850;   // renk ölçeği parçanın kendi en yumuşak ve en sert yerine göre (en az 200 HV genişlik)
+    function renkOlcegi() {
+      const h = [...sonuc.noktalar.map((p) => p.HV), sonuc.cekirdek.HV], a = Math.min(...h), b = Math.max(...h), pay = Math.max(0, 200 - (b - a)) / 2;
+      ALT = Math.floor((a - pay) / 10) * 10; UST_HV = Math.ceil((b + pay) / 10) * 10;
+      R.duz.hidden = b - a >= 60;
+      R.olAlt.textContent = `${say(ALT)} HV`; R.olUst.textContent = `${say(UST_HV)} HV`;
+    }
+    const renk = (hv) => `color-mix(in oklch, var(--ys-sert) ${Math.round(100 * Math.min(1, Math.max(0, (hv - ALT) / (UST_HV - ALT))))}%, var(--ys-yumusak))`;
     /** Sağda parça gerçek oranlarıyla, solda yüzey katmanı büyütülmüş durur; derinlik ikisinde de soldan sağa artar.
         Alt kenardaki 1, 2, 3 numaraları altlarındaki resimlerle aynı hizadadır; oklar resmin alındığı yere gider */
     function kesit() {
+      renkOlcegi();
       const W = Math.max(280, R.kesit.clientWidth || kutuEn()), H = Math.round(Math.min(310, Math.max(236, W * 0.36))), dar = W < 520, yuv = st.tip === 'silindir', Rr = st.boy / 2, son = sonX(), d = sonuc.derinlik_mm;
       const ALTB = 58, UST = 40, f1 = (v) => v.toFixed(1);
       // büyütülmüş blok: ön yüz [bx, by, bw, bh], arkaya doğru sola ve yukarı uzar; sol yüz parçanın dış yüzeyidir
-      const ex = dar ? -14 : -30, ey = dar ? -12 : -22, bx = Math.round(W * 0.05 - ex + 4), bw = Math.round(W * (dar ? 0.4 : 0.44)), by = UST - ey, bh = H - ALTB - by;
+      const ex = dar ? -20 : -38, ey = dar ? -18 : -24, bx = Math.round(W * 0.05 - ex + 4), bw = Math.round(W * (dar ? 0.4 : 0.44)), by = UST - ey, bh = H - ALTB - by;
       const X = (x) => bx + bw * Math.min(1, x / son), orta = by + bh * 0.6;
       // parça: ön yüzün merkezi (cx, cy), yatay yarı en ra, düşey yarı boy rb; gövde sola ve yukarı uzar
       const cy = by + bh / 2 + 4, rb = Math.min(bh / 2 + 4, W * 0.15), ra = rb * (yuv ? 0.86 : 0.5), gx = dar ? -26 : -Math.min(110, W * 0.1), gy = gx * 0.42, cx = W - (dar ? 12 : W * 0.05) - ra;
-      const parlak = (hv, k) => `color-mix(in oklab, ${renk(hv)} ${k}%, var(--metin))`, dolgu = (hv, k = 100) => `style="fill:${k === 100 ? renk(hv) : parlak(hv, k)}"`;
+      const DIS = 'fill="url(#ysDis)" class="ys-kenar"';
       const dur = (l) => l.map(([o, h]) => `<stop offset="${(100 * o).toFixed(2)}%" style="stop-color:${renk(h)}"/>`).join('');
-      const n = sonuc.noktalar.filter((_, i) => i % 2 === 0 || i === sonuc.noktalar.length - 1), hY = sonuc.noktalar[0].HV;
+      const n = sonuc.noktalar.filter((_, i) => i % 2 === 0 || i === sonuc.noktalar.length - 1);
       const ic = [...n.map((p) => [p.x, p.HV]), [Rr, sonuc.cekirdek.HV]].filter(([x], i, a) => !i || x > a[i - 1][0]);
       const cok = (P, ek) => `<path d="M${P.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')}Z" ${ek}/>`;
       let govde, yuz;
       if (yuv) {
         const ux = gx / (ra / rb), l = Math.hypot(ux, gy), nx = -gy / l * ra, ny = ux / l * rb;     // gövdenin yüze teğet olduğu noktalar
-        govde = `<path d="M${f1(cx + nx)} ${f1(cy + ny)}L${f1(cx + nx + gx)} ${f1(cy + ny + gy)}A${f1(ra)} ${f1(rb)} 0 0 0 ${f1(cx - nx + gx)} ${f1(cy - ny + gy)}L${f1(cx - nx)} ${f1(cy - ny)}Z" fill="url(#ysGv)" class="ys-kenar"/>`;
+        govde = `<path d="M${f1(cx + nx)} ${f1(cy + ny)}L${f1(cx + nx + gx)} ${f1(cy + ny + gy)}A${f1(ra)} ${f1(rb)} 0 0 0 ${f1(cx - nx + gx)} ${f1(cy - ny + gy)}L${f1(cx - nx)} ${f1(cy - ny)}Z" fill="url(#ysDis)" class="ys-kenar"/>`;
         yuz = `<ellipse cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(ra)}" ry="${f1(rb)}" fill="url(#ysG)" class="ys-kenar"/>${d && d < Rr ? `<ellipse cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(ra * (1 - d / Rr))}" ry="${f1(rb * (1 - d / Rr))}" class="ys-sinir"/>` : ''}`;
       } else {
         const a = [cx - ra, cy - rb], b = [cx + ra, cy - rb], c = [cx - ra, cy + rb], g = ([x, y]) => [x + gx, y + gy];
-        govde = cok([a, b, g(b), g(a)], 'fill="url(#ysG)" class="ys-kenar"') + cok([a, c, g(c), g(a)], `${dolgu(hY, 88)} class="ys-kenar"`);
+        govde = cok([a, b, g(b), g(a)], 'fill="url(#ysG)" class="ys-kenar"') + cok([a, c, g(c), g(a)], DIS);
         yuz = `<rect x="${f1(cx - ra)}" y="${f1(cy - rb)}" width="${f1(2 * ra)}" height="${f1(2 * rb)}" fill="url(#ysG)" class="ys-kenar"/>${d && d < Rr ? [-1, 1].map((k) => { const x = f1(cx + k * ra * (1 - d / Rr)); return `<line x1="${x}" x2="${x}" y1="${f1(cy - rb)}" y2="${f1(cy + rb)}" class="ys-sinir"/>`; }).join('') : ''}`;
       }
       // parçada büyütülen yer: sol kenardan içeri, grafiğin sonuna kadar
       const kx = cx - ra, kw = Math.max(4, ra * Math.min(1, son / Rr)), kh = 12, bd = by + bh;
-      const yer = [[bx, orta], [X(st.x), orta], [cx, cy]], bas = [1, 3, 5].map((k) => W * k / 6), ny_ = H - 13;
-      const ok = ([x, y], i) => { const a = Math.atan2(y - (ny_ - 12), x - bas[i]), r = 7, hx = x - Math.cos(a) * r, hy = y - Math.sin(a) * r, u = (s) => `${f1(hx - Math.cos(a + s) * 9)} ${f1(hy - Math.sin(a + s) * 9)}`;
+      const yer = [[bx, by + bh * 0.8], [X(st.x), orta], [cx, cy]], bas = [1, 3, 5].map((k) => W * k / 6), ny_ = H - 13;
+      const ok = ([x, y], i) => { const a = Math.atan2(y - (ny_ - 12), x - bas[i]), r = 11, hx = x - Math.cos(a) * r, hy = y - Math.sin(a) * r, u = (s) => `${f1(hx - Math.cos(a + s) * 9)} ${f1(hy - Math.sin(a + s) * 9)}`;
         const yol = `M${f1(bas[i])} ${f1(ny_ - 12)}L${f1(hx)} ${f1(hy)}`;
-        return `<path class="ys-ok-hale" d="${yol}"/><path class="ys-ok" d="${yol}"/><path class="ys-ok-uc" d="M${f1(hx)} ${f1(hy)}L${u(0.42)}L${u(-0.42)}Z"/><circle class="ys-ok-yer" cx="${f1(x)}" cy="${f1(y)}" r="4.5"/><circle class="ys-ok-no" cx="${f1(bas[i])}" cy="${ny_}" r="11"/><text class="ys-ok-sayi" x="${f1(bas[i])}" y="${ny_ + 4.5}" text-anchor="middle">${i + 1}</text>`; };
+        return `<path class="ys-ok-hale" d="${yol}"/><path class="ys-ok" d="${yol}"/><path class="ys-ok-uc" d="M${f1(hx)} ${f1(hy)}L${u(0.42)}L${u(-0.42)}Z"/><circle class="ys-ok-yer" cx="${f1(x)}" cy="${f1(y)}" r="8"/><text class="ys-ok-sayi ys-ok-kucuk" x="${f1(x)}" y="${f1(y + 4)}" text-anchor="middle">${i + 1}</text><circle class="ys-ok-no" cx="${f1(bas[i])}" cy="${ny_}" r="11"/><text class="ys-ok-sayi" x="${f1(bas[i])}" y="${ny_ + 4.5}" text-anchor="middle">${i + 1}</text>`; };
       const olcu = (x1, x2, y, yazi, ustte) => { const w = Math.abs(x2 - x1), ort = (x1 + x2) / 2, dis = !ustte && w < yazi.length * 7 + 12;
         return `<path class="ys-olcu" d="M${f1(x1)} ${y - 5}v10M${f1(x2)} ${y - 5}v10M${f1(x1)} ${y}H${f1(x2)}"/><text class="ys-yazi" x="${f1(dis ? x2 + 6 : ort)}" y="${dis ? y + 4 : y - 6}" text-anchor="${dis ? 'start' : 'middle'}">${yazi}</text>`; };
       const oy = by + bh * 0.34, bas3 = (x, a, m) => `<text class="ys-yazi soluk-yazi" x="${f1(x)}" y="13" text-anchor="${a}">${m}</text>`;
       R.kesit.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${t('ys.kesitAria')}"><defs>
         ${yuv ? `<radialGradient id="ysG">${dur([...ic].reverse().map(([x, h]) => [1 - x / Rr, h]))}</radialGradient>` : `<linearGradient id="ysG">${dur([...ic.map(([x, h]) => [x / Rr / 2, h]), ...[...ic].reverse().map(([x, h]) => [1 - x / Rr / 2, h])])}</linearGradient>`}
-        <linearGradient id="ysGv" x1="0.4" y1="0" x2="0.6" y2="1"><stop offset="0" style="stop-color:${parlak(hY, 88)}"/><stop offset=".35" style="stop-color:${renk(hY)}"/><stop offset="1" style="stop-color:${parlak(hY, 72)}"/></linearGradient>
+        <pattern id="ysDis" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" class="ys-dis"/><path d="M0 0V6" class="ys-tarama"/></pattern>
         <linearGradient id="ysB">${dur(n.map((p) => [p.x / son, p.HV]))}</linearGradient></defs>
         ${govde}${yuz}
         <path class="ys-buyut" d="M${f1(kx)} ${f1(cy - kh)}L${f1(bx + bw)} ${f1(by)}M${f1(kx)} ${f1(cy + kh)}L${f1(bx + bw)} ${f1(bd)}"/><rect class="ys-buyut" x="${f1(kx)}" y="${f1(cy - kh)}" width="${f1(kw)}" height="${2 * kh}"/>
         ${cok([[bx, by], [bx + bw, by], [bx + bw + ex, by + ey], [bx + ex, by + ey]], 'fill="url(#ysB)" class="ys-kenar"')}
-        ${cok([[bx, by], [bx, bd], [bx + ex, bd + ey], [bx + ex, by + ey]], `${dolgu(hY, 80)} class="ys-kenar"`)}
+        ${cok([[bx, by], [bx, bd], [bx + ex, bd + ey], [bx + ex, by + ey]], DIS)}
         <rect x="${bx}" y="${by}" width="${bw}" height="${f1(bh)}" fill="url(#ysB)" class="ys-kenar ys-blok"/>
+        <path class="ys-parca" d="M${bx} ${by}l${ex} ${ey}h${bw}l${-ex} ${-ey}M${bx + ex} ${by + ey}V${f1(bd + ey)}L${bx} ${f1(bd)}H${bx + bw}V${by}H${bx}V${f1(bd)}"/>
+        <text class="ys-yazi" transform="translate(${f1(bx + ex / 2 + 4)} ${f1(by + bh / 2 + ey / 2)}) rotate(-90)" text-anchor="middle">${t('ys.3b.dis')}</text>
+        <text class="ys-yazi" x="${f1(bx + bw / 2 + ex / 2)}" y="${f1(by + ey / 2 + 4)}" text-anchor="middle">${t('ys.3b.iceri')} →</text>
+        ${dar ? '' : `<text class="ys-yazi" transform="translate(${yuv ? `${f1(cx + gx * 0.75 - ra * 0.3)} ${f1(cy + gy * 0.75 - rb * 0.58)}` : `${f1(cx - ra + gx / 2 + 4)} ${f1(cy + gy / 2)}) rotate(-90`})" text-anchor="middle">${t('ys.3b.dis')}</text>`}
         ${d && d < son ? `<path class="ys-sinir" d="M${f1(X(d))} ${bd}V${by}l${ex} ${ey}"/>` : ''}
         ${olcu(bx, X(st.x), oy, `${say(st.x, 2)} mm`)}
         ${olcu(cx - ra, cx, f1(cy - rb * 0.42) * 1, `${say(Rr, Rr % 1 ? 1 : 0)} mm`, true)}

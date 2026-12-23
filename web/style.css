@@ -247,6 +247,10 @@ select.gorunum option:disabled { color: var(--soluk); opacity: .5; }
 .diyagram-kart, .yan-pencere { flex: 1 1 0; min-width: 0; min-height: 0; background: var(--yuzey); border: 1px solid var(--cizgi); }
 .diyagram-kart { position: relative; display: flex; flex-direction: column; padding: 6px 8px 0; }
 .yan-pencere { overflow: auto; }
+.yan-pencere .kart-bas { position: sticky; top: 0; z-index: 4; }   /* kapatma düğmesi kaydırınca da görünür */
+.yan-pencere .katla-btn { width: 30px; height: 30px; font-size: 20px; line-height: 1; color: var(--metin); }
+.yan-pencere .katla-btn svg { display: none; }
+.yan-pencere .katla-btn::before { content: '×'; }
 #cizim { position: relative; flex: 1; min-height: 0; width: 100%; }
 #svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; cursor: crosshair; }
 #svg:focus { outline: none; }
@@ -512,7 +516,7 @@ small.alfa { background: var(--ph-A); }
 .kr-ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 8px; }
 .kr-ad { font-size: 16px; }
 .kr-kip { display: flex; gap: 4px; }
-.kr-tuval { display: block; width: 100%; height: clamp(260px, 46vh, 520px); border: 1px solid var(--cizgi); background: var(--yuzey-2); cursor: grab; touch-action: pan-y; }
+.kr-tuval { display: block; width: 100%; height: clamp(260px, 46vh, 520px); border: 1px solid var(--cizgi); background: var(--yuzey-2); cursor: grab; touch-action: none; }
 .kr-tuval:active { cursor: grabbing; }
 .kr-aciklama { max-width: 68ch; margin: 10px 0; font-size: 14px; line-height: 1.5; }
 .kr-bilgi { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 0 0 10px; font-size: 13px; }

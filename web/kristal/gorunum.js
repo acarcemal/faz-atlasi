@@ -288,6 +288,8 @@ const KRISTAL_KART = (() => {
     if (b.dataset.faz) o.faz = b.dataset.faz; else if (b.dataset.kip) o.kip = b.dataset.kip;
     guncelle_(); const y = kutu.querySelector(s); if (y) y.focus();
   });
+  // tekerleğe basılı sürüklemede tarayıcı sayfayı kaydırmaya başlamasın
+  kutu.addEventListener('mousedown', (e) => { if (e.button === 1 && e.target.tagName === 'CANVAS') e.preventDefault(); });
   let tut = null;
   kutu.addEventListener('pointerdown', (e) => { if (e.target.tagName === 'CANVAS') { tut = [e.clientX, e.clientY]; e.target.setPointerCapture(e.pointerId); } });
   kutu.addEventListener('pointermove', (e) => { if (!tut) return; o.yaw -= (e.clientX - tut[0]) * 0.01; o.pitch = Math.max(-1.5, Math.min(1.5, o.pitch + (e.clientY - tut[1]) * 0.01)); tut = [e.clientX, e.clientY]; ciz(); });
