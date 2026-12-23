@@ -1,15 +1,15 @@
 /* Sürekli soğuma (CCT) ve sertlik hesabı: düşük alaşımlı çelikler.
    Saf fonksiyonlar: DOM'a dokunmaz, kütüphane istemez, tek bir global açar (Cct).
    Ms ve kalıntı östenit MIKRO'dan (web/mikroyapi/model.js) gelir; o dosya önce yüklenmelidir.
-   Katsayılar 1150 ölçüme ve Trzaska 2015 başlangıç sıcaklıklarına kalibre edildi (hesap/cct_kalibre.py; önsel: Li 1998 ve Blondeau–Maynier).
+   Katsayılar 1.220 sertlik ölçümüne ve Trzaska 2015 başlangıç sıcaklıklarına kalibre edildi (hesap/cct_kalibre.py; önsel: Li 1998 ve Blondeau–Maynier).
    Model, kaynaklar, sınırlar ve ölçümlerden sapmalar: docs/cct-kalibrasyon.md
    Birimler: % ağırlık, °C, °C/s, s, HV. */
 'use strict';
 window.Cct = (() => {
   const ELEMENTLER = ['C', 'Si', 'Mn', 'Ni', 'Cr', 'Mo', 'V'];
   const EN_AZ_C = 0.1, EN_COK = { C: 1, Si: 1.1, Mn: 2, Ni: 3.6, Cr: 1.65, Mo: 0.5, V: 0.2 };
-  const TANE = 8, TANE_T = 0.735;   // ASTM tane no: 860 °C'de 8; östenitleme 100 °C artınca bu kadar irileşir
-  const HATA_HV = 37;        // hiç görmediği çeliklerde ortalama sapma
+  const TANE = 8, TANE_T = 0.783;   // ASTM tane no: 860 °C'de 8; östenitleme 100 °C artınca bu kadar irileşir
+  const HATA_HV = 36;        // hiç görmediği çeliklerde ortalama sapma
   const ACM_EGIM = 0.0026;   // Acm çizgisinin eğimi, % C/°C (ikili Fe–C hesabı, 730–900 °C)
   const SINIR_C = 0.45;      // bundan sonra martenzit sertliği Krauss eğrisiyle sınırlanır
   const YUKSEK_C = 0.6;      // karbür çökelmesinin önem kazandığı karbon
@@ -18,16 +18,17 @@ window.Cct = (() => {
   /* Dönüşüm hızları: ln payda = k·[1, C, Si, Mn, Ni, Cr, Mo] + ortak·(Cr·Mo + 0,3·Ni·Cr + 0,5·Ni·Mo); perlitte Mo karekökle, ayrıca mo·Mo.
      G: tane üsteli; n, m: başlangıcın ve sonun keskinliği */
   const HIZ = {
-    ferrit: { k: [2.918, 3.333, 0.792, 2.364, 1.212, 1.455, 3.406], ortak: -1.034, G: 0.41, n: 0.092, m: 0.363 },
-    perlit: { k: [-0.999, 2.356, 0.95, 1.927, 0.754, 2.674, 2.96], ortak: 1.219, mo: 5.706, G: 0.32, n: 0.336, m: 0.471 },
-    beynit: { k: [-8.152, 5.834, 0.997, -0.067, -0.372, 0.545, 0.123], ortak: 2.197, G: 0.29, n: 0.304, m: 2.022 },
+    ferrit: { k: [3.101, 2.333, 0.774, 2.209, 0.707, 1.64, 3.396], ortak: -0.336, G: 0.41, n: 0.1, m: 0.398 },
+    perlit: { k: [-1.262, 2.752, 1.125, 2.006, 0.655, 2.884, 3.76], ortak: 1.572, mo: 3.125, G: 0.32, n: 0.239, m: 0.336 },
+    beynit: { k: [-8.368, 5.825, 1.104, -0.015, -0.252, 0.656, 0.752], ortak: 1.665, G: 0.29, n: 0.265, m: 1.916 },
   };
-  const BS_EK = 23.8;        // Bs bağıntısına kalibrasyonun eklediği, °C
+  const SABIT_KAT = 1.81;       // sabit hızlı (dilatometre) ölçümlerde dönüşüm bu kat hızlı soğuyormuş gibi az ilerliyor; deneysel düzeltme, yalnız sabit: true iken
+  const BS_EK = 17.8;        // Bs bağıntısına kalibrasyonun eklediği, °C
   /* Faz sertlikleri: s·[1, C, Si, Mn, Ni, Cr, Mo] + log10(700 °C'deki hız, °C/saat)·(l·[aynı sıra] + v·V) */
   const SERTLIK = {
-    martenzit: { s: [106.792, 969.579, 67.93, 4.042, 4.516, 27.049, 3.154], l: [21.121, 0, 0, 0, 0, 0, 0], v: 0 },
-    beynit: { s: [-248.856, 290.48, 349.861, 196.416, 59.598, 162.882, 244.765], l: [66.385, -17.621, -61.256, -25.417, -7.332, -23.559, -35.796], v: 0 },
-    ferritPerlit: { s: [25.7, 227.187, 62.513, 19.078, 8.774, 7.986, 34.162], l: [19.023, 10.301, -11.811, -2.927, 1.547, 7.858, 2.282], v: 130 },
+    martenzit: { s: [123.081, 961.44, 64.383, 10.112, 4.13, 30.935, 5.702], l: [17.697, 0, 0, 0, 0, 0, 0], v: 0 },
+    beynit: { s: [-250.842, 272.181, 369.217, 196.328, 58.171, 160.949, 253.787], l: [63.354, -21.064, -57.389, -21.025, -7.647, -23.975, -31.636], v: 0 },
+    ferritPerlit: { s: [23.482, 230.135, 62.426, 18.606, 9.781, 6.647, 36.941], l: [20.309, 11.124, -12.215, -3.861, 2.109, 8.066, 3.337], v: 130 },
   };
   // Alaşımsız Fe-C martenzitinin sertliği, HV (Krauss derlemesindeki dolu çizgi, grafikten okundu)
   const MARTENZIT = [[0.05, 260], [0.1, 370], [0.2, 505], [0.3, 615], [0.4, 700], [0.5, 760], [0.6, 795], [0.7, 825], [0.8, 840], [0.9, 846], [1, 848], [1.2, 838]];
@@ -95,7 +96,7 @@ window.Cct = (() => {
 
   /* Parça üstel soğur (Newton): hız, ortamla sıcaklık farkıyla orantılıdır. hiz_C_s hep 800–500 °C ortalamasıdır. */
   /** T0'dan T'ye iniş süresi, s */
-  const sure = (T0, T, hiz_C_s) => 300 / LN85 * Math.log((T0 - ORTAM) / (Math.max(T, ORTAM + 5) - ORTAM)) / hiz_C_s;
+  const sure = (T0, T, hiz_C_s, sabit) => (sabit ? (T0 - Math.max(T, ORTAM)) / hiz_C_s : 300 / LN85 * Math.log((T0 - ORTAM) / (Math.max(T, ORTAM + 5) - ORTAM)) / hiz_C_s);
   /** T sıcaklığındaki anlık hız, °C/s */
   const anlik = (T, hiz_C_s, sabit) => (sabit ? hiz_C_s : hiz_C_s * LN85 / 300 * Math.max(T - ORTAM, 5));
 
@@ -112,7 +113,7 @@ window.Cct = (() => {
     const kalan = () => Math.max(0, 1 - f - p - y);
     const isle = (ad, x, T) => { if (baslangic[ad] === null && x >= BASLANGIC) baslangic[ad] = T; };
     for (let T = Math.max(S.A3, S.A1) - adim / 2; T > S.Ms && kalan() > 1e-6; T -= adim) {
-      const E = Math.exp(-27500 / (1.987 * (T + 273.15))) * adim / anlik(T, hiz, sabit);
+      const E = Math.exp(-27500 / (1.987 * (T + 273.15))) * adim / (anlik(T, hiz, sabit) * (sabit ? SABIT_KAT : 1));
       if (T < S.A3 && p < BASLANGIC && y < BASLANGIC) {
         const Cg = S.ostenitC(Math.max(T, S.A1)), denge = Math.max(0, (Cg - b.C) / (Cg - 0.02));   // kaldıraç kuralı
         if (denge > f) { f = Math.min(denge, f + denge * kF * (S.A3 - T) ** 3 * E * pay(f / denge, HIZ.ferrit)); isle('ferrit', f, T); }
@@ -168,7 +169,7 @@ window.Cct = (() => {
     }
     return null;
   }
-  /** CCT diyagramı: { A3, A1, Bs, Ms, egriler: [{hiz_C_s, ...hesapla çıktısı}] }. Bir T'ye varış süresi: sure(T0, T, hiz_C_s) */
+  /** CCT diyagramı: { A3, A1, Bs, Ms, egriler: [{hiz_C_s, ...hesapla çıktısı}] }. Bir T'ye varış süresi: sure(T0, T, hiz_C_s, sabit) */
   function diyagram(bilesim, { hizlar, ...secenek }) {
     const { A3, A1, Bs, Ms } = sinirlar(tamamla(bilesim));
     return { A3, A1, Bs, Ms, egriler: hizlar.map((hiz_C_s) => ({ hiz_C_s, ...hesapla(bilesim, { ...secenek, hiz_C_s }) })) };

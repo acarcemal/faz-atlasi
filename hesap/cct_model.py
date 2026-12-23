@@ -17,6 +17,7 @@ YAYIN = {
                 # ASTM no = tane0 - taneT*(T_A - 860)/100
     'sF': 0.0, 'sP': 0.0, 'sB': 0.0,         # ortak etki katsayıları
     'nF': 0.4, 'nP': 0.4, 'nB': 0.4, 'kF': 0.4, 'kP': 0.4, 'kB': 0.4,
+    'cS': 0.0,                              # sabit hızda (dilatometre) dönüşüme kalan etkin sürenin düzeltmesi: hız x exp(cS)
     'Bs': 0.0,                              # Bs düzeltmesi, °C
     # Maynier sertlikleri: [sabit, C, Si, Mn, Ni, Cr, Mo] + log10(V)*[sabit, C, Si, Mn, Ni, Cr, Mo, V]
     'hM': np.array([127, 949, 27, 11, 8, 16, 0, 21.0]),
@@ -81,7 +82,7 @@ def coz(X, hiz, TA, P=YAYIN, adim=2.0, N=None, bas=False):
     T0 = np.maximum(A3, A1); Fs, Bb = M.copy(), M.copy()
     for i in range(int((T0.max() - M.min()) / adim) + 1):
         T = T0 - adim / 2 - i * adim; ac = T > M
-        dt = adim / (hiz * (1 - N + N * np.maximum(T - ORTAM, 5) / (700 - ORTAM)))
+        dt = adim / (hiz * ((1 - N) * np.exp(P.get('cS', 0.0)) + N * np.maximum(T - ORTAM, 5) / (700 - ORTAM)))
         E = np.exp(-27500 / (1.987 * (T + 273.15))) * dt * ac
         a = (T < A3) & (p < 0.01) & (y < 0.01); f0, y0 = f + p, y
         Cg = (A3f - (1.8 * np.maximum(T, A1) + 32)) / 323; dn = np.clip((Cg - C) / np.maximum(Cg - 0.02, 1e-6), 0, 1)
@@ -170,9 +171,9 @@ def bagimsiz():
     H = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50]; S = [1.7, 5, 17, 50, 100, 250, 630, 1700, 5000, 17000, 50000]; r = []
     def ek(ad, b, hz, HV, TA=860, N=0):
         for v, h in zip(hz, HV): r.append({'ad': ad, 'N': N, **{e: b.get(e, 0.25 if e == 'Si' else 0.0) for e in EL}, 'hiz': v, 'HV': h, 'TA': TA})
-    ek('E1 EN3B', dict(C=.18, Si=.16, Mn=.73, Ni=.04, Cr=.06, Mo=.01), H, [129, 129, 131, 137, 143, 153, 166, 181, 224])
-    ek('E2 EN8', dict(C=.44, Si=.2, Mn=.77, Ni=.07, Cr=.14, Mo=.02), H, [188, 191, 195, 198, 222, 228, 237, 247, 328])
-    ek('E3 SA-540', dict(C=.4, Si=.26, Mn=.75, Ni=1.81, Cr=.86, Mo=.32), H, [377, 429, 555, 601, 645, 659, 672, 678, 684])
+    ek('E1 EN3B', dict(C=.18, Si=.16, Mn=.73, Ni=.04, Cr=.06, Mo=.01), H, [129, 129, 131, 137, 143, 153, 166, 181, 224], 900)
+    ek('E2 EN8', dict(C=.44, Si=.2, Mn=.77, Ni=.07, Cr=.14, Mo=.02), H, [188, 191, 195, 198, 222, 228, 237, 247, 328], 900)
+    ek('E3 SA-540', dict(C=.4, Si=.26, Mn=.75, Ni=1.81, Cr=.86, Mo=.32), H, [377, 429, 555, 601, 645, 659, 672, 678, 684], 870)
     def T(ad, b, TA, atla, HV): ek(ad, b, [newton700(TA, 500, s) for s in S[atla:]], HV, TA, 1)
     T('T1 30CrMo', dict(C=.3, Mn=.5, Cr=1, Mo=.2), 850, 0, [570, 545, 455, 325, 305, 277, 250, 235, 225, 215, 208])
     T('T2 30NiCrMo', dict(C=.3, Mn=.8, Cr=.5, Ni=.55, Mo=.2), 850, 0, [592, 575, 525, 370, 302, 275, 240, 207, 196, 185, 173])

@@ -42,7 +42,7 @@ single web page in English and Turkish (**TR | EN** switch, top right), needs no
 - Every card has an info window (i) that explains the underlying metallurgy.
 
 **CCT diagram**
-- Calculated CCT diagram of low-alloy steels with the cooling curves of the part's surface and centre, for the bar diameter and medium you choose; structure and hardness range for both. In steels the model had not seen, hardness was off by 37 HV on average (1,100 measurements).
+- Calculated CCT diagram of low-alloy steels with the cooling curves of the part's surface and centre, for the bar diameter and medium you choose; structure and hardness range for both. In steels the model had not seen, hardness was off by 36 HV on average (1,100 measurements). A constant-rate view allows comparison with published dilatometer diagrams.
 - Hardness after tempering for a chosen temperature and time; 2.1 HRC average error on unseen steels (1,466 measurements, 34 steels).
 - Method, data, results and weak points: [docs/cct-kalibrasyon.md](docs/cct-kalibrasyon.md) (Turkish).
 
@@ -227,7 +227,7 @@ The code and file names are in Turkish; the comments in each file explain what i
 - The idea of showing the microstructure at the selected point was inspired by [Oğuzhan Gül's fork](https://github.com/gulOguzhanSkry/faz-atlasi), which draws binary Fe–C
   structures in 3D; its code is not used here.
 - **Crystal structures** — [Crystallography Open Database](https://www.crystallography.net/cod/) (public domain); entry numbers are the file names in `hesap/veri_kristal/`.
-- **CCT and hardness measurements** — Rose–Hougardy atlas data from [*Metals* 2021, 11, 714](https://www.mdpi.com/2075-4701/11/5/714) (CC BY 4.0); tempering data compiled by Raiipa from Hollomon–Jaffe (1945), Grange–Baughman (1956) and Penha (2010).
+- **CCT and hardness measurements** — Rose–Hougardy atlas data from [*Metals* 2021, 11, 714](https://www.mdpi.com/2075-4701/11/5/714) (CC BY 4.0); CCT diagrams read from open-access papers and data sets: [Collins 2023](https://zenodo.org/records/7770264), [*Materials* 2020, 13, 5116](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7696398/), [2022, 15, 3076](https://www.mdpi.com/1996-1944/15/9/3076), [2026, 19, 290](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12842779/), [METAL 2019](https://www.confer.cz/metal/2019/download/694-comparison-of-transformation-diagrams-of-seamless-tubes-steels-4130-x70-p620q.pdf), [METAL 2023](https://doi.org/10.37904/metal.2023.4692) (CC BY 4.0); tempering data compiled by Raiipa from Hollomon–Jaffe (1945), Grange–Baughman (1956) and Penha (2010).
 - **Validation data** — MAP_DATA_AUSTENMAT, L. Gavard, H.K.D.H. Bhadeshia, D.J.C. MacKay, S. Suzuki, *Mater. Sci. Technol.* 12 (1996)
   453–463, University of Cambridge; used for comparison only.
 

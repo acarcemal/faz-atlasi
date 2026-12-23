@@ -11,7 +11,7 @@ def tanim():
     t = []
     for k, s in (('F', [1.5, 2.5, 0.6, 0.8, 0.6, 1.0, 2.0]), ('P', [1.5, 2.5, 0.6, 1.0, 0.6, 1.0, 2.5]), ('B', [2, 5, 0.6, 0.8, 0.5, 0.8, 1.5])):
         t += [(k, i, v) for i, v in enumerate(s)]
-    t += [('pMo', None, 2.0), ('taneT', None, 1.0), ('Bs', None, 25.0), ('sF', None, 1.5), ('sP', None, 1.5), ('sB', None, 1.5)] + [(a + b, None, 0.25) for a in 'nk' for b in 'FPB']
+    t += [('pMo', None, 2.0), ('taneT', None, 1.0), ('cS', None, float(os.environ.get('CCT_CS', 0.5))), ('Bs', None, 25.0), ('sF', None, 1.5), ('sP', None, 1.5), ('sB', None, 1.5)] + [(a + b, None, 0.25) for a in 'nk' for b in 'FPB']
     for k, s in (('hM', [25, 80, 15, 10, 6, 10, 15, 10]), ('hB', [60, 80, 60, 40, 15, 40, 50]), ('hBl', [15, 20, 12, 8, 4, 8, 10]),
                  ('hF', [20, 40, 15, 10, 5, 10, 15]), ('hFl', [6, 12, 5, 4, 2, 4, 5])):
         t += [(k, i, v) for i, v in enumerate(s)]
@@ -61,14 +61,15 @@ def trzaska(d):
     return F.where((d.f_FP >= 0.05) & (d.C < 0.65)), B.where((d.f_B >= 0.05) & (d.C < 0.65))
 
 aile = lambda s: s.split('|')[0].rstrip('*')
-W_YAYIN = float(os.environ.get('CCT_W', 0.4))            # az sayıda ama hem pay hem sıcaklık içeren yayın ölçümlerinin ağırlığı
-AYNI = {'T6 42CrMo4': 'R:42CrMo4', 'M 16MnCr5': 'R:16MnCr5', 'E2 EN8': 'R:Ck45', 'T4 C45': 'R:Ck45'}   # aynı çelik hem eğitimde hem sınamada olmasın
+W_YAYIN = float(os.environ.get('CCT_W', 0.6))            # az sayıda ama hem pay hem sıcaklık içeren yayın ölçümlerinin ağırlığı
+W_YENI = float(os.environ.get('CCT_WY', W_YAYIN))           # açık lisanslı (CC BY) dilatometre ölçümleri; 0: yalnız sınamada
+AYNI = {'T6 42CrMo4': 'R:42CrMo4', 'M 16MnCr5': 'R:16MnCr5', 'E2 EN8': 'R:Ck45', 'T4 C45': 'R:Ck45', 'E1 EN3B': 'R:EN3B', 'E3 SA-540': 'R:SA-540'}   # aynı çelik hem eğitimde hem sınamada olmasın
 def veri():
     d = rose(); d['g'] = 'R:' + d.steel.map(aile); d['w'] = 1.0; d['TA'] = d.T_aust_C
     j = jominy(); j['g'] = ('J:' + j.grade.str[:2]).replace('J:41', 'R:42CrMo4'); j['w'] = 0.6
     b = pd.concat([bagimsiz(), zhang()], ignore_index=True); b['g'] = b.ad.map(AYNI).fillna('L:' + b.ad); b['w'] = 1.0; b['steel'] = b.ad
     for c in ('f_FP', 'f_B', 'f_M'): j[c] = -1.0; b[c] = -1.0
-    d['N'] = 1; j['N'] = 1; y = yayin(); y['g'] = 'R:' + y.aile; y['w'] = W_YAYIN
+    d['N'] = 1; j['N'] = 1; y = yayin(); y['g'] = 'R:' + y.aile; y['w'] = np.where(y.kaynak.str.contains('CC BY'), W_YENI, W_YAYIN)
     for t, k in ((d, 'R'), (j, 'J'), (b, 'L'), (y, 'Y')): t['kay'] = k
     for t in (j, b): t['Fs'] = t['Bs'] = np.nan
     d['Fs'], d['Bs'] = trzaska(d)
@@ -86,14 +87,15 @@ if __name__ == '__main__':
     d = veri(); q = dokum(); K = 11; pr = [float(x) for x in sys.argv[1:]] or [0.7]; kay = d.kay; H = d.HV.notna()
     with ProcessPoolExecutor(int(os.environ.get('CCT_IS', 11))) as ex: s = list(ex.map(kat, [(k, K, p) for p in pr for k in [None] + list(range(K))]))
     for i, p in enumerate(pr):
-        P, *kk = s[i * (K + 1):(i + 1) * (K + 1)]; r = pd.concat(kk).sort_index(); print('=== önsel', p, 'yayın ağırlığı', W_YAYIN, 'sıcaklık ağırlığı', W_SIC)
+        P, *kk = s[i * (K + 1):(i + 1) * (K + 1)]; r = pd.concat(kk).sort_index(); print('=== önsel', p, 'yayın ağırlığı', W_YAYIN, W_YENI, 'sıcaklık ağırlığı', W_SIC)
         ozet('Yayın dışındakiler, aile dışarıda', d[kay != 'Y'], r.h[kay != 'Y'], 'g')
         for k, ad, gr in (('R', 'Rose–Hougardy', 'steel'), ('L', 'Collins/Trzaska/Merkblatt/Zhang', 'steel'), ('J', 'SAE H bandı', 'grade'), ('Y', 'Sabit hızlı yayın diyagramları', 'steel')):
             m = (kay == k) & H; g = ozet('  ' + ad, d[m], r.h[m], gr); print('    ', {a: int(v) for a, v in g.sort_values().tail(13).items()})
+        yn = (kay == 'Y') & d.kaynak.fillna('').str.contains('CC BY'); ozet('  CC BY ölçümleri', d[yn & H], r.h[yn & H], 'steel')
         for k in 'RY':
             m = (kay == k) & (d.f_FP >= 0); print('  pay (puan)', k, {a: f'{100 * np.abs(r[a] - d[c])[m].mean():.1f} ({100 * (r[a] - d[c])[m].mean():+.1f})' for a, c in (('FP', 'f_FP'), ('B', 'f_B'), ('M', 'f_M'))},
                 'en bol yapı doğru %', round(100 * (r[['FP', 'B', 'M']].to_numpy()[m].argmax(1) == d[['f_FP', 'f_B', 'f_M']].to_numpy()[m].argmax(1)).mean()))
         for k, a in ((k, a) for k in 'RY' for a in ('Fs', 'Bs')): e = (r[a] - d[a])[kay == k].dropna(); print('  başlangıç', 'Trzaska' if k == 'R' else 'ölçüm', a, len(e), f'ort {e.abs().mean():.0f} yan {e.mean():+.0f} °C')
         h, _ = hv(q[EL], q.hiz.to_numpy(), q.TA.to_numpy(), P); print({k: int(v) for k, v in ozet('SON SINAV: 5 ölçülmüş Jominy', q, h, 'ad').items()})
-        print('  Bs ek', round(P['Bs'], 1), 'F', P['F'].round(2)[:7], 'B', P['B'].round(2)[:7])
+        print('  sabit hız çarpanı', round(float(np.exp(P['cS'])), 2), 'Bs ek', round(P['Bs'], 1), 'F', P['F'].round(2)[:7], 'B', P['B'].round(2)[:7])
         json.dump({k: v.tolist() for k, v in P.items()}, open(KOK / 'veri_cct' / f"katsayilar{os.environ.get('CCT_AD', '')}.json", 'w'))

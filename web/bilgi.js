@@ -165,10 +165,12 @@ soğuma dönüşüm) diyagramına bağlıdır.</div>`,
   <li>Cr, Mo, Ni ve Mn bölgeleri sağa iter: çelik daha yavaş soğutulsa da sertleşir (sertleşebilirlik).</li>
 </ul>
 <h4>Ne hesaplanıyor?</h4>
-<p>Bölgeler, gerçek parça gibi sıcakken hızlı, soğudukça yavaşlayan bir soğuma için hesaplanır. Li ve ark. 1998 bağıntılarının katsayıları 1.100 ölçüme göre ayarlandı. Zaman, sıcaklığın A3'ün (ötektoid üstünde A1'in) altına indiği an başlar.
+<p>Bölgeler, gerçek parça gibi sıcakken hızlı, soğudukça yavaşlayan bir soğuma için hesaplanır. Li ve ark. 1998 bağıntılarının katsayıları 1.220 sertlik ölçümüne göre ayarlandı. Zaman, sıcaklığın A3'ün (ötektoid üstünde A1'in) altına indiği an başlar.
 Kenarlar dönüşümün %1'i ve %99'udur. Parçanın eğrisi, ölçülmüş su ve yağ değerleriyle ısı hesabından gelir. Dönüşürken açığa çıkan ısı eğride görünmez.</p>
 <h4>Ne kadar güvenilir?</h4>
-<p>Hesap, ayar sırasında hiç görmediği çeliklerde ölçülen sertlikten ortalama <b>37 HV</b> saptı (Rose–Hougardy atlası, SAE sertleşebilirlik bantları ve yayımlanmış makaleler; toplam 1.100 ölçüm). Yazılan aralık bu ölçümlerin yaklaşık %80'ini kapsar. En büyük sapma, sertliğin birden düştüğü hızlarda çıkar; orada 200 HV'yi aşabilir. Aynı kalite çeliğin farklı kaynaklardaki ölçümleri de birbirinden 100 HV'den fazla ayrılabiliyor. Faz payları ortalama 8–14 puan saptı. Sonradan bakılan dört çelikte (42CrMo4, 16MnCrS5, 20MnCrS5, C45) ferrit başlangıcı ortalama 40, beynit başlangıcı 35 °C kaymış çıktı; orta soğuma hızlarında hesap martenziti ve sertliği düşük gösterebiliyor.
+<p>Hesap, ayar sırasında hiç görmediği çeliklerde ölçülen sertlikten ortalama <b>36 HV</b> saptı (Rose–Hougardy atlası, SAE sertleşebilirlik bantları ve yayımlanmış makaleler; toplam 1.100 ölçüm). Yazılan aralık bu ölçümlerin yaklaşık %80'ini kapsar. En büyük sapma, sertliğin birden düştüğü hızlarda çıkar; orada 200 HV'yi aşabilir. Aynı kalite çeliğin farklı kaynaklardaki ölçümleri de birbirinden 100 HV'den fazla ayrılabiliyor. Faz payları ortalama 8–14 puan saptı. Dönüşüm başlangıçları, ölçülmüş diyagramlardan ortalama 35 °C saptı.</p>
+<h4>Gerçek parça mı, sabit hız mı?</h4>
+<p>Kitap ve makalelerdeki diyagramların çoğu dilatometrede sabit hızla ölçülür. Karşılaştırmak için “Sabit hız”ı seç. Açık lisanslı ölçümlerde hesap, sabit hızda sertleşmeyi düşük gösteriyordu; ölçümlerden çıkan bir düzeltmeyle hiç görmediği çeliklerde sapma 52 HV’den 34 HV’ye indi. Bu düzeltme deneyseldir ve parça sonucuna uygulanmaz. 42CrMo4’te 1 °C/s dolayında martenzit yine düşük, alaşımsız orta karbonlu çelikte 10 °C/s üstünde sertlik fazla yüksek çıkabiliyor.
 Ötektoid üstü çelikte perlitten önce çöken sementit gösterilmez.</p>
 <div class="ozet">Üretim kararı için çeliğin kendi ölçülmüş CCT diyagramına bak.</div>`,
   },
