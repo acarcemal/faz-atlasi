@@ -3,19 +3,27 @@
    Kartların içini app.js / kesit.js / detay.js / mikroyapi/kart.js yazar; burada yalnızca hangisinin görüneceği seçilir. */
 
 /* ---------- paneller ---------- */
+/* Sıra, kartların kutudaki (index.html) sırasıyla aynıdır: şeritte yukarıdan aşağı inmek sayfada da aşağı inmektir */
 const PANELLER = [
-  { k: 'islem', kartlar: ['kIslem'], isil: true },
-  { k: 'sogu', kartlar: ['kSogu', 'kCct', 'kTemper', 'kMikro'], isil: true },
-  { k: 'nokta', kartlar: ['kBolge', 'kOran', 'kKritik', 'kYatay', 'kYapi'] },
   { k: 'celik', kartlar: ['kAlas'], isil: true },
+  { k: 'islem', kartlar: ['kIslem'], isil: true },
+  { k: 'sogu', kartlar: ['kSogu'], isil: true },
+  { k: 'cct', kartlar: ['kCct'], isil: true },
+  { k: 'temper', kartlar: ['kTemper'], isil: true },
+  { k: 'mikro', kartlar: ['kMikro'], isil: true },
+  { k: 'kristal', kartlar: ['kKafes'] },
+  { k: 'nokta', kartlar: ['kBolge', 'kOran', 'kKritik', 'kYatay', 'kYapi'] },
 ];
-const PANEL_ANAHTAR = 'fec-paneller-v1';
+const PANEL_ANAHTAR = 'fec-paneller-v2';
 const DAR = window.matchMedia('(max-width: 760px)');   // telefon: aynı anda tek panel
 /* Her modun açık panelleri ayrı hatırlanır; sıra açılış sırasıdır (telefonda sonuncusu görünür) */
 const acikPaneller = (() => {
-  const v = { isil: ['sogu', 'islem'], faz: ['nokta'] };
+  const v = { isil: ['kristal', 'mikro', 'temper', 'cct', 'sogu', 'islem'], faz: ['kristal', 'nokta'] };
   try {
-    const k = JSON.parse(localStorage.getItem(PANEL_ANAHTAR));
+    let k = JSON.parse(localStorage.getItem(PANEL_ANAHTAR));
+    if (!k && (k = JSON.parse(localStorage.getItem('fec-paneller-v1')))) {   // eskiden tek panel olan Soğuma dörde bölündü, kristal yeni
+      for (const m in k) if (Array.isArray(k[m])) k[m] = ['kristal', ...k[m].flatMap((x) => (x === 'sogu' ? ['mikro', 'temper', 'cct', 'sogu'] : [x]))];
+    }
     for (const m in v) if (k && Array.isArray(k[m])) v[m] = k[m].filter((x) => PANELLER.some((p) => p.k === x && (m === 'isil' || !p.isil)));
   } catch (e) { /* gizli pencere ya da bozuk kayıt */ }
   return v;
@@ -38,15 +46,17 @@ function panelAc(k, acik = true) {
 const panelKartlari = (k) => PANELLER.find((p) => p.k === k).kartlar.map($).filter((e) => !e.hidden && e.parentElement === $('panel'));
 /* Şeritte sarı duran, bakılan paneldir: basınca o panel, elle kaydırınca en üstte görünen */
 let bakilan = null, gidiliyor = 0;
-// kartların kutudaki sırası şeritteki sıradan farklı (Çelik en üstte)
-const ustteki = (sart) => { const l = PANELLER.filter((p) => panelAcikMi(p.k) && panelKartlari(p.k).some(sart)); return l.length ? l.reduce((a, b) => (panelKartlari(b.k)[0].offsetTop < panelKartlari(a.k)[0].offsetTop ? b : a)).k : null; };
+const ustteki = (sart) => { const p = PANELLER.find((q) => panelAcikMi(q.k) && panelKartlari(q.k).some(sart)); return p ? p.k : null; };
 const gorunenPanel = () => { const ust = $('panel').scrollTop + $('panel').offsetTop + 40; return ustteki((e) => e.offsetTop + e.offsetHeight > ust); };
 function bakilanYaz(k) {
-  bakilan = k;
+  const degisti = bakilan !== k; bakilan = k;
   for (const b of $('serit').querySelectorAll('[data-panel]')) {
     b.parentElement.classList.toggle('aktif', b.dataset.panel === k);
     if (b.dataset.panel === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
   }
+  // telefonda şerit yana, alçak ekranda aşağı kayar: seçili düğme görünür kalsın
+  const s = $('serit'), b = degisti && s.querySelector('[aria-current]');
+  if (b) { const o = b.parentElement; s.scrollTo({ left: o.offsetLeft - s.offsetLeft - (s.clientWidth - o.offsetWidth) / 2, top: o.offsetTop - s.offsetTop - (s.clientHeight - o.offsetHeight) / 2 }); }
 }
 function panelGit(k) {
   const kartlar = panelKartlari(k), kutu = $('panel');
@@ -224,7 +234,7 @@ const KOMUTLAR = [
   ...BANTLAR.map((b) => ({ ad: t('komut.bant', { ad: b.ad }), calistir: isilde(() => { st.bant[b.k] = !st.bant[b.k]; st.katman.bant = true; guncelle(); }) })),
   ...KATMANLAR.filter((k) => k.k !== 'emp').map((k) => ({ ad: k.ad, calistir: () => { st.katman[k.k] = !st.katman[k.k]; guncelle(); } })),
   ...Object.keys(GORUNUM).map((g) => ({ ad: t('komut.gorunum', { ad: t('gorunum.' + g) }), uygun: () => gecerliGorunumler().includes(g), calistir: () => gorunumUygula(g) })),
-  { ad: t('komut.mikro'), calistir: isilde(() => { panelAc('sogu'); if (!mikroBuyuk()) mikroDugme.click(); }) },
+  { ad: t('komut.mikro'), calistir: isilde(() => { panelAc('mikro'); if (!mikroBuyuk()) mikroDugme.click(); }) },
   { ad: t('komut.kaydet'), calistir: () => document.querySelector('[data-alet="kaydet"]').click() },
   { ad: t('komut.kristal'), calistir: () => KRISTAL_KART.ac() },
   { ad: t('pin.ekle.ipucu'), calistir: () => pinEkle(st.C, st.T) },

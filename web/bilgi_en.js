@@ -195,6 +195,18 @@ Cementite that forms before pearlite in steels above the eutectoid is not shown.
 Tool steels, high-speed steels and stainless steels show secondary hardening; this calculation does not know about it and gives no result for them.</p>`,
   },
 
+  kKafes: {
+    baslik: 'Crystal structure',
+    html: `
+<p>Shows how the atoms are arranged in each phase at the selected point. Press a small picture to open a large model you can rotate, with the atom types and their shares.</p>
+<ul>
+  <li><b>BCC</b> (body-centred cubic): ferrite. Its gaps are narrow, so almost no carbon fits.</li>
+  <li><b>FCC</b> (face-centred cubic): austenite. Its gaps are wide, so it dissolves a lot of carbon.</li>
+  <li><b>BCT</b> (body-centred tetragonal): martensite. Trapped carbon stretches the cube in one direction.</li>
+</ul>
+<p>The martensite under “If cooled fast” is not present at this point; it forms when austenite is quenched.</p>`,
+  },
+
   kMikro: {
     baslik: 'Microstructure',
     html: `
