@@ -249,6 +249,8 @@ const KOMUTLAR = [
   ...KATMANLAR.filter((k) => k.k !== 'emp').map((k) => ({ ad: k.ad, calistir: () => { st.katman[k.k] = !st.katman[k.k]; guncelle(); } })),
   ...Object.keys(GORUNUM).map((g) => ({ ad: t('komut.gorunum', { ad: t('gorunum.' + g) }), uygun: () => gecerliGorunumler().includes(g), calistir: () => gorunumUygula(g) })),
   { ad: t('komut.mikro'), calistir: isilde(() => { panelAc('mikro'); if (!mikroBuyuk()) mikroDugme.click(); }) },
+  { ad: t('bul.baslik'), calistir: () => BUL.ac(), her: true },
+  ...BUL.kelimeler.map((k) => ({ ad: `${t('bul.baslik')}: ${t('bul.k.' + k)}`, calistir: () => BUL.ac(k), her: true })),
   { ad: t('komut.kaydet'), calistir: () => document.querySelector('[data-alet="kaydet"]').click() },
   { ad: t('komut.kristal'), calistir: () => KRISTAL_KART.ac() },
   { ad: t('pin.ekle.ipucu'), calistir: () => pinEkle(st.C, st.T) },
