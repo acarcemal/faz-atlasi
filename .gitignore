@@ -40,3 +40,8 @@ backend/data/*.db
 
 # Doğrulama için indirilen ham ölçüm verisi (lisansı belirtilmemiş; depoda dağıtılmaz, sadece özet rapor)
 backend/data/dogrulama/
+
+# CCT ve temperleme ayarında kullanılan, dağıtım izni belirsiz tablolar (docs/cct-kalibrasyon.md, bölüm 3)
+hesap/veri_cct/jominy_h_bantlari.csv
+hesap/veri_cct/sae_h_bilesim.csv
+hesap/veri_cct/temperleme.csv

@@ -21,7 +21,9 @@ def from_dataset(kod, nom):
     s = _GOST_SINIF[kod]
     cr = nom.get('Cr', 0)
     if s.endswith('_stainless') and cr < PASLANMAZ_CR:
-        return 'austenitic_other' if s == 'austenitic_stainless' else 'carbon_low_alloy'
+        return 'austenitic_other' if s == 'austenitic_stainless' else heuristic(nom)
+    if s == 'carbon_low_alloy':
+        return heuristic(nom) if cr < PASLANMAZ_CR else s   # Hadfield (yüksek Mn) ve maraging burada ayrılır
     return s
 
 
@@ -30,6 +32,8 @@ def heuristic(nom):
     if ni >= 25 and cr < 25:
         return 'fe_ni_alloy'
     if cr < PASLANMAZ_CR:
+        if ni >= 15 and c <= 0.03 and mn < 10:
+            return 'maraging'      # 18Ni: havada bile karbonsuz martenzite döner, yaşlandırmayla sertleşir
         return 'austenitic_other' if mn >= 10 or ni >= 15 else 'carbon_low_alloy'
     if ni >= 6 or (ni + 0.5 * mn + 30 * nom.get('N', 0)) >= 8:
         return 'austenitic_stainless'
@@ -47,6 +51,7 @@ _GRUP = {
     'duplex_stainless': ('Dupleks paslanmaz', 'Duplex stainless'),
     'semi_austenitic_stainless': ('Yarı östenitik paslanmaz', 'Semi-austenitic stainless'),
     'austenitic_other': ('Östenitik çelik (paslanmaz değil)', 'Austenitic steel (non-stainless)'),
+    'maraging': ('Maraging çeliği', 'Maraging steel'),
     'fe_ni_alloy': ('Fe-Ni alaşımı', 'Fe-Ni alloy'),
 }
 

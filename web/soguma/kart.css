@@ -24,6 +24,13 @@
 .cct .ys-soluk { margin: 6px 0 0; }
 .cct .ys-tablo { margin-top: 8px; }
 
+/* temperleme kartı */
+.cct-ust input[type=range] { flex: 1; width: auto; min-width: 0; padding: 0; border: 0; background: none; accent-color: var(--metin); }
+.tp-cizim { min-height: 210px; cursor: pointer; }
+.tp-bant { fill: var(--cct-egri, var(--bantb-vurgu)); fill-opacity: .22; }
+.tp-secili { stroke: var(--metin); stroke-dasharray: 3 3; }
+.tp-nokta { fill: var(--vurgu); stroke: #14140f; stroke-width: 1.5; }
+
 /* ısıl işlem kartı */
 .cct-ust { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .cct-ust input { width: 64px; height: 28px; padding: 0 6px; border: 1px solid var(--cizgi); background: var(--yuzey); color: var(--metin); font: inherit; text-align: right; }

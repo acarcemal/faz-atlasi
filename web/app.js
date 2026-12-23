@@ -79,7 +79,7 @@ document.addEventListener('keydown', (e) => {
 /** Kullanıcının yazdığı metni (kayıtlı çelik adı) HTML'e güvenle basmak için */
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /** Kart başlığı: başlık + sağda küçük bağlam bilgisi (ⓘ ve katlama düğmesini bilgi.js ekler) */
-const baslik = (ad, meta = '') => `<div class="kart-bas"><h3>${ad}</h3>${meta ? `<span class="meta">${meta}</span>` : ''}</div>`;
+const baslik = (ad, meta = '') => `<div class="kart-bas"><h3>${ad}</h3>${meta ? `<span class="meta" title="${String(meta).replace(/<[^>]*>/g, '').replace(/"/g, '&quot;')}">${meta}</span>` : ''}</div>`;
 
 /* ---------- veri sorgusu ---------- */
 function satirIndeks(T) {
@@ -181,7 +181,8 @@ const iy = (py) => st.view.y[0] + (H - M.b - py) / (H - M.t - M.b) * (st.view.y[
 
 /* Bölge poligonları: aynı faz kümesine ait satır parçalarını üst üste birleştir.
    Bir önceki satırdaki parçayla örtüşmeyen ya da araya boşluk giren parça yeni poligon başlatır. */
-function poligonlar(rows) {
+/** doldur: ızgara satırları arasında başlayan/biten bölgeler iki satırın ortasında buluşur, arada boş şerit kalmaz (hesaplanmış kesitler) */
+function poligonlar(rows, doldur) {
   const bitmis = [], acik = new Map();   // key -> [{p, sol, sag, sonT, sonX}]
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i], devam = new Map();
@@ -202,6 +203,23 @@ function poligonlar(rows) {
     for (const [k, liste] of devam) acik.set(k, liste);
   }
   for (const liste of acik.values()) bitmis.push(...liste);
+  if (doldur) {
+    const orta = (i, j) => (rows[i].T + rows[j].T) / 2;
+    for (const P of bitmis) {
+      const son = P.sonI, ilk = son - P.sol.length + 1;
+      P.ince = son - ilk < 2;   // bir iki satırlık kıymık: rengi çizilir, çerçevesi çizilmez
+      for (const k of ['sol', 'sag']) {
+        if (ilk > 0) P[k].unshift([P[k][0][0], orta(ilk, ilk - 1)]);
+        if (son < rows.length - 1) P[k].push([P[k][P[k].length - 1][0], orta(son, son + 1)]);
+      }
+    }
+    // satırların kendi şeritleri: eğik kenarlar arasında kalan küçük üçgenler için alt kat
+    bitmis.taban = new Map();
+    rows.forEach((row, i) => {
+      const a = i ? orta(i, i - 1) : row.T, b = i < rows.length - 1 ? orta(i, i + 1) : row.T;
+      for (const r of row.r) { const k = key(r.p); if (!bitmis.taban.has(k)) bitmis.taban.set(k, { p: r.p, kutular: [] }); bitmis.taban.get(k).kutular.push([r.x[0], r.x[1], a, b]); }
+    });
+  }
   return bitmis;
 }
 const POLY = poligonlar(ROWS);
@@ -250,9 +268,13 @@ function ciz() {
 
   // bölgeler
   const gb = el('g', { 'clip-path': 'url(#kirp)' }, svg);
+  if (st.katman.faz && aktifPoly().taban) for (const P of aktifPoly().taban.values()) {
+    const d = P.kutular.map(([x0, x1, T0, T1]) => `M${sx(x0).toFixed(1)} ${sy(T0).toFixed(1)}H${sx(x1).toFixed(1)}V${sy(T1).toFixed(1)}H${sx(x0).toFixed(1)}Z`).join('');
+    el('path', { d, style: `fill:${renk(P.p)};stroke:none` }, gb);
+  }
   for (const P of aktifPoly()) {
     const pts = [...P.sol, ...P.sag.slice().reverse()].map(([w, T]) => sx(w).toFixed(1) + ',' + sy(T).toFixed(1));
-    el('polygon', { points: pts.join(' '), class: 'bolge', style: st.katman.faz ? `fill:${renk(P.p)}` : 'fill:none' }, gb);
+    el('polygon', { points: pts.join(' '), class: 'bolge', style: (st.katman.faz ? `fill:${renk(P.p)}` : 'fill:none') + (P.ince ? ';stroke:none' : '') }, gb);
   }
   // kareli zemin
   const gx = adimSec(st.view.x[1] - st.view.x[0], 10), gy = adimSec(st.view.y[1] - st.view.y[0], 10);
@@ -388,7 +410,8 @@ function bildir(metin, tur = 'bilgi', sure = 6000) {
 bildirimKutu.addEventListener('click', () => { bildirimKutu.hidden = true; });
 // beklenmeyen hatalar sessizce kaybolmasın; aynı anda yağmur gibi bildirim de çıkmasın
 let sonHata = 0;
-function hataYakala() {
+function hataYakala(e) {
+  if (e && /ResizeObserver loop/.test(e.message || '')) return;   // tarayıcının zararsız iletisi: çizim bir kare gecikti
   if (Date.now() - sonHata < 10000) return;
   sonHata = Date.now();
   yuklemeGizle();
@@ -398,6 +421,8 @@ window.addEventListener('error', hataYakala);
 window.addEventListener('unhandledrejection', hataYakala);
 
 /* ---------- panel ---------- */
+/** Faz adı: basınca kristal yapısı açılır (kristal/gorunum.js) */
+const fazDugme = (f) => `<button type="button" class="faz-dugme" data-kristal="${f}" title="${t('kr.ac', { ad: FAZ[f].ad })}">${FAZ[f].ad}${ikon('kristal')}</button>`;
 const chip = (f) => `<span class="chip"><i style="background:var(--ph-${f})"></i>${FAZ[f].ad}</span>`;
 
 function panel() {
@@ -419,7 +444,7 @@ function panel() {
   // 2. oranlar
   const cubuk = d.fazlar.map((f) => `<div style="width:${f.oran * 100}%;background:var(--ph-${f.f})"></div>`).join('');
   const satirlar = d.fazlar.map((f) => `
-    <div class="faz-satir"><span class="ad">${FAZ[f.f].ad}</span><span class="oran">${fmtP(f.oran)}</span>
+    <div class="faz-satir"><span class="ad">${fazDugme(f.f)}</span><span class="oran">${fmtP(f.oran)}</span>
     <span class="bilesim">${t('faz.karbon')}: <b>${fmtC(f.w)}</b> C</span></div>`).join('');
   let kaldirac = '';
   if (d.fazlar.length === 2) {
@@ -534,11 +559,26 @@ function svgNokta(e) {
   return { px: e.clientX - r.left, py: e.clientY - r.top };
 }
 const icinde = ({ px, py }) => px >= M.l && px <= W - M.r && py >= M.t && py <= H - M.b;
-let surukle = false;
+let surukle = false, kay = null;   // kay: diyagram kaydırılırken imlecin son yeri
+const parmak = new Map();          // dokunmatikte basılı parmaklar
+/** Görünümü piksel kadar kaydırır; veri sınırında durur */
+function kaydir(dx, dy) {
+  const it = (v, d, lim) => { const k = Math.min(Math.max(d, lim[0] - v[0]), lim[1] - v[1]); return [v[0] + k, v[1] + k]; };
+  st.view.x = it(st.view.x, -dx * (st.view.x[1] - st.view.x[0]) / (W - M.l - M.r), sinirX());
+  st.view.y = it(st.view.y, dy * (st.view.y[1] - st.view.y[0]) / (H - M.t - M.b), sinirY());
+  gorunumSec.value = '';
+  guncelle();
+}
 svg.addEventListener('pointerdown', (e) => {
   const p = svgNokta(e);
   if (!icinde(p)) return;
   if (e.button === 2) return;
+  if (e.pointerType === 'touch') {
+    parmak.set(e.pointerId, p);
+    if (parmak.size === 2) { surukle = false; kay = null; svg.setPointerCapture(e.pointerId); return; }
+    if (parmak.size > 2) return;
+  }
+  if (e.button === 1 || e.ctrlKey || e.metaKey) { e.preventDefault(); kay = p; svg.setPointerCapture(e.pointerId); svg.style.cursor = 'grabbing'; return; }
   if (KANCA.tik.some((f) => f(e, ix(p.px), iy(p.py), p.px, p.py))) return;
   surukle = true;
   svg.setPointerCapture(e.pointerId);
@@ -546,6 +586,16 @@ svg.addEventListener('pointerdown', (e) => {
 });
 svg.addEventListener('pointermove', (e) => {
   const p = svgNokta(e);
+  if (parmak.has(e.pointerId)) {
+    const once = [...parmak.values()]; parmak.set(e.pointerId, p); const son = [...parmak.values()];
+    if (parmak.size === 2) {   // iki parmak: aralığı büyütür, ortası kaydırır
+      const ara = (l) => Math.max(20, Math.hypot(l[0].px - l[1].px, l[0].py - l[1].py)), orta = (l) => [(l[0].px + l[1].px) / 2, (l[0].py + l[1].py) / 2];
+      const [x0, y0] = orta(once), [x1, y1] = orta(son);
+      kaydir(x1 - x0, y1 - y0); yakinlastir(ara(once) / ara(son), ix(x1), iy(y1));
+      return;
+    }
+  }
+  if (kay) { kaydir(p.px - kay.px, p.py - kay.py); kay = p; return; }
   if (surukle) { sec(Math.min(Math.max(ix(p.px), st.view.x[0]), st.view.x[1]), Math.min(Math.max(iy(p.py), st.view.y[0]), st.view.y[1])); return; }
   const oncekiPin = st.pinUstunde;
   const ustunde = KANCA.uzerinde.some((f) => f(p.px, p.py, e));
@@ -553,7 +603,8 @@ svg.addEventListener('pointermove', (e) => {
   // sabit noktanın vurgusu değiştiyse her şey yeniden çizilir; yoksa sadece imleç katmanı
   if (st.pinUstunde !== oncekiPin) guncelle(); else hoverPlanla();
 });
-svg.addEventListener('pointerup', () => { surukle = false; });
+for (const ad of ['pointerup', 'pointercancel']) svg.addEventListener(ad, (e) => { surukle = false; parmak.delete(e.pointerId); if (kay) { kay = null; svg.style.cursor = ''; } });
+svg.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });   // orta düğmenin kendi kaydırması açılmasın
 svg.addEventListener('pointerleave', (e) => { st.hover = null; KANCA.uzerinde.forEach((f) => f(-1, -1, e)); guncelle(); });
 svg.addEventListener('contextmenu', (e) => {
   const p = svgNokta(e);
@@ -592,10 +643,22 @@ svg.addEventListener('wheel', (e) => {
   yakinlastir(Math.exp(e.deltaY * 0.0015), ix(p.px), iy(p.py));
 }, { passive: false });
 
+/** Bu diyagramda işe yarayan hazır görünümler: hiç kesişmeyen ya da listede öncekiyle aynı alanı gösterenler elenir */
+function gecerliGorunumler() {
+  const X = sinirX(), Y = sinirY(), alanlar = [];
+  const ayni = (a, b, s) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < 0.02 * (s[1] - s[0]);
+  const kesisir = (a, s) => Math.min(a[1], s[1]) - Math.max(a[0], s[0]) > 1e-9;
+  return Object.keys(GORUNUM).filter((ad) => {
+    const g = GORUNUM[ad], x = kesis(g.x, X), y = kesis(g.y, Y);
+    if (ad !== 'tam' && (!kesisir(g.x, X) || !kesisir(g.y, Y) || alanlar.some((o) => ayni(o.x, x, X) && ayni(o.y, y, Y)))) return false;
+    alanlar.push({ x, y });
+    return true;
+  });
+}
 /** Hazır görünüme geç (GORUNUM anahtarı) */
 function gorunumUygula(ad) {
   const g = GORUNUM[ad];
-  if (!g) return;
+  if (!g || !gecerliGorunumler().includes(ad)) return;
   st.view = { x: kesis(g.x, sinirX()), y: kesis(g.y, sinirY()) };
   gorunumSec.value = ad;
   guncelle();

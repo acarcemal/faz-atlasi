@@ -21,11 +21,11 @@ function kesitYukle(anahtar) {
   if (anahtar.startsWith('api:')) return apiKesitYukle(anahtar.slice(4)).then((v) => (KESITLER[anahtar] = v));
   return new Promise((ok, hata) => {
     const ilk = !kesitBekleyen[anahtar];
-    (kesitBekleyen[anahtar] = kesitBekleyen[anahtar] || []).push(() => ok(KESITLER[anahtar]));
+    (kesitBekleyen[anahtar] = kesitBekleyen[anahtar] || []).push(Object.assign(() => ok(KESITLER[anahtar]), { hata }));
     if (!ilk) return;
     const sc = document.createElement('script');
     sc.src = `veri/kesit/${encodeURIComponent(anahtar)}.js`;
-    sc.onerror = () => { delete kesitBekleyen[anahtar]; hata(new Error('kesit yüklenemedi: ' + anahtar)); };
+    sc.onerror = () => { const b = kesitBekleyen[anahtar] || []; delete kesitBekleyen[anahtar]; sc.remove(); for (const x of b) x.hata(new Error('kesit yüklenemedi: ' + anahtar)); };
     document.head.appendChild(sc);
   });
 }
@@ -74,7 +74,7 @@ function kesitKaynak(anahtar, etiket) {
   const CG = K.C;
   const esle = K.api ? sicaklikEsle(etiket, K.rows[0].T, K.rows[K.rows.length - 1].T) : null;
   const rows = esle ? K.rows.map((r) => ({ ...r, T: esle.f(r.T) })) : K.rows;
-  const poly = poligonlar(rows);
+  const poly = poligonlar(rows, true);
   const sinir = { x: [0, CG[CG.length - 1]], y: [rows[0].T, rows[rows.length - 1].T] };
 
   const indeks = (T) => {
@@ -257,7 +257,7 @@ function kesitKaynak(anahtar, etiket) {
 
     const cubuk = fazlar.map((f) => `<div style="width:${(f.oran ?? 1 / fazlar.length) * 100}%;background:var(--ph-${f.f})"${f.oran == null ? ' class="bekliyor"' : ''}></div>`).join('');
     const satirlar = fazlar.map((f) => `
-      <div class="faz-satir"><span class="ad">${FAZ[f.f].ad}</span><span class="oran">${oranYaz(f.oran)}</span>
+      <div class="faz-satir"><span class="ad">${fazDugme(f.f)}</span><span class="oran">${oranYaz(f.oran)}</span>
       <span class="bilesim">${t('faz.karbon')}: <b>${f.w != null ? fmtC(f.w) : '—'}</b> C</span></div>`).join('');
     const oranNot = !K.api ? t('kesit.oranNot', { izgara: `5 °C × ${fmtC(0.03)} C` })
       : yerel ? t('api.nokta.yerel')
@@ -288,8 +288,8 @@ function kesitKaynak(anahtar, etiket) {
     const Ta = k.ae1 ? Math.max(k.ae1 - 20, sinir.y[0]) : sinir.y[0];
     const alt = oranlar(w, Ta);
     $('kYapi').innerHTML = `${baslik(t('kart.yapi.kesit'), fmtT(Ta))}
-      ${alt.fazlar.map((f) => `<div class="faz-satir"><span class="ad">${FAZ[f.f].ad}</span><span class="oran">${oranYaz(f.oran)}</span></div>`).join('')}
-      <div class="kucuk soluk" style="margin-top:6px">${t('kesit.yapiNot')}</div>`;
+      ${alt.fazlar.map((f) => `<div class="faz-satir"><span class="ad">${fazDugme(f.f)}</span><span class="oran">${oranYaz(f.oran)}</span></div>`).join('')}
+      <div class="kucuk soluk" style="margin-top:6px">${t(alt.fazlar.some((f) => f.f === 'C') && !alt.fazlar.some((f) => f.f === 'G' || f.f === 'SG') ? 'kesit.yapiNot' : 'kesit.yapiNot.genel')}</div>`;
   }
 
   return { ad, anahtar, etiket, poly, sinir, bolgeler: bolgelerK, oranlar, gecisler: gecislerK, kritik, ciz, panel, K, esle };
@@ -309,12 +309,14 @@ async function kesitAc(anahtar, etiket) {
   }
   const no = ++kesitIstek;
   // yavaş disk/bilgisayarda boş ekran kalmasın; hızlı yüklemede de gösterge yanıp sönmesin (120 ms eşiği)
-  const gosterge = setTimeout(() => { if (no === kesitIstek) yuklemeGoster(t('kesit.yukleniyor', { ad: etiket.ad })); }, 120);
+  // yükleme uzarsa önceki çeliğin sıcaklıkları yeni çeliğin adıyla ekranda kalmasın: o ana kadar bağıntı değerleri gösterilir
+  const oncekiniBirak = () => { if (KAYNAK.alt) { KAYNAK.alt = null; lejantYaz(); kaynakDegisti(); } };
+  const gosterge = setTimeout(() => { if (no === kesitIstek) { oncekiniBirak(); yuklemeGoster(t('kesit.yukleniyor', { ad: etiket.ad })); } }, 120);
   try {
     await kesitYukle(anahtar);
   } catch (e) {
     clearTimeout(gosterge); yuklemeGizle();
-    if (no === kesitIstek) bildir(t('kesit.yuklenemedi', { ad: etiket.ad }), 'hata', 8000);
+    if (no === kesitIstek) { oncekiniBirak(); bildir(t('kesit.yuklenemedi', { ad: etiket.ad }), 'hata', 8000); }
     return false;
   }
   clearTimeout(gosterge); yuklemeGizle();
@@ -348,6 +350,6 @@ function lejantYaz() {
     ? [...new Set(KAYNAK.alt.poly.flatMap((P) => P.p))].sort((a, b) => Object.keys(FAZ).indexOf(a) - Object.keys(FAZ).indexOf(b))
     : ['A', 'G', 'D', 'L', 'C'];
   document.getElementById('lejant').innerHTML = fazlar
-    .map((k) => `<span><i style="background:var(--ph-${k})"></i>${FAZ[k].ad}</span>`).join('') +
+    .map((k) => `<button type="button" class="faz-dugme" data-kristal="${k}" title="${t('kr.ac', { ad: FAZ[k].ad })}"><i style="background:var(--ph-${k})"></i>${FAZ[k].ad}</button>`).join('') +
     `<span><i class="karisim"></i>${t(KAYNAK.alt ? 'lejant.cokfaz' : 'lejant.cokfaz.ikili')}</span>`;
 }

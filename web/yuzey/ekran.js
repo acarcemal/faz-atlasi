@@ -15,7 +15,7 @@ window.YuzeyEkrani = (() => {
     'ys.ortam.yag': ['130 °C sıcak yağ, hafif karıştırma (0,2 m/s).', 'Hot oil at 130 °C, mild agitation (0.2 m/s).'],
     'ys.ortam.polimer': ['%2–6 PAG çözeltisi, 25 °C, fıskiye. Daha derişik polimer daha yavaş soğutur.', '2–6 % PAG solution, 25 °C, spray. A more concentrated polymer cools more slowly.'],
     'ys.taban': ['Parçanın başlangıç hâli', 'Starting condition'], 'ys.normalize': ['Normalize', 'Normalized'], 'ys.islah': ['Islah edilmiş', 'Quenched & tempered'], 'ys.tabanHV': ['Başlangıç sertliği', 'Starting hardness'],
-    'ys.d.karburleme': ['Sertleşme derinliği (550 HV)', 'Case depth (550 HV)'], 'ys.d.isitma': ['Sertleşme derinliği (yüzey sertliğinin {o}’ine kadar)', 'Hardening depth (down to {o} of surface hardness)'],
+    'ys.d.karburleme': ['Sertleşme derinliği (550 HV)', 'Case depth (550 HV)'], 'ys.d.isitma': ['Sertleşme derinliği (yüzey sertliğinin {o}’ine, {hv} HV’ye kadar)', 'Hardening depth (down to {o} of surface hardness, {hv} HV)'],
     'ys.boydan': ['Boydan boya sert', 'Hard right through'], 'ys.boydan.a': ['Çekirdek de sınır sertliğin üstünde: ayrı bir yüzey tabakası yok.', 'The core is above the limit too: there is no separate case.'],
     'ys.yok': ['Sertleşmedi', 'Not hardened'],
     'ys.yuzeyHV': ['Yüzey sertliği', 'Surface hardness'], 'ys.cekirdekHV': ['Çekirdek sertliği', 'Core hardness'], 'ys.kd': ['Karbon derinliği ({o} C)', 'Carbon depth ({o} C)'], 'ys.yc': ['Yüzey karbonu', 'Surface carbon'],
@@ -26,7 +26,7 @@ window.YuzeyEkrani = (() => {
     'ys.g.hv': ['Sertlik', 'Hardness'], 'ys.g.hvNot': ['HV · gölge: beklenen aralık', 'HV · shading: expected range'], 'ys.g.c': ['Karbon', 'Carbon'], 'ys.g.cNot': ['ağırlıkça %', 'wt. %'],
     'ys.g.t': ['Isıtmada görülen en yüksek sıcaklık', 'Highest temperature reached during heating'], 'ys.g.tNot': ['°C', '°C'], 'ys.eksen': ['Yüzeyden derinlik, mm', 'Depth below surface, mm'],
     'ys.derinlik': ['Derinlik seç', 'Pick a depth'], 'ys.kesit': ['Parçanın kesiti', 'Cross-section'], 'ys.kesitAria': ['Parçanın kesiti, sertliğe göre boyalı', 'Cross-section coloured by hardness'],
-    'ys.m.yuzey': ['Yüzey', 'Surface'], 'ys.m.secili': ['{x} mm derinde', '{x} mm deep'], 'ys.m.cekirdek': ['Çekirdek', 'Core'],
+    'ys.m.baslik': ['Mikroyapı', 'Microstructure'], 'ys.m.yuzey': ['Yüzey', 'Surface'], 'ys.m.secili': ['{x} mm derinde', '{x} mm deep'], 'ys.m.cekirdek': ['Çekirdek', 'Core'],
     'ys.o.martenzit': ['martenzit {o}', 'martensite {o}'], 'ys.o.kalinti': ['kalıntı östenit {o}', 'retained austenite {o}'], 'ys.o.beynit': ['beynit {o}', 'bainite {o}'], 'ys.o.ferrit': ['ferrit {o}', 'ferrite {o}'], 'ys.o.perlit': ['perlit {o}', 'pearlite {o}'], 'ys.o.baslangic': ['ıslah yapısı {o}', 'tempered structure {o}'],
     'ys.hiz': ['soğuma {v} °C/s', 'cooling {v} °C/s'], 'ys.m.not': ['Resimler hesaplanan paylardan çizilir; yapıların yan yana dizilişi temsilidir.', 'Images are drawn from the calculated fractions; how the phases sit next to each other is illustrative.'],
     'ys.tablo': ['Sayıları tablo olarak göster', 'Show the numbers as a table'], 'ys.t.derinlik': ['Derinlik, mm', 'Depth, mm'], 'ys.t.aralik': ['Aralık, HV', 'Range, HV'], 'ys.t.martenzit': ['Martenzit', 'Martensite'],
@@ -72,18 +72,32 @@ window.YuzeyEkrani = (() => {
   const GENISLIK = 70;   // resmin gösterdiği en, µm
   function yapiCiz(cv, parcalar) {
     const n = cv.width, p = parcalar.filter((q) => q.pay > 0.005).slice(0, 4), g = { genislik: GENISLIK, mx: 0, my: 0, tohum: 1 };
+    cv._islah = p.length === 1 && p[0].ad === 'islah';
     if (p.length === 1) { MIKRO.ciz(cv, p[0].tarif, g); return; }
     const cx = cv.getContext('2d'), son = cx.createImageData(n, n); let alt = -Infinity, top = 0;
-    const skor = new Float32Array(n * n);
+    const skor = new Float32Array(n * n), yer = new Uint8Array(n * n);
     for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++) skor[k++] = ada((i / n - 0.5) * GENISLIK, (j / n - 0.5) * GENISLIK);
     p.forEach((q, s) => {
-      const t = TUVAL[Math.min(s, 2)]; t.width = t.height = n; MIKRO.ciz(t, q.tarif, g);
+      const t = TUVAL[Math.min(s, 2)]; t.width = t.height = n; MIKRO.ciz(t, q.tarif, g); const harita = MIKRO.harita(t);
       const kaynak = new Uint32Array(t.getContext('2d').getImageData(0, 0, n, n).data.buffer), hedef = new Uint32Array(son.data.buffer);
       top += q.pay; const ust = s === p.length - 1 ? Infinity : esik(top);
-      for (let k = 0; k < hedef.length; k++) if (skor[k] >= alt && skor[k] < ust) hedef[k] = kaynak[k];
+      for (let k = 0; k < hedef.length; k++) if (skor[k] >= alt && skor[k] < ust) { hedef[k] = kaynak[k]; yer[k] = harita[k]; }
       alt = ust;
     });
-    cx.putImageData(son, 0, 0);
+    cx.putImageData(son, 0, 0); MIKRO.harita(cv, yer, g);
+  }
+  /** Resimdeki her yapıdan birini okla gösterir */
+  function oklar(f, cv) {
+    const s = f._ok = f._ok || { ok: f.querySelector('.mk-ok'), adlar: f.querySelector('.mk-adlar') }, W = cv.clientWidth, serit = cv.parentElement.offsetTop;
+    s.etiket = new Map(); s.adlar.textContent = '';
+    const L = MIKRO.hedefler(cv, [], W).filter((h) => h.p !== 'film' || f._p.oran.kalinti > 0.02).slice(0, W < 260 ? 4 : 6);
+    for (const h of L) {
+      const e = document.createElement('div'), ad = t('mk.y.' + h.p); e.textContent = cv._islah && h.p === 'cita' ? t('mk.ad.temper', { ad }) : ad;
+      s.adlar.append(e); s.etiket.set(h.p, e); h.n = [h.fx * W, serit + h.fy * W]; h.w = e.offsetWidth;
+    }
+    s.ok.setAttribute('viewBox', `0 0 ${W} ${W + 2 * serit}`);
+    const kalan = MIKRO.okCiz(s, L, W, serit);
+    for (const [p, e] of s.etiket) if (!kalan.has(p)) e.remove();
   }
 
   function kur(kutu, { oner = null, ayar = null } = {}) {
@@ -106,7 +120,7 @@ window.YuzeyEkrani = (() => {
           <label class="ys-kaydir"><span>${t('ys.derinlik')}</span><input type="range" min="0" max="400" data-r="kay"><b data-r="kayY"></b></label>
           <div class="ys-alt">
             <div class="ys-kesit"><div class="ys-grafik-bas"><b>${t('ys.kesit')}</b></div><div data-r="kesit"></div><div class="ys-olcek"><span>150 HV</span><i></i><span>850 HV</span></div></div>
-            <div><div class="ys-resimler">${['yuzey', 'secili', 'cekirdek'].map((y) => `<figure><div class="mk-cerceve"><canvas width="10" height="10" role="img"></canvas><div class="mk-olcek"><span>20 µm</span><i style="width:0"></i></div></div><figcaption><b data-m="${y}"></b><span></span></figcaption></figure>`).join('')}</div>
+            <div><div class="ys-grafik-bas"><b>${t('ys.m.baslik')}</b><button type="button" class="kucuk-buton" data-r="buyut" aria-pressed="false">${t('mk.buyut')}</button></div><div class="ys-resimler">${['yuzey', 'secili', 'cekirdek'].map((y) => `<figure class="oklu"><b class="mk-ad" data-m="${y}"></b><div class="mk-oklu"><div class="mk-cerceve"><canvas width="10" height="10" role="img"></canvas><div class="mk-olcek"><span>20 µm</span><i style="width:0"></i></div></div><svg class="mk-ok" aria-hidden="true"></svg><div class="mk-adlar" aria-hidden="true"></div></div><figcaption><span></span></figcaption></figure>`).join('')}</div>
             <p class="ys-soluk">${t('ys.m.not')}</p></div>
           </div>
           <div class="ys-cct"><div class="ys-grafik-bas"><b>${t('cct.aria')}</b><span class="ys-soluk" data-r="cctAd"></span></div><p class="ys-soluk" data-r="cctYok"></p><div data-r="cct" id="cctYuzey"></div></div>
@@ -209,7 +223,7 @@ window.YuzeyEkrani = (() => {
       else satir.push(['ys.guc', `${say(s.guc_kW_cm2, 1)} kW/cm²`]);
       const onemli = s.uyarilar.filter((u) => Sertlestirme.GUVENSIZ.includes(u.kod)), diger = s.uyarilar.filter((u) => !onemli.includes(u) && u.kod !== 'alev_olculmedi');
       R.sonuc.classList.toggle('ys-soluklas', s.guvenilmez);
-      R.sonuc.innerHTML = `<div class="ys-soluk">${karb ? t('ys.d.karburleme') : t('ys.d.isitma', { o: yz(80) })}</div><div class="ana">${sayi}</div>`
+      R.sonuc.innerHTML = `<div class="ys-soluk">${karb ? t('ys.d.karburleme') : t('ys.d.isitma', { o: yz(80), hv: say(sonuc.sinirHV) })}</div><div class="ana">${sayi}</div>`
         + (d === null ? `<div class="ys-soluk">${t('ys.boydan.a')}</div>` : '')
         + (st.yontem === 'alev' ? `<div class="ys-soluk">${t('ys.alevNot')}</div>` : '')
         + (onemli.length ? `<div class="uyari"><b>${t('ys.guvenilmez')}</b>${onemli.map((u) => `<br>${uyariMetni(u.kod)}`).join('')}</div>` : '')
@@ -312,13 +326,18 @@ window.YuzeyEkrani = (() => {
       if (!sonuc || i > 2) return;
       const f = sekiller[i], cv = f.querySelector('canvas'), en = cv.clientWidth, n = Math.max(120, Math.min(420, Math.round(en * Math.min(window.devicePixelRatio || 1, 1.5)))), p = Sertlestirme.tarifler(f._p, celik.bilesim), k = JSON.stringify([p, n]);
       f.querySelector('.mk-olcek i').style.width = 20 / GENISLIK * en + 'px';
-      if (f._k !== k && en) { if (cv.width !== n) cv.width = cv.height = n; yapiCiz(cv, p); f._k = k; }
+      if (f._k !== k && en) { if (cv.width !== n) cv.width = cv.height = n; yapiCiz(cv, p); f._k = k; f._okEn = 0; }
+      if (en && f._okEn !== en) { oklar(f, cv); f._okEn = en; }
       resimZaman = setTimeout(() => resimler(i + 1), 0);
     }
     function tablo() {
       const n = sonuc.noktalar.filter((_, i) => i % 4 === 0).concat(sonuc.cekirdek);
       R.tablo.innerHTML = `<table><tr><th>${t('ys.t.derinlik')}</th><th>${isitma() ? '°C' : '% C'}</th><th>HV</th><th>HRC</th><th>${t('ys.t.aralik')}</th><th>${t('ys.t.martenzit')}</th></tr>${n.map((p) => { const h = Cct.HRC(p.HV); return `<tr><td>${say(p.x, 2)}</td><td>${isitma() ? say(p.T) : say(p.C, 2)}</td><td>${say(p.HV)}</td><td>${h === null ? '—' : say(h)}</td><td>${say(p.alt)}–${say(p.ust)}</td><td>${yz(100 * p.oran.martenzit)}</td></tr>`; }).join('')}</table>`;
     }
+    R.buyut.onclick = () => {
+      const b = R.cizim.classList.toggle('ys-buyuk'); R.buyut.setAttribute('aria-pressed', b); R.buyut.textContent = t(b ? 'mk.kucult' : 'mk.buyut');
+      resimler(0);
+    };
     let en = 0;
     new ResizeObserver(() => { const w = G.hv.clientWidth; if (sonuc && w && Math.abs(w - en) > 1) { en = w; grafikler(); seciliYaz(); } }).observe(R.cizim);
 

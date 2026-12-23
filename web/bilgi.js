@@ -165,15 +165,31 @@ soğuma dönüşüm) diyagramına bağlıdır.</div>`,
   <li>Cr, Mo, Ni ve Mn bölgeleri sağa iter: çelik daha yavaş soğutulsa da sertleşir (sertleşebilirlik).</li>
 </ul>
 <h4>Ne hesaplanıyor?</h4>
-<p>Bölgeler, sabit hızla soğuyan küçük parçalar için hesaplanır (Li ve ark. 1998 bağıntıları, tane boyutu 8). Zaman, sıcaklığın A3'ün (ötektoid üstünde A1'in) altına indiği an başlar.
+<p>Bölgeler, gerçek parça gibi sıcakken hızlı, soğudukça yavaşlayan bir soğuma için hesaplanır. Li ve ark. 1998 bağıntılarının katsayıları 1.100 ölçüme göre ayarlandı. Zaman, sıcaklığın A3'ün (ötektoid üstünde A1'in) altına indiği an başlar.
 Kenarlar dönüşümün %1'i ve %99'udur. Parçanın eğrisi, ölçülmüş su ve yağ değerleriyle ısı hesabından gelir. Dönüşürken açığa çıkan ısı eğride görünmez.</p>
 <h4>Ne kadar güvenilir?</h4>
-<p>Aynı hesap 9 çelikte ölçülen 90 sertlikten ortalama 35 HV saptı. En büyük sapma, sertliğin birden düştüğü hızlarda çıkar; orada fark 268 HV'ye ulaştı. Bölgelerin yerini ölçülmüş CCT diyagramlarıyla ayrıca karşılaştırmadık.
+<p>Hesap, ayar sırasında hiç görmediği çeliklerde ölçülen sertlikten ortalama <b>37 HV</b> saptı (Rose–Hougardy atlası, SAE sertleşebilirlik bantları ve yayımlanmış makaleler; toplam 1.100 ölçüm). Yazılan aralık bu ölçümlerin yaklaşık %80'ini kapsar. En büyük sapma, sertliğin birden düştüğü hızlarda çıkar; orada 200 HV'yi aşabilir. Aynı kalite çeliğin farklı kaynaklardaki ölçümleri de birbirinden 100 HV'den fazla ayrılabiliyor. Faz payları ortalama 8–14 puan saptı. Sonradan bakılan dört çelikte (42CrMo4, 16MnCrS5, 20MnCrS5, C45) ferrit başlangıcı ortalama 40, beynit başlangıcı 35 °C kaymış çıktı; orta soğuma hızlarında hesap martenziti ve sertliği düşük gösterebiliyor.
 Ötektoid üstü çelikte perlitten önce çöken sementit gösterilmez.</p>
 <div class="ozet">Üretim kararı için çeliğin kendi ölçülmüş CCT diyagramına bak.</div>`,
   },
 
   /* ------------------------------------------------------------------ */
+  kTemper: {
+    baslik: 'Temperleme (meneviş)',
+    html: `
+<p>Su verilmiş martenzit çok serttir ama kırılgandır. Temperleme, parçayı A1'in altında bir sıcaklıkta bekletmektir: karbon martenzitten çıkıp ince karbür olur, sertlik düşer, tokluk artar.</p>
+<h4>Nasıl okunur?</h4>
+<ul>
+  <li>Eğri, tamamı martenzit olan parçanın temperden sonraki sertliğidir. Sıcaklık arttıkça sertlik düşer.</li>
+  <li>Süre de aynı yöne çalışır ama etkisi küçüktür: süreyi 10 katına çıkarmak, sıcaklığı yaklaşık 35–50 °C artırmaya denktir.</li>
+  <li>Cr, Mo ve V yüksek sıcaklıkta sertliğin düşmesini yavaşlatır.</li>
+  <li>Tabloda parçanın yüzeyi ve merkezi ayrı verilir. Merkezde martenzit azsa temperin etkisi de azdır.</li>
+</ul>
+<h4>Ne kadar güvenilir?</h4>
+<p>Hesap 34 çelikte yapılmış 1.466 ölçüme göre kuruldu (Hollomon–Jaffe 1945, Grange–Baughman 1956, Penha 2010). Her çelik, hesap onu hiç görmeden sınandığında ortalama sapma <b>2,1 HRC</b> çıktı. Gölge, ölçümlerin yaklaşık %80'ini kapsar. En büyük sapma Si'li yay çeliğinde (9264, ortalama 5 HRC) görüldü. Ayrı bir 4340 ölçümünde hesap ortalama 3,4 HRC yüksek çıktı.
+Takım çeliği, hız çeliği ve paslanmazda ikincil sertleşme olur; bu hesap onu bilmez, o çeliklerde sonuç verilmez.</p>`,
+  },
+
   kMikro: {
     baslik: 'Mikroyapı',
     html: `
@@ -187,6 +203,7 @@ Kenarlar dönüşümün %1'i ve %99'udur. Parçanın eğrisi, ölçülmüş su v
   <tr><td>Toplam karbür miktarı</td><td>Temperlemede karbürün boyutu</td></tr>
 </table>
 <h4>Yapılar nasıl tanınır?</h4>
+<p>Fareyi resmin üzerinde gezdir (telefonda dokun): oradaki yapının adı çıkar. Resmin altındaki "Ne neye benziyor?" listesinden birini seçince yalnız o yapı renkli kalır. Resmi büyütünce oklar her yapıdan birini gösterir; resmi kaydırınca kadrajdan çıkanın yerine yenisi seçilir.</p>
 <ul>
   <li><b>Perlit</b>: ferrit ve sementit lamelleri. Uzaktan koyu leke görünür; ince perlitin lamelleri ışık mikroskobunda ayrılmaz, yakınlaştır.</li>
   <li><b>Fe₃C ağı</b>: ötektoid üstü çelikte eski östenit tane sınırlarını saran ince, parlak çizgi (nitalle dağlanınca beyaz kalır). Kırılganlık yapar.</li>

@@ -12,6 +12,7 @@ const IKONLAR = {
   emp: '<path d="M2 5c5 8 7 8 8 8s3 0 8-8" stroke-dasharray="0.1 3" stroke-width="2.2"/>',
   etiket: '<path d="M4 16L10 4l6 12M6.500 11.500h7"/>',
   izgara: '<path d="M3 3h14v14H3zM3 7.700h14M3 12.300h14M7.700 3v14M12.300 3v14"/>',
+  kaydet: '<path d="M10 3v9M6 8.500l4 4 4-4M3 14v3h14v-3"/>',
   yardim: '<circle cx="10" cy="10" r="7.500"/><path d="M7.800 8a2.200 2.200 0 1 1 3.200 2c-.7.4-1 .8-1 1.600M10 14v.1"/>',
   islem: '<path d="M8 11V4a2 2 0 0 1 4 0v7a4 4 0 1 1-4 0zM10 8v6"/>',
   sogu: '<path d="M3 3v14h14M5 5c4 0 3 9 11 9"/>',

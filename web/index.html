@@ -17,9 +17,9 @@
 <meta property="og:image:alt" content="Faz Atlası: calculated isopleth of 42CrMo4 steel with heat-treatment windows">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffd400'/%3E%3Cpath d='M7 9l8 13 10-9M7 22h18' fill='none' stroke='%231b1b1b' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=31">
-<link rel="stylesheet" href="yuzey/ekran.css?v=2">
-<link rel="stylesheet" href="soguma/kart.css?v=1">
+<link rel="stylesheet" href="style.css?v=33m">
+<link rel="stylesheet" href="yuzey/ekran.css?v=2d">
+<link rel="stylesheet" href="soguma/kart.css?v=1m">
 <script>
   // kayıtlı tema seçimi sayfa çizilmeden uygulansın (beyaz parlama olmasın)
   try { const t = localStorage.getItem('fec-tema'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch (e) {}
@@ -56,7 +56,7 @@
 
   <!-- seçenek çubuğu: açık diyagram, seçili nokta, görünüm -->
   <div class="secenek">
-    <div class="belge"><b id="belgeAd"></b> <span id="belgeTur"></span></div>
+    <div class="belge"><b id="belgeAd"></b> <span id="belgeTur"></span> <span id="belgeUyari" class="belge-uyari"></span></div>
     <label class="alan" data-t-title="alan.C.ipucu">
       <span class="alan-ad">C</span>
       <input id="inC" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-adim="0.01" value="0.45" data-t-aria="alan.C.ipucu">
@@ -88,6 +88,7 @@
       <hr>
       <span id="katmanlar" class="katmanlar" role="group" data-t-aria="katmanlar"></span>
       <hr>
+      <button data-alet="kaydet" data-t-title="alet.kaydet" data-t-aria="alet.kaydet"></button>
       <button data-alet="yardim" data-bilgi="diyagram" data-t-title="diyagram.bilgi" data-t-aria="diyagram.bilgi"></button>
     </div>
 
@@ -145,7 +146,7 @@
   <div class="bp-govde" id="bpGovde" tabindex="-1" autofocus></div>
 </dialog>
 
-<script src="dil.js?v=31"></script>
+<script src="dil.js?v=33n"></script>
 <script>htmlDiliUygula(); document.title = t('sayfa.baslik');</script>
 <script src="veri/fe_c.js?v=3"></script>
 <script src="veri/celikler.js?v=18"></script>
@@ -153,27 +154,32 @@
   // hesaplanmış kesitlerin listesi hesap sürdükçe büyür: önbellekten değil, her açılışta taze yüklensin
   document.write('<script src="veri/kesit/liste.js?t=' + Date.now() + '"><\/script>');
 </script>
-<script src="ikon.js?v=1"></script>
-<script src="app.js?v=24"></script>
-<script src="kesit.js?v=25"></script>
-<script src="api.js?v=24"></script>
-<script src="mikroyapi/model.js?v=3"></script>
+<script src="ikon.js?v=1m"></script>
+<script src="app.js?v=25m"></script>
+<script src="kesit.js?v=25n"></script>
+<script src="api.js?v=24n"></script>
+<script src="mikroyapi/model.js?v=3a"></script>
 <script src="mikroyapi/paslanmaz.js?v=1"></script>
-<script src="mikroyapi/cizim.js?v=3"></script>
-<script src="detay.js?v=31"></script>
-<script src="mikroyapi/kart.js?v=3"></script>
+<script src="mikroyapi/cizim.js?v=6m"></script>
+<script src="detay.js?v=32n"></script>
+<script src="mikroyapi/kart.js?v=6m"></script>
 <script src="pin.js?v=21"></script>
-<script src="bilgi_en.js?v=30"></script>
-<script src="bilgi.js?v=30"></script>
-<script src="soguma/cct.js?v=2"></script>
-<script src="soguma/kart.js?v=1"></script>
+<script src="bilgi_en.js?v=32m"></script>
+<script src="bilgi.js?v=32m"></script>
+<script src="soguma/cct.js?v=2e"></script>
+<script src="soguma/kart.js?v=1m"></script>
 <script src="yuzey/karburleme.js?v=1"></script>
 <script src="yuzey/isitma.js?v=2"></script>
 <script src="yuzey/sertlestirme.js?v=2"></script>
-<script src="yuzey/ekran.js?v=2"></script>
-<script src="soguma/bagla.js?v=1"></script>
-<script src="arayuz.js?v=5"></script>
-<script src="yuzey/bagla.js?v=2"></script>
+<script src="yuzey/ekran.js?v=2m"></script>
+<script src="soguma/temper.js?v=1m"></script>
+<script src="soguma/bagla.js?v=1p"></script>
+<script src="soguma/temper_kart.js?v=1m"></script>
+<script src="kristal/yapilar.js?v=1"></script>
+<script src="kristal/model.js?v=1m"></script>
+<script src="kristal/gorunum.js?v=1m"></script>
+<script src="arayuz.js?v=6n"></script>
+<script src="yuzey/bagla.js?v=2a"></script>
 <script src="dil_sec.js?v=20"></script>
 </body>
 </html>

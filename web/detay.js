@@ -20,6 +20,9 @@ const ELEMENTLER = [
   { s: 'Cu', ad: t('el.Cu'), max: 1.0, eut: -0.05, tip: 'γ' },
 ];
 
+/* Kutuya yazılabilecek en yüksek değerler: çeliklerde görülenin biraz üstü */
+const ALAS_UST = { Mn: 30, Si: 6, Cr: 35, Ni: 40, Mo: 12, V: 10, W: 20, Cu: 6 };
+
 // hazır çelikler artık kütüphanede: veri/celikler.js (hesap/celik_kutuphanesi.py)
 
 const BANTLAR = [
@@ -88,13 +91,13 @@ function model(a = st.alas) {
 }
 
 const msHesap = (C, a = st.alas) => MIKRO.ms(C, a);
-/** Su verme sıcaklığında (ferritin bittiği çizgi + 40 °C) östenitte çözünmüş karbon ve çözünmeden kalan karbür payı.
+/** Su verme sıcaklığında (önerilen sertleştirme aralığının ortası) östenitte çözünmüş karbon ve çözünmeden kalan karbür payı.
     Hiperötektoid çelik (100Cr6 gibi) A1 üstünden sertleştirilir: karbonun hepsi çözünmez, martenziti çözünen kısım belirler. */
 function suVermeKarbonu(C, m, k) {
   const ps = paslanmazCelik();
   if (ps && ps.kendiC && ps.sinif === 'martensitic_stainless' && ps.veri && ps.veri[1020]) return MIKRO.pasOstenit(ps.n, ps.veri[1020], 1020);
   if (k.ae3 == null) return { C, kalan: 0 };
-  const T = k.ae3 + 40;
+  const sr = sertlestirmeAraligi(C, k), T = sr ? (sr.T[0] + sr.T[1]) / 2 : k.ae3 + 40;
   let Cd = null;
   if (KAYNAK.alt) {
     const karburlu = (r) => r.p.some((f) => KARBURLER.includes(f) && f !== 'MC'), regs = KAYNAK.alt.bolgeler(T);
@@ -153,6 +156,30 @@ function gerilimAraligi(k) {
   if (k.ae1Alt) return null;   // denge A1'i hesap aralığının (550 °C) altında: güvenli pencere verilemez
   const ust = Math.min(650, k.ae1 != null ? k.ae1 - GERILIM_PAYI : 650);
   return ust >= 570 ? [550, ust] : null;
+}
+/** Ae3 + 30–50 kuralının düşük kaldığı çelikler: krom karbürleri çözünsün diye daha sıcaktan sertleştirilir.
+    Martenzitik paslanmaz (EN 10088-3): 950–1050 °C, yüksek karbonluda 1000–1050 °C · kromlu rulman çeliği (ISO 683-17, 100Cr6): 830–870 °C */
+/** Üretici veri sayfası ya da standarttaki sertleştirme aralığı (yağ ve su birlikte). Yalnız kaynağı okunmuş çelikler; liste: docs/celik-taramasi.md */
+const SERT_KAYNAK = {
+  C45E: [820, 870, 'Ovako'], '41Cr4': [830, 860, 'Ovako'], '25CrMo4': [820, 870, 'Ovako'], '42CrMo4': [840, 880, 'Ovako'],
+  '50CrMo4': [820, 860, 'Ovako'], '34CrNiMo6': [820, 850, 'Ovako'], '30CrNiMo8': [830, 860, 'Ovako'], '51CrV4': [830, 860, 'Ovako'],
+  '56Si7': [840, 870, 'Ovako'], '16MnCr5': [860, 900, 'Ovako'], '20MnCr5': [830, 870, 'Ovako'], '20NiCrMo2-2': [840, 890, 'Ovako'],
+  '18CrNiMo7-6': [840, 870, 'Ovako'], '36CrNiMo4': [820, 850, 'Lucefin'], '90MnCrV8': [790, 820, 'Swiss Steel'], '100MnCrW4': [800, 850, 'Marks'],
+  '55NiCrMoV7': [830, 870, 'Swiss Steel'], '45NiCrMo16': [840, 870, 'Böhler, Swiss Steel'], '40CrMnMo7': [840, 870, 'Gröditz'],
+  '40CrMnNiMo8-6-4': [840, 870, 'Meusburger'], 'AISI Type S1 Tool Steel': [900, 955, 'Engineers Edge'], 'AISI Type S2 Tool Steel': [845, 900, 'Engineers Edge'],
+  'AISI Type S5 Tool Steel': [885, 900, 'Total Materia'], 'AISI Type W1 Tool Steel': [760, 815, 'Engineers Edge'], 'AISI Type W2 Tool Steel': [760, 815, 'Engineers Edge'],
+  'ASTM A553 Alloy Steel (Ni9 Mn0.9)': [800, 925, 'ASTM A553'], 'ASTM A553 Alloy Steel (Ni8 Mn0.9)': [800, 925, 'ASTM A553'],
+  'ASTM A387 Alloy Steel (Cr8.75 Mo0.95)': [1040, 1150, 'ASME, Grade 91'],
+};
+function sertlestirmeAraligi(C, k = kritik(C)) {
+  const ps = paslanmazCelik(), a = st.alas;
+  const kay = st.celik && st.celik.tur !== 'kayitli' && (st.celik.C == null || Math.abs(C - st.celik.C) < 0.0006) && SERT_KAYNAK[st.celik.ad];
+  if (kay) return { T: [kay[0], kay[1]], not: 'sert.not.kaynak', kaynak: kay[2] };
+  if (ps && ps.sinif === 'martensitic_stainless') return { T: C >= 0.6 ? [1000, 1050] : [950, 1050], not: 'sert.not.pas' };
+  if (C >= 0.85 && C <= 1.1 && a.Cr >= 0.9 && a.Cr <= 2 && a.W < 0.3 && a.V < 0.15 && a.Ni < 0.5) return { T: [830, 870], not: 'sert.not.rulman' };
+  // Kural (Ac + 30–50 °C) ısıtmada ölçülen Ac3 içindir; denge Ae3'ü onun ~32 °C altındadır. 14 veri sayfasında aralık ortalama Ae3 + 51 … + 88 °C
+  if (k.kaynak === 'hesap' && k.ae3 != null && !(ps && ps.sinif !== 'martensitic_stainless')) return { T: k.hipo ? [k.ae3 + 50, k.ae3 + 90] : [k.ae3 + 30, k.ae3 + 80], not: k.hipo ? 'sert.not.kural' : 'sert.not.kuralHiper' };
+  return null;
 }
 function islemAraliklari(C, m = model()) {
   // östenitik/dupleks/ferritik paslanmazda A1/A3'e bağlı pencereler yok (rejim kartları gösterilir)
@@ -262,6 +289,7 @@ function alasKartiKur() {
         <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-adim="0.05" value="0" data-el="${e.s}">
       </label>`).join('')}
     </div>
+    <div class="uyari" id="alasHata" role="alert" style="margin-top:8px" hidden></div>
     <div class="kucuk soluk" style="margin-top:6px"><small class="gama">γ</small> ${t('gamajen.aciklama')} · <small class="alfa">α</small> ${t('alfajen.aciklama')}</div>
     <div class="kaydet-satir">
       <input id="kayitAd" type="text" maxlength="40" placeholder="${t('kayit.ph')}">
@@ -271,8 +299,15 @@ function alasKartiKur() {
     <div id="kayitNot" class="kucuk soluk" hidden></div>`;
 
   $('kAlas').querySelectorAll('input[data-el]').forEach((i) => i.addEventListener('input', () => {
-    const v = sayiOku(i.value);
-    st.alas[i.dataset.el] = isFinite(v) && v > 0 ? v : 0;
+    const v = i.value.trim() === '' ? 0 : sayiOku(i.value), el = i.dataset.el;
+    const digerleri = ELEMENTLER.reduce((s, e) => s + (e.s === el ? 0 : st.alas[e.s]), 0);
+    const hata = !/^\s*-?\d*[.,]?\d*\s*$/.test(i.value) || !isFinite(v) ? t('alas.hata.sayi', { e: el })
+      : v < 0 ? t('alas.hata.eksi', { e: el }) : v > ALAS_UST[el] ? t('alas.hata.ust', { e: el, ust: yuzde(fmt(ALAS_UST[el], 0)) })
+        : v + digerleri > 50 ? t('alas.hata.toplam') : '';
+    i.setAttribute('aria-invalid', String(!!hata));
+    $('alasHata').textContent = hata; $('alasHata').hidden = !hata;
+    if (hata) return;   // hatalı değer hesaba girmez, son geçerli değer kalır
+    st.alas[el] = v;
     // bileşim seçilen çelikten saptı: artık o çelik değil
     celikBirak();
     kesitGuncelle();
@@ -324,7 +359,7 @@ function alasKartiKur() {
     if (e.target.dataset.bant) { st.bant[e.target.dataset.bant] = e.target.checked; guncelle(); }
   });
   $('kSogu').addEventListener('change', (e) => {
-    if (e.target.name === 'ortam') { st.ortam = e.target.value; guncelle(); }
+    if (e.target.name === 'ortam') { st.ortam = e.target.value; st.ortamElle = true; guncelle(); }
   });
   celikBilgiYaz();
   kesitGuncelle();
@@ -399,6 +434,14 @@ function listeAc() {
 }
 function listeKapat() { $('celikListe').hidden = true; }
 
+/** Çeliğin genelde sertleştirildiği ortam: sertleşebilirliği yüksek ya da çatlamaya yatkın alaşımlı çelikte yağ, ötekilerde su.
+    Kullanıcı ortamı kendi seçtiyse dokunulmaz. */
+function ortamOner(C) {
+  if (st.ortamElle) return;
+  const a = st.alas, pas = a.Cr >= 10.5;
+  const yag = pas ? API_CELIK && API_CELIK.steel_class === 'martensitic_stainless' : (C >= 0.28 && a.Cr + a.Mo + 0.6 * a.Ni + a.W >= 0.7) || (C >= 0.55 && a.Mn + a.Si + a.Cr >= 1.4) || (C < 0.28 && a.Cr + a.Ni + a.Mo >= 0.7);
+  st.ortam = yag ? 'yag' : 'su';
+}
 /** Sunucu kütüphanesinden çelik: bileşim, normlar, aile (kesit) ve sınıf (ısıl işlem rejimi) */
 let API_CELIK = null;
 async function apiCelikSec(id, noktayaGit = true) {
@@ -413,6 +456,7 @@ async function apiCelikSec(id, noktayaGit = true) {
   st.celik = { tur: 'api', id: c.id, ad: c.standard_name, C: nom.C ?? null, aile: c.alloy_family_id, kesit: c.isopleth_available,
     karbonSecildi: !!(onceki && onceki.karbonSecildi) };
   for (const e of ELEMENTLER) st.alas[e.s] = nom[e.s] || 0;
+  if (!onceki) ortamOner(nom.C ?? st.C);
   alasGirisleriniYaz();
   $('celikAra').value = c.standard_name;
   celikBilgiYaz();
@@ -651,7 +695,8 @@ function rejimGuncelle() {
   if (JSON.stringify({ bilesim }) !== REJIM.anahtar) rejimZaman = setTimeout(() => rejimIste({ bilesim }), 600);
 }
 function alasGirisleriniYaz() {
-  $('kAlas').querySelectorAll('input[data-el]').forEach((i) => { i.value = sayiYaz(st.alas[i.dataset.el]); });
+  $('kAlas').querySelectorAll('input[data-el]').forEach((i) => { i.value = sayiYaz(st.alas[i.dataset.el]); i.removeAttribute('aria-invalid'); });
+  $('alasHata').hidden = true;
 }
 
 /* ---------- katman düğmeleri ve bant lejantı ---------- */
@@ -687,10 +732,10 @@ function katmanGuncelle() {
   const alasimli = model().alasimli;
   $('katmanlar').querySelectorAll('button').forEach((b) => {
     // empirik çizgiler sadece alaşım girilmişse anlamlı
-    const emp = b.dataset.katman === 'emp', pasif = emp && !alasimli;
+    const emp = b.dataset.katman === 'emp', donusumsuz = donusumsuzRejim() && (emp || b.dataset.katman === 'bant'), pasif = donusumsuz || (emp && !alasimli);
     b.hidden = !st.detay && (emp || b.dataset.katman === 'bant');   // bu ikisi yalnız ısıl işlem modunda
     b.disabled = pasif;
-    if (emp) b.title = pasif ? t('katman.empNot') : t('katman.emp');
+    if (emp || b.dataset.katman === 'bant') b.title = donusumsuz ? t('katman.yok') : pasif ? t('katman.empNot') : t('katman.' + b.dataset.katman);
     b.classList.toggle('aktif', !pasif && !!st.katman[b.dataset.katman]);
     b.setAttribute('aria-pressed', !pasif && !!st.katman[b.dataset.katman]);
   });
@@ -712,6 +757,7 @@ function rejimKartlari(r) {
     solution_annealing: kare(t('rejim.cozeltme'), aralik(r.solution_annealing)) + kare(t('rejim.karburCoz'), T0(c.carbide_solvus), 'M₂₃C₆') + kare(t('rejim.sigma'), T0(c.sigma_solvus)),
     duplex: kare(t('rejim.cozeltme'), aralik(r.solution_annealing)) + kare(t('rejim.sigma'), T0(c.sigma_solvus)) + kare(t('rejim.g475'), aralik(r.embrittlement_475)),
     ferritic: kare(t('rejim.tavlama'), aralik(r.annealing)) + kare(t('rejim.g475'), aralik(r.embrittlement_475)) + kare(t('rejim.sigma'), T0(c.sigma_solvus)),
+    maraging: kare(t('rejim.cozeltme'), aralik(r.solution_annealing)) + kare(t('rejim.yaslandirma'), aralik(r.aging)) + kare(t('rejim.sinif'), t('sinif.maraging')),
     no_transformation: kare(t('rejim.karburCoz'), T0(c.carbide_solvus)) + kare(t('rejim.sigma'), T0(c.sigma_solvus)) + kare(t('rejim.sinif'), t('sinif.' + r.steel_class)),
   }[r.mode];
   const satirlar = [];
@@ -724,9 +770,12 @@ function rejimKartlari(r) {
     satirlar.push(`<tr><td><b>${t('rejim.suVerme')}</b><br><span class="soluk">${t('rejim.suVerme.' + r.mode)}</span></td><td></td></tr>`);
   }
   const notlar = [];
-  if (c.carbide_solvus && r.solution_annealing && c.carbide_solvus > r.solution_annealing[0]) notlar.push(t('rejim.not.karbur', { T: fmt(c.carbide_solvus, 0) }));
+  if (r.mode !== 'maraging' && c.carbide_solvus && r.solution_annealing && c.carbide_solvus > r.solution_annealing[0]) notlar.push(t('rejim.not.karbur', { T: fmt(c.carbide_solvus, 0) }));
   if (c.sigma_solvus) notlar.push(t('rejim.not.sigma.' + (r.mode === 'solution_annealing' || r.mode === 'duplex' ? r.mode : 'genel'), { T: fmt(c.sigma_solvus, 0) }));
+  const tav = r.solution_annealing || r.annealing;
+  if (tav && c.sigma_solvus > tav[0]) notlar.push(t(c.sigma_solvus > tav[1] ? 'rejim.not.sigmaUst' : 'rejim.not.sigmaAlt', { T: fmt(c.sigma_solvus, 0) }));
   if (r.mode === 'ferritic') notlar.push(t('rejim.not.ferritik'));
+  if (r.mode === 'maraging') notlar.push(t('rejim.not.maraging'));
   if (r.mode === 'no_transformation') notlar.push(t('rejim.not.donusumsuz'));
   if (r.ignored_elements && r.ignored_elements.length) notlar.push(t('rejim.not.hesapDisi', { el: r.ignored_elements.join(', ') }));
 
@@ -791,6 +840,7 @@ KANCA.panel.push(() => {
   const notlar = [];
   if (dokme) notlar.push(`<div class="uyari">${t('not.dokme', { C: fmtC(m.gmax) })}</div>`);
   else if (k.tam != null && !r.normal) notlar.push(`<div class="kucuk" style="margin-top:8px">${t('not.normalSolidus', { T: fmt(SOLIDUS_H(w), 0), pay: SOLIDUS_PAYI })}</div>`);
+  if (gercek && k.ae3 == null) notlar.push(`<div class="kucuk" style="margin-top:8px">${t('not.ferritKalir')}</div>`);
   if (k.ae1Alt) notlar.push(`<div class="kucuk" style="margin-top:8px">${t('not.gerilimYok')}</div>`);
   else if (r.gerilim && r.gerilim[1] < 650) notlar.push(`<div class="kucuk" style="margin-top:8px">${t('not.gerilimA1', { A1: fmt(k.ae1, 0), pay: GERILIM_PAYI })}</div>`);
   const kare = (ad, deger, alt) => `<div class="kare"><b>${ad}</b><span>${deger}</span>${alt ? `<div class="kucuk soluk">${alt}</div>` : ''}</div>`;
@@ -800,7 +850,9 @@ KANCA.panel.push(() => {
       <i style="--renk:${b.renk}"></i><b>${b.ad}</b></label><span class="soluk">${b.aciklama}</span></td>
       <td class="sag"><b>${aralik(r[b.k])}</b></td></tr>`;
   // en çok aranan değer en üstte, büyük
-  const ana = r.tavlama ? `<div class="ana">${fmt(r.tavlama[0], 0)}–${fmt(r.tavlama[1], 0)} <small>°C</small></div>
+  const sr = sertlestirmeAraligi(w, k);
+  const ana = sr ? `<div class="ana">${fmt(sr.T[0], 0)}–${fmt(sr.T[1], 0)} <small>°C</small></div>
+    <div class="ana-alt">${t('sert.ana')}</div><div class="kucuk soluk" style="margin:2px 0 8px">${t(sr.not, { kaynak: sr.kaynak })}</div>` : r.tavlama ? `<div class="ana">${fmt(r.tavlama[0], 0)}–${fmt(r.tavlama[1], 0)} <small>°C</small></div>
     <div class="ana-alt">${t('bant.tavlama')}</div>` : '';
   const bantTablosu = `<table class="liste">${BANTLAR.map(satir).join('')}</table>`;
   $('kIslem').innerHTML = `
@@ -894,6 +946,20 @@ function sogumaYapisi(w, m, DI, fM, k, kalan = 0) {
   const kalinti = fM < 0.9 ? ' ' + t('sy.kalinti', { oran: fmtP((1 - fM) * (1 - kalan)) }) : '';
   const catlak = ' ' + t((w > 0.5 || DI > 60) ? 'sy.catlak' : 'sy.temper');
   const martenzit = t('sy.martenzit') + (fM < 0.95 ? ' ' + t('sy.artiKalinti') : '');
+  const karar = window.cctKarari && cctKarari();
+  if (karar) {      // CCT kartıyla aynı hesap (soguma/bagla.js)
+    // baskın yapı, yanında payı %15'i geçen ikinci yapı; ferrit adı yalnız hesapta gerçekten ferrit çıkınca yazılır
+    const ad = (q) => {
+      const o = q.oran, p = pro === 'ferrit' && o.ferrit < 0.03 ? 'yok' : pro;
+      const bas = { perlitKaba: () => t('sy.kabaPerlit.' + p), perlitInce: () => t('sy.incePerlit.' + p), beynit: () => t('cct.beynit'), martenzit: () => (w < 0.2 ? t('sy.dusukC') : martenzit) }[q.yapi]();
+      const baskin = q.yapi.startsWith('perlit') ? 'perlit' : q.yapi, pay = { perlit: o.ferrit + o.perlit, beynit: o.beynit, martenzit: o.martenzit };
+      const ek = Object.keys(pay).filter((f) => f !== baskin && pay[f] >= 0.15).sort((x, z) => pay[z] - pay[x])[0];
+      return bas + (ek ? ' + ' + t('cct.' + ek).toLocaleLowerCase(YEREL) : '');
+    };
+    const y = karar.yerler, sert = y[0].oran.martenzit > 0.3, yerAd = { yuzey: t('cct.yuzey'), cekirdek: t('cct.merkez') };
+    return { baslik: y.length > 1 && ad(y[0]) === ad(y[1]) ? ad(y[0]) : y.map((q) => (q.yer ? `${yerAd[q.yer]}: ` : '') + ad(q)).join('<br>'),
+      aciklama: `${t('sy.cct', { cap: fmt(karar.cap, 0) })}: ` + y.map((q) => (q.yer ? `<br>${yerAd[q.yer]}: ` : '') + CctKarti.yapiYaz(q.oran)).join('') + `<br>${t('sy.cct.capNot')}` + (sert ? kalinti + catlak : '') };
+  }
   switch (st.ortam) {
     case 'firin':
       return { baslik: t('sy.kabaPerlit.' + pro), aciklama: t('sy.firin.a') };
@@ -930,10 +996,11 @@ katmanKur();
 /* ---------- dil değişince durum korunur (dil.js) ---------- */
 function dilDurumuTopla() {
   return {
-    C: st.C, T: st.T, detay: st.detay, alas: st.alas, celik: st.celik, ortam: st.ortam,
+    C: st.C, T: st.T, detay: st.detay, alas: st.alas, celik: st.celik, ortam: st.ortam, ortamElle: st.ortamElle,
     bant: st.bant, katman: st.katman, mikro: st.mikro, gercek: $('gercekSec').checked,
     cctCap: CCT_KART.cap(),   // soguma/bagla.js
     yuzey: YUZEY.durum(),   // yuzey/bagla.js
+    temperSaat: st.temperSaat, kristal: st.kristal,   // soguma/temper_kart.js, kristal/gorunum.js
   };
 }
 (() => {
@@ -942,11 +1009,12 @@ function dilDurumuTopla() {
   if (isFinite(d.C)) st.C = d.C;
   if (isFinite(d.T)) st.T = d.T;
   if (d.alas) for (const e of ELEMENTLER) st.alas[e.s] = +d.alas[e.s] || 0;
-  if (ORTAMLAR[d.ortam]) st.ortam = d.ortam;
+  if (ORTAMLAR[d.ortam]) { st.ortam = d.ortam; st.ortamElle = !!d.ortamElle; }
   if (d.bant) Object.assign(st.bant, d.bant);
   if (d.katman) Object.assign(st.katman, d.katman);
   if (d.mikro) st.mikro = { ...d.mikro };   // mikroyapi/kart.js
   st.cctCap = d.cctCap;      // soguma/bagla.js
+  st.temperSaat = d.temperSaat; st.kristal = d.kristal;
   st.yuzeyKayit = d.yuzey;   // yuzey/bagla.js açılışta okur
   if (d.gercek === false) $('gercekSec').checked = false;
   alasGirisleriniYaz();

@@ -66,7 +66,10 @@ fieldset.ys-grup { margin-inline: 0; padding: 0; border: 0; min-width: 0; }
 .ys-resimler figure { margin: 0; min-width: 0; }
 .ys-resimler canvas { display: block; width: 100%; aspect-ratio: 1; background: var(--yuzey-2); }
 .ys-resimler figcaption { margin-top: 6px; font-size: 12px; line-height: 1.45; }
-.ys-resimler figcaption b { display: block; font-size: 13px; }
+.ys-buyuk .ys-alt { grid-template-columns: minmax(0, 1fr); }
+.ys-buyuk .ys-resimler { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
+.ys-buyuk .ys-resimler figure { max-width: 640px; }
+.ys-alt .ys-grafik-bas .kucuk-buton { margin-left: auto; }
 .ys-tablo { margin-top: 14px; }
 .ys-tablo summary { cursor: pointer; }
 .ys-tablo div { overflow-x: auto; }

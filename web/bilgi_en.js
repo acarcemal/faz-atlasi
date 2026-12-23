@@ -168,15 +168,31 @@ the steel's CCT (continuous cooling transformation) diagram.</div>`,
   <li>Cr, Mo, Ni and Mn push the fields to the right: the steel hardens even when cooled more slowly (hardenability).</li>
 </ul>
 <h4>What is calculated</h4>
-<p>The fields are calculated for small samples cooling at a constant rate (equations of Li et al. 1998, grain size 8). Time starts when the temperature falls below A3 (A1 above the eutectoid).
+<p>The fields are calculated for cooling like a real part: fast when hot, slower as it cools. The coefficients of the Li et al. 1998 equations were adjusted to 1,100 measurements. Time starts when the temperature falls below A3 (A1 above the eutectoid).
 The edges are 1% and 99% transformation. The curve of the part comes from a heat calculation with measured water and oil data. The heat released by the transformation does not show on the curve.</p>
 <h4>How reliable is it?</h4>
-<p>The same calculation differed by 35 HV on average from 90 measured hardness values in 9 steels. The largest error is at rates where hardness drops suddenly; it reached 268 HV there. The position of the fields has not been compared separately with measured CCT diagrams.
+<p>For steels it never saw during the adjustment, the calculation differed from measured hardness by <b>37 HV</b> on average (Rose–Hougardy atlas, SAE hardenability bands and published papers; 1,100 measurements in total). The range shown covers about 80% of those measurements. The largest errors are at rates where hardness drops suddenly and can exceed 200 HV there. Measurements of the same grade from different sources can also differ by more than 100 HV. Phase fractions differed by 8–14 points on average. In four steels checked later (42CrMo4, 16MnCrS5, 20MnCrS5, C45) the ferrite start was off by about 40 °C and the bainite start by about 35 °C; at intermediate cooling rates the calculation can underestimate martensite and hardness.
 Cementite that forms before pearlite in steels above the eutectoid is not shown.</p>
 <div class="ozet">For production decisions use the measured CCT diagram of the steel itself.</div>`,
   },
 
   /* ------------------------------------------------------------------ */
+  kTemper: {
+    baslik: 'Tempering',
+    html: `
+<p>As-quenched martensite is very hard but brittle. Tempering means holding the part at a temperature below A1: carbon leaves the martensite as fine carbides, hardness drops and toughness rises.</p>
+<h4>How to read it</h4>
+<ul>
+  <li>The curve is the hardness of a fully martensitic part after tempering. The higher the temperature, the lower the hardness.</li>
+  <li>Time works in the same direction but matters less: ten times longer is roughly the same as 35–50 °C hotter.</li>
+  <li>Cr, Mo and V slow the loss of hardness at high temperature.</li>
+  <li>The table gives the surface and the centre of the part separately. If the centre has little martensite, tempering changes it little.</li>
+</ul>
+<h4>How reliable is it?</h4>
+<p>The calculation is based on 1,466 measurements on 34 steels (Hollomon–Jaffe 1945, Grange–Baughman 1956, Penha 2010). When each steel was tested without the calculation ever having seen it, the average error was <b>2.1 HRC</b>. The shading covers about 80% of the measurements. The largest error was in a silicon spring steel (9264, 5 HRC on average). For a separate set of 4340 measurements the calculation was 3.4 HRC too high on average.
+Tool steels, high-speed steels and stainless steels show secondary hardening; this calculation does not know about it and gives no result for them.</p>`,
+  },
+
   kMikro: {
     baslik: 'Microstructure',
     html: `
@@ -190,6 +206,7 @@ Cementite that forms before pearlite in steels above the eutectoid is not shown.
   <tr><td>Total amount of carbide</td><td>Carbide size on tempering</td></tr>
 </table>
 <h4>How to recognize the structures</h4>
+<p>Move the mouse over the drawing (or tap it on a phone) to see the name of the structure there. Pick an item in "What looks like what?" below the drawing to keep only that structure coloured. In the enlarged view, arrows point to one example of each structure; when you move the picture, a new one is chosen for any that leaves the frame.</p>
 <ul>
   <li><b>Pearlite</b>: lamellae of ferrite and cementite. From a distance it looks like a dark patch; the lamellae of fine pearlite are not resolved in a light microscope, so zoom in.</li>
   <li><b>Fe₃C network</b>: thin bright lines along the prior austenite grain boundaries in hypereutectoid steel (cementite stays white after nital etching). It causes brittleness.</li>

@@ -73,6 +73,48 @@ dene('Ti karbonun tamamını bağlarsa boşta karbon kalmaz', () => esit(MIKRO.k
     ['ferritikte ada', T({ matris: 'ferrit', ada: .1 }), 'martenzit', .1]])
     for (const tohum of [3, 8]) dene(`çizim ${ad} payı tohum${tohum}`, () => arada(MIKRO.olc(r, tohum)[f], x - .02, x + .02));
 }
+{
+  // üzerine gelince çıkan ad ve anahtar: çizilen her yapı anahtarda olmalı, anahtardaki her yapının örneği bulunmalı
+  const g = (C, e) => ({ C, alas: { Cr: 1 }, we: .77, ...e }), T = (matris, e) => ({ tur: 'tane', matris, ferrit: 0, ada: 0, karbur: 0, sigma: 0, dokum: false, ...e });
+  const L = { 'ferrit+perlit': MIKRO.tarif('perlitKaba', g(.3)), 'Fe₃C ağı': MIKRO.tarif('perlitKaba', g(1.1)), küresel: MIKRO.tarif('perlitKaba', g(.9, { kure: true })), çıta: MIKRO.tarif('martenzit', g(.4, { temper: 550 })),
+    karışık: MIKRO.tarif('martenzit', g(.85)), plaka: MIKRO.tarif('martenzit', g(1.15)), 'temperli plaka': MIKRO.tarif('martenzit', g(1.15, { temper: 350 })), beynit: MIKRO.tarif('beynit', g(.4)),
+    'δ + karbür': { ...MIKRO.tarif('martenzit', g(.1, { kalan: .03 })), delta: .15 }, östenitik: T('ostenit', { ferrit: .08, karbur: .02 }), ferritik: T('ferrit', { ada: .1, karbur: .008 }), dubleks: { tur: 'dubleks', ferrit: .45, dokum: false } };
+  const tuval = (n) => { const k = document.createElement('canvas'); k.width = k.height = n; return k; }, kucuk = tuval(88), genis = tuval(200);
+  const grubu = (p) => Object.keys(MIKRO.GRUP).find((q) => MIKRO.GRUP[q].includes(p));
+  for (const [ad, r] of Object.entries(L)) dene(`anahtar: ${ad}`, () => {
+    const l = MIKRO.gruplar(r); if (!l.every((q) => MIKRO.ornek(kucuk, r, q, 1))) return false;
+    return [120, 57, 15, 4].every((w) => { MIKRO.ciz(genis, r, { genislik: w, mx: 0, my: 0, tohum: 1 }); for (let i = 0; i < 400; i++) if (!MIKRO.neVar(genis, (i % 20 + .5) / 20, ((i / 20 | 0) + .5) / 20, .012).every((p) => l.includes(grubu(p)))) return false; return true; });
+  });
+  dene('temper karbürü duran kalıntı östenitin içine çizilmez', () => {
+    // aynı kesit karbürsüz çizilir; karbürlü resimde çökelti olan her nokta orada martenzit olmalı
+    const r = MIKRO.tarif('martenzit', g(1.0, { temper: 210 })), k = tuval(300), G = { genislik: 3, mx: 0, my: 0, tohum: 1 }; let say = 0;
+    if (!(r.karbur > 0 && r.kalinti > 0.05)) return `tarif uygun değil: karbür ${r.karbur}, östenit ${r.kalinti}`;
+    const oku = (q) => { MIKRO.ciz(k, q, G); const l = []; for (let i = 0; i < 90000; i++) l.push(MIKRO.neVar(k, (i % 300 + .5) / 300, ((i / 300 | 0) + .5) / 300, .001)); return l; };
+    const a = oku(r), b = oku({ ...r, karbur: 0 });
+    for (let i = 0; i < a.length; i++) if (a[i][0] === 'cokelti') { say++; if (b[i].length === 1 && b[i][0] === 'kalinti') return 'östenitin ortasında karbür var'; }
+    return say > 20 || `yalnız ${say} karbür noktası`;
+  });
+  for (const [temper, w] of [[200, 5], [300, 10], [550, 15]]) dene(`oklar: ${temper} °C temper karbürü ${w} µm karede gösterilir`, () => {
+    const k = tuval(480); MIKRO.ciz(k, MIKRO.tarif('martenzit', g(.9, { temper })), { genislik: w, mx: 0, my: 0, tohum: 1 }); return MIKRO.hedefler(k, [], 480).some((q) => q.p === 'cokelti');
+  });
+  // oklar: her ok adını yazdığı yapıya değmeli; kadrajda kalan ok yerinde durmalı, çıkanın yerine yenisi gelmeli
+  const buyuk = tuval(480);
+  for (const [ad, r] of Object.entries(L)) dene(`oklar: ${ad}`, () => {
+    for (const w of [57, 22, 7]) {
+      let h = [];
+      for (const kay of [0, .15, .3, .9, 1.8]) {
+        const g = { genislik: w, mx: kay * w, my: 0, tohum: 1 }; MIKRO.ciz(buyuk, r, g); const o = h; h = MIKRO.hedefler(buyuk, o, 480);
+        if (!h.length) return `${w} µm: hiç ok yok`;
+        if (new Set(h.map((q) => q.p)).size !== h.length) return `${w} µm: aynı yapıya iki ok`;
+        for (const q of h) {
+          if (q.fx < .04 || q.fy < .04 || q.fx > .96 || q.fy > .96) return `${w} µm: ${q.p} kadraj dışında`;
+          if (!(MIKRO.neVar(buyuk, q.fx, q.fy, .001) || []).some((p) => p === q.p || p === grubu(q.p))) return `${w} µm, kayma ${kay}: ok ${q.p} diyor, orada ${MIKRO.neVar(buyuk, q.fx, q.fy, .001)} var`;
+        }
+      }
+    }
+    return true;
+  });
+}
 dene('kütüphane: her paslanmazın faz payları 0–1 arasında, toplamı 1', () => Object.values(PASLANMAZ).every((v) => Object.values(v).every((q) => Math.abs(Object.values(q.f).reduce((a, b) => a + b, 0) - 1) < .003)));
 dene('kaynak değer: Fe-0,8C Ms ~218–245 °C', () => arada(MIKRO.ms(.8, {}), 218, 250));
 dene('kaynak değer: Fe-0,8C KM katsayısı ~0,0122–0,0131', () => arada(MIKRO.kmKatsayi(.8, {}), .0120, .0133));
@@ -85,6 +127,11 @@ dene('kalıntı östenit karbonla artar, Ms düşer', () => {
 });
 
 if (MIKRO.olc) {
+  for (const [m, b, f] of [[.65, .35, 0], [.3, .6, .1], [.05, .25, .7], [.9, .04, .06]]) for (const tohum of [1, 8]) dene(`karışık yapı ${m}/${b}/${f} tohum${tohum}`, () => {
+    const a = { C: .25, alas: { Cr: 1 }, we: .77 }, l = [[m, 'martenzit'], [b, 'beynit'], [f, 'perlitInce']].filter(([p]) => p > 0).map(([pay, y]) => ({ pay, tarif: MIKRO.tarif(y, a) }));
+    const t = { tur: 'karma', parcalar: l }, o = MIKRO.olc(t, tohum), P = f ? o.perlit + o.ferrit : 0;
+    return arada(o.martenzit + o.ostenit - m, -.02, .02) && arada(o.beynit - b, -.02, .02) && arada(P - f, -.02, .02) && MIKRO.gruplar(t).includes('beynit') && MIKRO.parcaTarifi(t, 'beynit').tur === 'beynit';
+  });
   const g = (C, ek = {}) => ({ C, alas: A9310, we: .37, ...ek });
   for (const C of [.1, .2, .3]) dene(`çizim perlit payı C${C}`, () => { const t = MIKRO.tarif('perlitKaba', g(C)); return arada(MIKRO.olc(t, 3).perlit - t.perlit, -.02, .02); });
   for (const C of [.6, 1.0]) dene(`çizim sementit ağı C${C}`, () => { const t = MIKRO.tarif('perlitKaba', g(C)); return arada(MIKRO.olc(t, 3).perlit - t.perlit, -.02, .02); });
