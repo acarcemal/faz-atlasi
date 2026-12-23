@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><title>Sayfada bul testi</title>
+<style>body{font:15px/1.5 system-ui;margin:2rem}iframe{width:1440px;height:900px;border:1px solid #bbb}.kaldi{color:#b00020;font-weight:600}</style>
+<h1>Sayfada bul</h1><p id="ozet">çalışıyor…</p><ul id="liste"></ul>
+<script>
+/* Gerçek arayüz iframe içinde açılır: geniş ekran TR ve EN, telefon genişliği TR.
+   Tarayıcıda açılarak çalışır (yaklaşık bir dakika, sekme önde kalmalı). test_calistir.py'de yoktur: penceresiz Edge'in
+   sanal saatinde ekran karesi üretilmediği için kaydırma ve çerçeve orada sınanamaz. */
+const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), sonuc = [];
+const de = (ad, tamam, ek = '') => { sonuc.push(!!tamam); const li = document.createElement('li'); li.textContent = (tamam ? 'geçti: ' : 'KALDI: ') + ad + (tamam ? '' : ' — ' + ek + ' ' + (gorunur.son || '')); if (!tamam) li.className = 'kaldi'; document.getElementById('liste').append(li); };
+async function ac(dil, en) {
+  const f = document.createElement('iframe'); f.style.width = en + 'px'; f.src = '../web/index.html?lang=' + dil; document.body.append(f);
+  await new Promise((r) => { f.onload = r; });
+  const w = f.contentWindow, js = (k) => w.eval(k); for (let i = 0; i < 100 && !js('YERELVERI.celik.size'); i++) await bekle(100);
+  return { f, w, d: w.document, js, hatalar: (w.addEventListener('error', (e) => { if (!/ResizeObserver/.test(e.message)) w._h = e.message; }), () => w._h) };
+}
+const sec = async (s, ad) => { s.js(`{ const c = [...YERELVERI.celik.values()].find((x) => x.ad === '${ad}'); apiCelikSec(c.id); }`); await bekle(1500); };
+const tus = (s, key, ek = {}) => { const e = new s.w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...ek }); (s.d.activeElement || s.d.body).dispatchEvent(e); return e.defaultPrevented; };
+const yazdir = (s, q) => { const i = s.d.querySelector('.bul input'); i.value = q; i.dispatchEvent(new s.w.Event('input')); return s.w.eval('BUL.sonuclar()'); };
+const yerinde = (s) => { const r = s.d.querySelector('.bul-isaret'), k = r.getBoundingClientRect(); return !r.hidden && k.top >= 0 && k.bottom <= s.w.innerHeight && k.width > 10; };
+/** Satır en çok 5 saniyede yerine oturmalı ve yarım saniye sonra da orada olmalı */
+const gorunur = async (s) => { const kare = () => new Promise((r) => s.w.requestAnimationFrame(() => s.w.requestAnimationFrame(r))); for (let i = 0; i < 25; i++) { await bekle(200); await kare(); if (yerinde(s)) { await bekle(500); await kare(); if (yerinde(s)) return true; } } gorunur.son = JSON.stringify([s.js('BUL.etkin()'), s.d.querySelector('.bul-isaret').hidden, s.d.querySelector('.bul-isaret').getBoundingClientRect(), s.d.getElementById('panel').scrollTop]); return false; };
+const kayit = { ...localStorage };   // tarayıcıdaki kişisel ayarlar test sonunda geri konur
+(async () => {
+  try {
+    localStorage.clear();
+    for (const [dil, sert, yuzey] of [['tr', 'sertlik', 'Yüzey sertliği'], ['en', 'hardness', 'Surface hardness']]) {
+      const s = await ac(dil, 1440), A = dil + ': ';
+      s.js('YUZEY.ayarla(false); detayAyarla(true)'); await sec(s, '42CrMo4');
+      de(A + 'Ctrl F açar, tarayıcının aramasını engeller', tus(s, 'f', { ctrlKey: true }) && !s.d.querySelector('.bul').hidden);
+      de(A + 'arama kutusunda ikinci Ctrl F tarayıcıya kalır', s.d.activeElement.closest('.bul') && !tus(s, 'f', { ctrlKey: true }));
+      for (const k of ['sertlik', 'sicaklik', 'faz', 'tavlama']) { s.js(`BUL.ac('${k}')`); de(`${A}hazır kelime ${k}: sonuç var, gidilen yer ekranda`, s.js('BUL.sonuclar()').length && s.js('BUL.etkin()') >= 0 && await gorunur(s), JSON.stringify(s.js('BUL.sonuclar()').slice(0, 2))); }
+      const govde = () => s.d.querySelector('.calisma').innerHTML, once0 = govde(); yazdir(s, 'fazlar'); yazdir(s, 'a3'); de(A + 'arama sayfanın içeriğine dokunmaz', govde() === once0);
+      de(A + 'geniş ekranda liste içeriği örtmez', s.d.querySelector('.calisma').getBoundingClientRect().left >= s.d.querySelector('.bul').getBoundingClientRect().right - 1);
+      // kapalı panel ve katlı kart
+      s.js("if (panelAcikMi('sogu')) panelAc('sogu', false); if (!katli.has('kTemper')) document.querySelector('#kTemper .katla-btn').click()"); await bekle(400);
+      const hedef = async (id) => { yazdir(s, dil === 'tr' ? (id === 'kSogu' ? 'hodge' : 'su verilmiş hâl') : (id === 'kSogu' ? 'hodge' : 'as quenched')); const b = s.d.querySelector('.bul-satir'); if (!b) return 'sonuç yok'; b.click(); await bekle(900); const k = s.d.getElementById(id); return k.checkVisibility() && !k.classList.contains('kapali') && await gorunur(s); };
+      let r = await hedef('kSogu'); de(A + 'kapalı panel açılıp gidilir', r === true, r);
+      if (dil === 'tr') { r = await hedef('kTemper'); de(A + 'katlı kart açılıp gidilir', r === true, r); }
+      const l = yazdir(s, sert); de(A + 'yazınca grup: HRC içeren değer de bulunur', l.some((x) => /HRC|HV/.test(x.metin)));
+      tus(s, 'Enter'); const a = s.js('BUL.etkin()'); tus(s, 'Enter'); de(A + 'Enter sonrakine geçer', a >= 0 && (l.length < 2 || s.js('BUL.etkin()') === (a + 1) % l.length), `${a} → ${s.js('BUL.etkin()')}`);
+      de(A + 'olmayan söz: sonuç yok, bozuk karakterler sorun çıkarmaz', yazdir(s, '<b>(.*[').length === 0 && !s.d.querySelector('.bul-sonuc b') && s.d.querySelector('.bul-baska button'));
+      s.d.querySelector('.bul [data-sekme="yuzey"]').click(); await bekle(2600);
+      const y = yazdir(s, sert); de(A + 'yüzey sertleştirmede değer satırı: ' + yuzey, y.some((x) => x.metin.startsWith(yuzey) && /\d.*HV/.test(x.metin)), JSON.stringify(y.slice(0, 3)));
+      tus(s, 'Enter'); de(A + 'yüzey sertleştirmede gidilen yer ekranda', await gorunur(s));
+      const once = JSON.stringify(y); await sec(s, '16MnCr5'); await bekle(1500); de(A + 'çelik değişince sonuçlar yenilenir', JSON.stringify(s.js('BUL.sonuclar()')) !== once);
+      s.d.querySelector('.bul [data-sekme="faz"]').click(); await bekle(900); de(A + 'faz sekmesinde fazlar bulunur', yazdir(s, dil === 'tr' ? 'faz' : 'phase').length > 3);
+      const t0 = performance.now(); for (let i = 0; i < 5; i++) yazdir(s, 'fazlar'); de(A + 'bir arama 150 ms altında', (performance.now() - t0) / 5 < 150, Math.round((performance.now() - t0) / 5) + ' ms');
+      tus(s, 'Escape'); await bekle(100); de(A + 'Esc kapatır, işaretler silinir', s.d.querySelector('.bul').hidden && !s.w.CSS.highlights.has('bul') && !s.d.body.classList.contains('bul-yan'));
+      // büyütülmüş kart Esc'te açık kalır
+      s.js("detayAyarla(true); if (!cctBuyuk()) cctBuyut(true); BUL.ac()"); await bekle(300); tus(s, 'Escape'); de(A + 'Esc önce aramayı kapatır, büyük kart kalır', s.d.querySelector('.bul').hidden && s.js('cctBuyuk()')); s.js('cctBuyut(false)');
+      de(A + 'betik hatası yok', !s.hatalar(), s.hatalar()); s.f.remove();
+    }
+    const s = await ac('tr', 375); s.js('YUZEY.ayarla(false); detayAyarla(true)'); await sec(s, '42CrMo4');
+    s.js("BUL.ac('sertlik')"); await bekle(1200);
+    de('telefon: gidince liste küçülür, satır çubuğun altında görünür', s.d.querySelector('.bul').classList.contains('toplu') && await gorunur(s) && s.d.querySelector('.bul-isaret').getBoundingClientRect().top >= s.d.querySelector('.bul').getBoundingClientRect().bottom - 1);
+    s.js("cctBuyut(true); BUL.ac('tavlama')"); await bekle(1200); de('telefon: büyük kart açıkken örtülen panele gidilir', await gorunur(s) && !s.js('cctBuyuk()'));
+    de('telefon: yana taşma yok', s.d.documentElement.scrollWidth <= 375, s.d.documentElement.scrollWidth); de('telefon: betik hatası yok', !s.hatalar(), s.hatalar());
+    s.js('BUL.kapat()'); s.f.remove();
+  } catch (e) { de('test sonuna kadar çalışır', false, e.stack || e); }
+  localStorage.clear(); for (const k in kayit) localStorage.setItem(k, kayit[k]);
+  document.getElementById('ozet').textContent = `SONUC: ${sonuc.filter(Boolean).length} geçti, ${sonuc.filter((x) => !x).length} kaldı`;
+})();
+</script></html>

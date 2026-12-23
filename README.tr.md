@@ -193,6 +193,7 @@ ve çelik dışı elementleri ayıklar.
 | `backend/` | Çelik veritabanı, alaşım aileleri, kesit izleme, ısıl işlem rejimleri, doğrulama, FastAPI ([ayrıntılar](backend/README.tr.md)) |
 | `web/mikroyapi/` | Mikroyapı kartı: yapı modeli, çizim motoru, testler (`test.html`); `paslanmaz.js` dosyasını `hesap/paslanmaz_uret.py` üretir |
 | `web/soguma/` | CCT ve sertlik hesabı (`cct.js`), diyagram, temperleme (`temper.js`, `temper_kart.js`) |
+| `web/bul.js` | Sayfada bul (Ctrl F): açık sekmede arar, bulduğu satırları işaretler |
 | `web/kristal/` | Kristal yapısı görünümü; `yapilar.js` ve `bilesim.js` dosyalarını `hesap/kristal_uret.py` ile `hesap/kristal_bilesim_uret.py` üretir |
 | `web/pin.js` | Sabitlenen noktalar ve bilgi kartı |
 | `web/bilgi.js`, `web/bilgi_en.js` | Bilgi (i) pencereleri (TR / EN), kart katlama |
