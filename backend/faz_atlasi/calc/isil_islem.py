@@ -5,6 +5,7 @@
   solution_annealing  östenitik paslanmaz: A1/A3 yok; çözeltiye alma tavı, hassaslaşma riski, sigma, Md30 ve Ms
   duplex              dupleks paslanmaz: çözeltiye alma tavı, sigma aralığı, 475 °C gevrekleşmesi
   ferritic            ferritik paslanmaz: sertleşmez; tavlama, 475 °C gevrekleşmesi, sigma
+  maraging            18Ni: çözeltiye alma + yaşlandırma; soğumada karbonsuz martenzit
   no_transformation   Hadfield, Fe-Ni, yarı östenitik: sadece CALPHAD sıcaklıkları (empirik bağıntılar geçerli değil)
 
 Kritik sıcaklıklar çeliğin nominal bileşiminde CALPHAD ile bulunur (denge değerleri; ısıtma/soğuma hızına bağlı
@@ -120,7 +121,7 @@ def _hassaslasma_riski(nom):
 def mode_for(steel_class):
     return {'carbon_low_alloy': 'transformation', 'martensitic_stainless': 'transformation',
             'austenitic_stainless': 'solution_annealing', 'duplex_stainless': 'duplex',
-            'ferritic_stainless': 'ferritic'}.get(steel_class, 'no_transformation')
+            'ferritic_stainless': 'ferritic', 'maraging': 'maraging'}.get(steel_class, 'no_transformation')
 
 
 def rejim(steel_class, nom, ps=None):
@@ -175,6 +176,8 @@ def rejim(steel_class, nom, ps=None):
         out.update({'solution_annealing': [1020, 1100],
                     'embrittlement_475': [400, 550],
                     'quench': 'Su (σ ve χ çökmesini önlemek için 1000–600 °C hızla geçilmeli)'})
+    elif mod == 'maraging':
+        out.update({'solution_annealing': [815, 830], 'aging': [480, 510], 'quench': 'Hava (yavaş soğumada da martenzit oluşur)'})
     elif mod == 'ferritic':
         out.update({'annealing': [750, 850], 'embrittlement_475': [400, 550]})
         out['notes'].append('Ferritik paslanmaz su vermeyle sertleşmez; tane büyümesi geri döndürülemez, '

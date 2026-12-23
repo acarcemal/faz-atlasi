@@ -105,3 +105,11 @@ def test_ad_ayristirma():
     assert parse_dataset_name('Cast Stainless Steel CF8M') == [('ACI', 'CF8M', 'grade')]
     assert parse_dataset_name('BS 970/1(83) 070M55 Nonresulfurized Carbon Steel') == [('BS', '070M55', 'grade')]
     assert normalize('36X18N25C2', 'GOST') == normalize('36Х18Н25С2', 'GOST') == normalize('36X18N25S2', 'GOST')
+
+
+def test_maraging_ve_hadfield_sinifi():
+    from faz_atlasi.library import classify
+    assert classify.heuristic({'C': 0.03, 'Ni': 18.5, 'Mo': 4.8}) == 'maraging'
+    assert classify.from_dataset('M', {'C': 0.015, 'Ni': 18, 'Mo': 5}) == 'maraging'
+    assert classify.from_dataset('P', {'C': 1.3, 'Mn': 13.75, 'Cr': 1.25}) == 'austenitic_other'
+    assert classify.from_dataset('P', {'C': 0.4, 'Cr': 1, 'Mo': 0.2}) == 'carbon_low_alloy'

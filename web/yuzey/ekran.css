@@ -1,0 +1,102 @@
+/* Yüzey sertleştirme ekranı (yuzey/ekran.js). Renkler ve yazı boyları style.css'teki Grafit temasından gelir. */
+.ys { height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 6px; font-size: 13px; }
+.ys-sol { min-width: 0; min-height: 0; overflow: hidden auto; padding: 10px 14px 16px; background: var(--yuzey); scrollbar-width: thin; }
+.ys-sag { min-width: 0; min-height: 0; overflow: hidden auto; background: var(--yuzey-2); scrollbar-width: thin; }
+.ys h3 { margin: 0; padding: 7px 12px; font-size: 13px; font-weight: 600; background: var(--bas); }
+.ys-bolum { padding: 10px 12px 14px; }
+.ys [hidden] { display: none !important; }
+.ys-soluk { color: var(--soluk); font-size: 12px; line-height: 1.45; }
+
+/* yöntem seçimi, seçenek kutuları */
+.ys-sekme { grid-template-columns: repeat(3, 1fr); }
+.ys-iki { grid-template-columns: 1fr 1fr; }
+.ys-uc { grid-template-columns: repeat(3, 1fr); }
+.ys .ortamlar label { justify-content: center; text-align: center; }
+.ys-grup { margin-top: 12px; }
+.ys-grup > span, .ys-grup > legend { display: block; margin-bottom: 4px; padding: 0; color: var(--soluk); font-size: 12px; }
+fieldset.ys-grup { margin-inline: 0; padding: 0; border: 0; min-width: 0; }
+.ys-giris { display: grid; grid-template-columns: minmax(0, 1fr) 76px 46px; align-items: center; gap: 5px 8px; margin-top: 12px; }
+.ys-giris label { display: contents; }
+.ys-giris input { width: 100%; height: 28px; padding: 0 6px; border: 1px solid var(--cizgi); background: var(--yuzey); color: var(--metin); font: inherit; text-align: right; font-variant-numeric: tabular-nums; }
+.ys-giris input[aria-invalid="true"] { border-color: var(--bantu-vurgu); outline: 1px solid var(--bantu-vurgu); }
+.ys-giris i { font-style: normal; color: var(--soluk); font-size: 12px; }
+.ys-onay { display: flex; align-items: center; gap: 7px; margin-top: 10px; min-height: 28px; cursor: pointer; }
+.ys-onay input { accent-color: var(--metin); margin: 0; }
+
+/* sonuç */
+.ys-sonuc dl { margin: 10px 0 0; }
+.ys-sonuc dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 5px 0; border-top: 1px solid var(--cizgi); }
+.ys-sonuc dt { color: var(--soluk); }
+.ys-sonuc dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ys-sonuc dd small { display: block; font-size: 12px; font-weight: 400; color: var(--soluk); }
+.ys-soluklas .ana, .ys-soluklas dd { opacity: .5; }
+.ys .uyari button { margin-top: 6px; }
+.ys-bilgi { margin-top: 10px; padding: 7px 10px; font-size: 12px; background: var(--bantb-zemin); color: var(--bantb-yazi); border: 1px solid var(--bantb-cizgi); }
+
+/* grafikler */
+.ys-grafik-bas { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0 0 2px; }
+.ys-grafik-bas b { font-size: 14px; }
+.ys-grafik { position: relative; touch-action: pan-y; cursor: crosshair; }
+.ys-grafik svg { display: block; width: 100%; }
+.ys-grafik text { font-size: 12px; fill: var(--metin); font-variant-numeric: tabular-nums; }
+.ys-grafik .soluk-yazi { fill: var(--soluk); }
+.ys-grafik .izgara-cizgi { stroke: var(--cizgi); stroke-opacity: .6; }
+.ys-grafik .taban { stroke: var(--metin); }
+.ys-grafik .egri { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ys-grafik .bant { stroke: none; opacity: .16; }
+.ys-grafik .sinir { stroke: var(--soluk); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.ys-grafik .secili-cizgi { stroke: var(--metin); }
+.ys-grafik .secili-nokta { fill: var(--vurgu); stroke: var(--metin); stroke-width: 1.5; }
+.ys-hv { --renk: var(--bantb-vurgu); }
+.ys-c { --renk: var(--bant-kuresel); }
+.ys-t { --renk: var(--bant-normal); }
+.ys-grafik .egri { stroke: var(--renk); }
+.ys-grafik .bant { fill: var(--renk); }
+.ys-ipucu { position: absolute; z-index: 3; pointer-events: none; padding: 5px 8px; background: var(--metin); color: var(--yuzey); font-size: 12px; line-height: 1.4; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ys-kaydir { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; margin: 6px 0 14px; padding: 6px 10px; background: var(--yuzey-2); }
+.ys-kaydir input { width: 100%; margin: 0; accent-color: var(--metin); }
+.ys-kaydir b { min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* kesit ve mikroyapılar */
+.ys-alt { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 3.2fr); gap: 16px; }
+.ys-kesit svg { display: block; width: 100%; max-width: 260px; margin: 0 auto; }
+.ys-olcek { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; margin-top: 6px; font-size: 12px; color: var(--soluk); }
+.ys-olcek i { height: 8px; background: linear-gradient(90deg, color-mix(in oklab, var(--bantb-vurgu) 8%, var(--yuzey)), var(--bantb-vurgu)); border: 1px solid var(--cizgi); }
+.ys-resimler { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ys-resimler figure { margin: 0; min-width: 0; }
+.ys-resimler canvas { display: block; width: 100%; aspect-ratio: 1; background: var(--yuzey-2); }
+.ys-resimler figcaption { margin-top: 6px; font-size: 12px; line-height: 1.45; }
+.ys-buyuk .ys-alt { grid-template-columns: minmax(0, 1fr); }
+.ys-buyuk .ys-resimler { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
+.ys-buyuk .ys-resimler figure { max-width: 640px; }
+.ys-alt .ys-grafik-bas .kucuk-buton { margin-left: auto; }
+.ys-tablo { margin-top: 14px; }
+.ys-tablo summary { cursor: pointer; }
+.ys-tablo div { overflow-x: auto; }
+.ys-tablo table { border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.ys-tablo th, .ys-tablo td { padding: 3px 12px 3px 0; border-bottom: 1px solid var(--cizgi); text-align: right; font-weight: 400; }
+.ys-tablo th { color: var(--soluk); }
+
+@media (max-width: 1180px) { .ys { grid-template-columns: minmax(0, 1fr) 296px; } .ys-alt { grid-template-columns: minmax(0, 1fr); } }
+/* Telefon: önce yöntem ve sonuç, sonra grafikler; bütün ekran tek parça kayar */
+@media (max-width: 760px) {
+  .ys { display: flex; flex-direction: column; gap: 0; height: auto; }
+  .ys-sag { order: -1; overflow: visible; }
+  .ys-sol { overflow: visible; padding: 10px 10px 20px; }
+  .ys-giris input { height: 34px; font-size: 16px; }
+  .ys .ortamlar label { min-height: 38px; }
+  .ys-resimler { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.ys-sinir { fill: none; stroke: var(--metin); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.ys-dene { margin-top: 10px; }
+
+/* CCT diyagramı (soguma/kart.js) */
+.ys-cct { max-width: 760px; margin-top: 18px; }
+.ys-cct .ys-grafik-bas { margin-bottom: 6px; }
+
+/* Ana sayfada sekme: diyagramın ve seçenek çubuğunun yerini kaplar (yuzey/bagla.js) */
+.yuzey-alan { min-height: 0; overflow: hidden auto; background: var(--bg); }
+.yuzey-alan > div { height: 100%; }
+.yuzey-acik .secenek, .yuzey-acik .calisma, .yuzey-acik .durum { display: none; }
+.yuzey-acik .uygulama { grid-template-rows: 42px minmax(0, 1fr); }
+@media (max-width: 760px) { .yuzey-alan > div { height: auto; } .yuzey-acik .uygulama { grid-template-rows: auto minmax(0, 1fr); } }

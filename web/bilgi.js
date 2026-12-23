@@ -14,19 +14,19 @@ Yatay eksen <b>karbon oranı</b> (ağırlıkça %), dikey eksen <b>sıcaklık</b
 <h4>Renkler ve desenler</h4>
 <ul>
   <li><b>Düz renk</b>: tek fazlı bölge (yalnızca östenit, yalnızca ferrit…).</li>
-  <li><b>Çizgili</b>: iki ya da daha fazla fazın bir arada bulunduğu bölge; çizgilerin renkleri o fazlardır.</li>
+  <li><b>Karışım rengi</b>: iki ya da daha fazla fazın bir arada bulunduğu bölge; renk o fazların renklerinin karışımıdır.</li>
   <li><b>Siyah noktalar</b>: değişmez noktalar (ötektoid, ötektik, peritektik).</li>
-  <li><b>Turuncu kesikli çizgiler</b>: seçtiğin karbon (dikey) ve sıcaklık (yatay); kesiştikleri nokta seçili noktadır.</li>
-  <li>İki fazlı bölgede seçili noktanın sağına ve soluna uzanan <b>kalın turuncu çizgi</b> bağlantı çizgisidir (tie-line): uçları iki fazın kendi karbon oranlarını gösterir.</li>
+  <li><b>İnce çizgiler</b>: seçtiğin karbon (dikey) ve sıcaklık (yatay); kesiştikleri nokta seçili noktadır.</li>
+  <li>İki fazlı bölgede seçili noktanın sağına ve soluna uzanan <b>kalın çizgi</b> bağlantı çizgisidir (tie-line): uçları iki fazın kendi karbon oranlarını gösterir.</li>
 </ul>
 <h4>Kullanım</h4>
 <table>
   <tr><td>Tıkla / sürükle</td><td>Noktayı seç, sürükleyerek gez</td></tr>
   <tr><td><kbd>Shift</kbd> + tık</td><td>Noktayı sabitle (karşılaştırma için); üstüne gelince bilgi kartı açılır</td></tr>
-  <tr><td>Sabit noktaya tık / sağ tık</td><td>Turuncu noktayı oraya taşı / sabiti sil</td></tr>
+  <tr><td>Sabit noktaya tık / sağ tık</td><td>Seçili noktayı oraya taşı / sabiti sil</td></tr>
   <tr><td>Fare tekerleği</td><td>İmlecin olduğu yere yakınlaştır</td></tr>
   <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Diyagram seçiliyken noktayı klavyeyle gezdir (<kbd>Shift</kbd> ile 10 kat hızlı)</td></tr>
-  <tr><td>Görünüm düğmeleri</td><td>Sık bakılan bölgelere hızlı geçiş (çelik bölgesi, ötektoid köşesi…)</td></tr>
+  <tr><td>Görünüm listesi</td><td>Sık bakılan bölgelere hızlı geçiş (çelik bölgesi, ötektoid köşesi…)</td></tr>
 </table>
 <h4>Metastabil diyagram</h4>
 <p>Gösterilen Fe–Fe₃C (demir–sementit) diyagramıdır. Gerçekte en kararlı karbon fazı grafittir; fakat çeliklerde grafit
@@ -71,7 +71,7 @@ karbürler hem tane büyümesini engeller hem de östenitteki karbonu (ve sertle
 termodinamik kesitine geçer: karbürler ayrı fazlar olarak görünür. Hesap yoksa <b>empirik model</b> kullanılır: ikili
 Fe–C sınırları, Andrews (1965) formüllerindeki alaşım katsayılarıyla kaydırılır.</p>
 <h4>Kaydetme</h4>
-<p>Elle girdiğin bileşimi bir adla kaydedebilirsin; kayıtlı çelikler arama listesinin en üstünde turuncu görünür ve bu
+<p>Elle girdiğin bileşimi bir adla kaydedebilirsin; kayıtlı çelikler arama listesinin en üstünde görünür ve bu
 tarayıcıda saklanır. Kaydettiğin bileşim, hesabı hazır bir alaşımla aynıysa gerçek hesap otomatik açılır.</p>`,
   },
 
@@ -126,12 +126,14 @@ soğumayı anlatır; hızlı soğumada difüzyon yetişmez ve denge dışı yap�
 </table>
 <h4>Martenzit, Ms ve Mf</h4>
 <p>Martenzit difüzyonsuz, kayma ile oluşan bir dönüşümdür: karbon ferrit kafesinde hapsolur ve kafesi çarpıtır, sertlik buradan gelir.
-Dönüşüm <b>Ms</b>'de başlar ve sıcaklık düştükçe ilerler; <b>Mf</b>'de biter. Ms'i karbon ve alaşım elementleri düşürür. Burada Andrews'in
-formülü kullanılır:</p>
+Dönüşüm <b>Ms</b>'de başlar ve sıcaklık düştükçe ilerler; <b>Mf</b>'de biter. Ms'i karbon ve alaşım elementleri düşürür. %0,3 C altında
+Andrews'in doğrusal formülü, %0,5 C üstünde van Bohemen'in (2012) karbona üstel bağlı formülü kullanılır; arada yumuşak geçiş vardır:</p>
 <div class="formul">Ms (°C) = 539 − 423·C − 30,4·Mn − 17,7·Ni − 12,1·Cr − 7,5·Mo</div>
+<div class="formul">Ms (°C) = 565 − 600·[1 − exp(−0,96·C)] − 31·Mn − 13·Si − 10·Cr − 18·Ni − 12·Mo</div>
 <h4>Kalıntı östenit</h4>
 <p>Mf oda sıcaklığının altındaysa dönüşüm tamamlanamaz, bir kısım östenit dönüşmeden kalır. Oranı Koistinen–Marburger bağıntısıyla tahmin edilir:</p>
-<div class="formul">martenzit oranı = 1 − exp[−0,011·(Ms − T)]</div>
+<div class="formul">martenzit oranı = 1 − exp[−α·(Ms − T)]</div>
+<p>α bileşime bağlıdır (van Bohemen 2012): sade %0,2 C'de ~0,022, %0,8 C'de ~0,013 K⁻¹.</p>
 <p>Kalıntı östenit boyut kararsızlığına ve sertlik kaybına yol açar; gerekiyorsa <b>sıfıraltı işlem</b> (−80 °C ve altı) ile dönüştürülür.
 Yüksek karbonlu çeliklerde (ör. %1 C) belirgindir.</p>
 <h4>Sertlik ve sertleşebilirlik farkı</h4>
@@ -148,6 +150,86 @@ Ortam ne kadar şiddetliyse o kadar kalın kesit sertleşir; ama çatlama ve ça
 sertleşebilirlikli alaşımlı çelikler yağda, sade karbonlu çelikler suda sertleştirilir.</p>
 <div class="ozet">Karttaki yapı tahmini ~25 mm kesit için kaba bir yönlendirmedir. Kesin sonuç parça kalınlığına ve çeliğin CCT (sürekli
 soğuma dönüşüm) diyagramına bağlıdır.</div>`,
+  },
+
+  /* ------------------------------------------------------------------ */
+  kCct: {
+    baslik: 'CCT diyagramı',
+    html: `
+<p>CCT (sürekli soğuma dönüşüm) diyagramı, östenitin <b>soğurken</b> neye, hangi sıcaklıkta dönüştüğünü gösterir. Faz diyagramı zamanı bilmez; bu diyagramda yatay eksen zamandır.</p>
+<h4>Nasıl okunur?</h4>
+<ul>
+  <li>Soğuma eğrisini soldan sağa, yukarıdan aşağı izle. Girdiği her renkli bölgede o yapı oluşur.</li>
+  <li>Dik inen eğri hızlı soğumadır. Ferrit, perlit ve beynit bölgelerine girmeden <b>Ms</b> çizgisine inerse yapı martenzit olur.</li>
+  <li>Kalın parçada merkez yüzeyden yavaş soğur, eğrisi sağa kayar. Çapı büyütünce merkezin perlit ya da beynite girdiğini görürsün.</li>
+  <li>Cr, Mo, Ni ve Mn bölgeleri sağa iter: çelik daha yavaş soğutulsa da sertleşir (sertleşebilirlik).</li>
+</ul>
+<h4>Ne hesaplanıyor?</h4>
+<p>Bölgeler, gerçek parça gibi sıcakken hızlı, soğudukça yavaşlayan bir soğuma için hesaplanır. Li ve ark. 1998 bağıntılarının katsayıları 1.100 ölçüme göre ayarlandı. Zaman, sıcaklığın A3'ün (ötektoid üstünde A1'in) altına indiği an başlar.
+Kenarlar dönüşümün %1'i ve %99'udur. Parçanın eğrisi, ölçülmüş su ve yağ değerleriyle ısı hesabından gelir. Dönüşürken açığa çıkan ısı eğride görünmez.</p>
+<h4>Ne kadar güvenilir?</h4>
+<p>Hesap, ayar sırasında hiç görmediği çeliklerde ölçülen sertlikten ortalama <b>37 HV</b> saptı (Rose–Hougardy atlası, SAE sertleşebilirlik bantları ve yayımlanmış makaleler; toplam 1.100 ölçüm). Yazılan aralık bu ölçümlerin yaklaşık %80'ini kapsar. En büyük sapma, sertliğin birden düştüğü hızlarda çıkar; orada 200 HV'yi aşabilir. Aynı kalite çeliğin farklı kaynaklardaki ölçümleri de birbirinden 100 HV'den fazla ayrılabiliyor. Faz payları ortalama 8–14 puan saptı. Sonradan bakılan dört çelikte (42CrMo4, 16MnCrS5, 20MnCrS5, C45) ferrit başlangıcı ortalama 40, beynit başlangıcı 35 °C kaymış çıktı; orta soğuma hızlarında hesap martenziti ve sertliği düşük gösterebiliyor.
+Ötektoid üstü çelikte perlitten önce çöken sementit gösterilmez.</p>
+<div class="ozet">Üretim kararı için çeliğin kendi ölçülmüş CCT diyagramına bak.</div>`,
+  },
+
+  /* ------------------------------------------------------------------ */
+  kTemper: {
+    baslik: 'Temperleme (meneviş)',
+    html: `
+<p>Su verilmiş martenzit çok serttir ama kırılgandır. Temperleme, parçayı A1'in altında bir sıcaklıkta bekletmektir: karbon martenzitten çıkıp ince karbür olur, sertlik düşer, tokluk artar.</p>
+<h4>Nasıl okunur?</h4>
+<ul>
+  <li>Eğri, tamamı martenzit olan parçanın temperden sonraki sertliğidir. Sıcaklık arttıkça sertlik düşer.</li>
+  <li>Süre de aynı yöne çalışır ama etkisi küçüktür: süreyi 10 katına çıkarmak, sıcaklığı yaklaşık 35–50 °C artırmaya denktir.</li>
+  <li>Cr, Mo ve V yüksek sıcaklıkta sertliğin düşmesini yavaşlatır.</li>
+  <li>Tabloda parçanın yüzeyi ve merkezi ayrı verilir. Merkezde martenzit azsa temperin etkisi de azdır.</li>
+</ul>
+<h4>Ne kadar güvenilir?</h4>
+<p>Hesap 34 çelikte yapılmış 1.466 ölçüme göre kuruldu (Hollomon–Jaffe 1945, Grange–Baughman 1956, Penha 2010). Her çelik, hesap onu hiç görmeden sınandığında ortalama sapma <b>2,1 HRC</b> çıktı. Gölge, ölçümlerin yaklaşık %80'ini kapsar. En büyük sapma Si'li yay çeliğinde (9264, ortalama 5 HRC) görüldü. Ayrı bir 4340 ölçümünde hesap ortalama 3,4 HRC yüksek çıktı.
+Takım çeliği, hız çeliği ve paslanmazda ikincil sertleşme olur; bu hesap onu bilmez, o çeliklerde sonuç verilmez.</p>`,
+  },
+
+  kMikro: {
+    baslik: 'Mikroyapı',
+    html: `
+<p>Seçtiğin çeliğin bu soğutma ortamında alacağı yapıyı çizer. Hazır resim yoktur; her piksel, seçtiğin değerlere göre o an hesaplanır.</p>
+<h4>Ne hesaptan geliyor, ne temsili?</h4>
+<table>
+  <tr><th>Hesap / bağıntı</th><th>Temsili</th></tr>
+  <tr><td>Ferrit, perlit, Fe₃C ağı payı (kaldıraç kuralı; ötektoid karbon çeliğin kendi kesitinden)</td><td>Tane boyutu (östenit ~34 µm, ferrit ~17 µm) ve tanelerin yeri</td></tr>
+  <tr><td>Martenzit ve kalıntı östenit payı (Ms)</td><td>Çıta ve plaka kalınlığı</td></tr>
+  <tr><td>Lamel aralığı ≈ 8,02 / ΔT µm (ΔT: A1'in kaç derece altında dönüştüğü)</td><td>ΔT'nin kendisi (fırın 25, hava 40, yağ/su 72 °C; ölçülmüş lamel aralıklarından seçildi) ve dağlanma koyuluğu</td></tr>
+  <tr><td>Toplam karbür miktarı</td><td>Temperlemede karbürün boyutu</td></tr>
+</table>
+<h4>Yapılar nasıl tanınır?</h4>
+<p>Fareyi resmin üzerinde gezdir (telefonda dokun): oradaki yapının adı çıkar. Resmin altındaki "Ne neye benziyor?" listesinden birini seçince yalnız o yapı renkli kalır. Resmi büyütünce oklar her yapıdan birini gösterir; resmi kaydırınca kadrajdan çıkanın yerine yenisi seçilir.</p>
+<ul>
+  <li><b>Perlit</b>: ferrit ve sementit lamelleri. Uzaktan koyu leke görünür; ince perlitin lamelleri ışık mikroskobunda ayrılmaz, yakınlaştır.</li>
+  <li><b>Fe₃C ağı</b>: ötektoid üstü çelikte eski östenit tane sınırlarını saran ince, parlak çizgi (nitalle dağlanınca beyaz kalır). Kırılganlık yapar.</li>
+  <li><b>Küresel karbür</b>: A1 altında uzun tutunca lameller kopar, küreye döner. En yumuşak, en kolay işlenen hâl.</li>
+  <li><b>Çıta martenzit</b> (~%0,6 C altı): paralel çıta demetleri. İğne gibi sivri değildir.</li>
+  <li><b>Plaka martenzit</b> (~%1 C üstü): sivri uçlu plakalar; aralarındaki açık bölge kalıntı östenittir. İkisinin arasında karışık yapı olur.</li>
+  <li><b>Beynit</b>: ferrit çıtaları ve aralarında kesikli karbür; tüylü görünür.</li>
+  <li><b>Temperlenmiş martenzit</b>: çıta izleri büyük ölçüde kalır, içlerinde karbür belirir ve sıcaklıkla irileşir.</li>
+</ul>
+<h4>Sınırlar</h4>
+<ul>
+  <li>Beynit ile martenzitin oranı verilmez; bunun için soğuma hızına bağlı (CCT) bir model gerekir.</li>
+  <li>Yapı ~25 mm kesit için Soğuma kartındaki kabul ile seçilir.</li>
+  <li>Paylar ağırlıkça hesaplanır ve alan payı olarak çizilir; aradaki yoğunluk farkı ihmal edilir.</li>
+  <li>Sementasyonlu yüzeyde kalıntı östenit düşük hesaplanıyor: ölçülmüş beş yüzeyde gerçek değer 6–25 puan daha yüksekti.</li>
+  <li>Takım çeliği gibi yüksek alaşımlı çelikler ve dökme demir henüz çizilmiyor.</li>
+</ul>
+<h4>Paslanmaz çelikler</h4>
+<ul>
+  <li><b>Östenitik</b>: açık renkli östenit taneleri; içlerindeki paralel çizgiler tavlama ikizleridir. Dökümde koyu δ-ferrit adacıkları da olur.</li>
+  <li><b>Ferritik</b>: ikizsiz ferrit taneleri ve küçük krom karbürleri.</li>
+  <li><b>Martenzitik</b>: çıta martenzit, çözünmemiş karbür, bazen δ-ferrit. Havada bile sertleşir.</li>
+  <li><b>Dubleks</b>: koyu ferrit içinde haddeleme yönünde uzamış açık östenit adaları.</li>
+  <li>Faz payları çeliğin sınıfına uygun tek bir işlem sıcaklığı içindir (kartın altında yazar). Azot bu hesaba girmez; dublekste oran, azotu da içeren bir bağıntıdan gelir.</li>
+</ul>
+<div class="ozet">Bu çizim bir numunenin fotoğrafı değildir; metalografi incelemesinin yerini tutmaz.</div>`,
   },
 
   /* ------------------------------------------------------------------ */
@@ -291,8 +373,14 @@ Ac değerleriyle uyumludur.</p>
 <ul>
   <li>Alaşımın A1/A3'e etkisi: K. W. Andrews, <i>J. Iron Steel Inst.</i> 203 (1965) — alaşım katsayıları hesaplanan ikili eğrilere eklenir.</li>
   <li>Ötektoid karbonun kayması: Bain diyagramından okunan yaklaşık eğimler.</li>
-  <li>Ms: Andrews (1965) doğrusal bağıntısı. Kalıntı östenit: Koistinen &amp; Marburger (1959).</li>
+  <li>Ms: Andrews (1965), %0,5 C üstünde van Bohemen, <i>Mater. Sci. Technol.</i> 28 (2012) 487. Kalıntı östenit: Koistinen &amp; Marburger (1959), hız katsayısı van Bohemen (2012).</li>
   <li>Tam martenzit sertliği: Hodge &amp; Orehoski (1946). Sertleşebilirlik: ASTM A255 (Grossmann D<sub>I</sub>), tane boyutu 7.</li>
+</ul>
+<h4>Yüzey sertleştirme</h4>
+<ul>
+  <li>Karbürleme: karbonun çelikte yayılması, Lee ve ark. (2011) difüzyon katsayısıyla adım adım çözülür. İndüksiyon ve alev: ısının parçada yayılması çözülür.</li>
+  <li>Soğutma ölçümleri: su, <i>ISIJ Int.</i> 54 (2014) 1396; yağ, Aronsson Rindby &amp; Sahlin, Chalmers (2012); polimer, Farrera Buenrostro ve ark., <i>Mater. Res. Express</i> 11 (2024) 016515.</li>
+  <li>Yağda soğutulan 16MnCr5 çubuklarda ölçülen sertlikten ortalama 19 HV sapar. Alaşımsız çelikte çekirdek gerçekte daha yumuşak olabilir. Alev derinliği ve polimerle elde edilen sertlik ölçümle sınanmadı.</li>
 </ul>
 <h4>Çelik kütüphanesi ve alaşım aileleri</h4>
 <p>Karbon, düşük alaşımlı, sementasyon, yay, rulman, takım ve paslanmaz sınıflarında <b>546 çelik</b> (EN/ISO standartları ve iki açık Mendeley veri seti);

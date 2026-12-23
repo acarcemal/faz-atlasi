@@ -14,19 +14,19 @@ The horizontal axis is <b>carbon content</b> (wt%), the vertical axis is <b>temp
 <h4>Colors and patterns</h4>
 <ul>
   <li><b>Solid color</b>: single-phase field (austenite only, ferrite only…).</li>
-  <li><b>Hatched</b>: two or more phases coexist; the stripe colors are those phases.</li>
+  <li><b>Blended color</b>: two or more phases coexist; the color is the mix of those phases' colors.</li>
   <li><b>Black dots</b>: invariant points (eutectoid, eutectic, peritectic).</li>
-  <li><b>Orange dashed lines</b>: your chosen carbon (vertical) and temperature (horizontal); where they cross is the selected point.</li>
-  <li>In a two-phase field, the <b>thick orange line</b> through the selected point is the tie-line: its ends give the carbon content of each phase.</li>
+  <li><b>Thin lines</b>: your chosen carbon (vertical) and temperature (horizontal); where they cross is the selected point.</li>
+  <li>In a two-phase field, the <b>thick line</b> through the selected point is the tie-line: its ends give the carbon content of each phase.</li>
 </ul>
 <h4>Controls</h4>
 <table>
   <tr><td>Click / drag</td><td>Pick a point, drag to explore</td></tr>
   <tr><td><kbd>Shift</kbd> + click</td><td>Pin a point for comparison; hover over it to see its card</td></tr>
-  <tr><td>Click / right-click a pin</td><td>Move the orange point there / remove the pin</td></tr>
+  <tr><td>Click / right-click a pin</td><td>Move the selected point there / remove the pin</td></tr>
   <tr><td>Mouse wheel</td><td>Zoom in around the cursor</td></tr>
   <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Move the point with the keyboard when the diagram has focus (<kbd>Shift</kbd> for 10× steps)</td></tr>
-  <tr><td>View buttons</td><td>Jump to frequently used regions (steel range, eutectoid corner…)</td></tr>
+  <tr><td>View list</td><td>Jump to frequently used regions (steel range, eutectoid corner…)</td></tr>
 </table>
 <h4>A metastable diagram</h4>
 <p>What you see is the Fe–Fe₃C (iron–cementite) diagram. Strictly, graphite is the stable carbon phase, but it forms so slowly in steels
@@ -71,7 +71,7 @@ temperature pin the grain boundaries but also lower the carbon in the austenite 
 that steel's thermodynamic isopleth, with carbides shown as separate phases. Otherwise the <b>empirical model</b> is used: the binary
 Fe–C boundaries are shifted with the alloy coefficients from Andrews' (1965) equations.</p>
 <h4>Saving</h4>
-<p>You can save a composition you entered under a name. Saved steels appear in orange at the top of the search list and are stored in this
+<p>You can save a composition you entered under a name. Saved steels appear at the top of the search list and are stored in this
 browser. If a saved composition has the same alloy content as one with a calculated isopleth, the calculated diagram opens automatically.</p>`,
   },
 
@@ -129,12 +129,14 @@ steel's data sheet always takes precedence.</p>`,
 <h4>Martensite, Ms and Mf</h4>
 <p>Martensite forms by a diffusionless shear transformation: carbon is trapped in the iron lattice and distorts it, which is where the
 hardness comes from. The transformation starts at <b>Ms</b>, proceeds as the temperature falls and finishes at <b>Mf</b>. Carbon and the
-alloying elements lower Ms; here Andrews' equation is used:</p>
+alloying elements lower Ms; below 0.3% C Andrews' linear equation is used, above 0.5% C van Bohemen's (2012) equation with exponential carbon dependence, with a smooth transition between them:</p>
 <div class="formul">Ms (°C) = 539 − 423·C − 30.4·Mn − 17.7·Ni − 12.1·Cr − 7.5·Mo</div>
+<div class="formul">Ms (°C) = 565 − 600·[1 − exp(−0.96·C)] − 31·Mn − 13·Si − 10·Cr − 18·Ni − 12·Mo</div>
 <h4>Retained austenite</h4>
 <p>If Mf lies below room temperature the transformation cannot finish and some austenite remains untransformed. Its amount is estimated
 with the Koistinen–Marburger relation:</p>
-<div class="formul">martensite fraction = 1 − exp[−0.011·(Ms − T)]</div>
+<div class="formul">martensite fraction = 1 − exp[−α·(Ms − T)]</div>
+<p>α depends on composition (van Bohemen 2012): ~0.022 K⁻¹ for plain 0.2% C, ~0.013 K⁻¹ for 0.8% C.</p>
 <p>Retained austenite causes dimensional instability and loss of hardness; where necessary it is transformed by a <b>sub-zero treatment</b>
 (−80 °C or lower). It is significant in high-carbon steels (e.g. 1% C).</p>
 <h4>Hardness vs. hardenability</h4>
@@ -151,6 +153,86 @@ brine ~2–5. The more severe the quench, the thicker the section that hardens �
 is why high-hardenability alloy steels are quenched in oil and plain carbon steels in water.</p>
 <div class="ozet">The predicted structure on the card is a rough guide for a ~25 mm section. The actual result depends on part thickness and on
 the steel's CCT (continuous cooling transformation) diagram.</div>`,
+  },
+
+  /* ------------------------------------------------------------------ */
+  kCct: {
+    baslik: 'CCT diagram',
+    html: `
+<p>A CCT (continuous cooling transformation) diagram shows what austenite turns into <b>while it cools</b>, and at which temperature. The phase diagram knows nothing about time; here the horizontal axis is time.</p>
+<h4>How to read it</h4>
+<ul>
+  <li>Follow the cooling curve from top left to bottom right. Each coloured field it enters forms that structure.</li>
+  <li>A steep curve is fast cooling. If it reaches the <b>Ms</b> line without entering the ferrite, pearlite or bainite field, the structure is martensite.</li>
+  <li>In a thick part the centre cools more slowly than the surface, so its curve lies further right. Increase the diameter to see the centre enter pearlite or bainite.</li>
+  <li>Cr, Mo, Ni and Mn push the fields to the right: the steel hardens even when cooled more slowly (hardenability).</li>
+</ul>
+<h4>What is calculated</h4>
+<p>The fields are calculated for cooling like a real part: fast when hot, slower as it cools. The coefficients of the Li et al. 1998 equations were adjusted to 1,100 measurements. Time starts when the temperature falls below A3 (A1 above the eutectoid).
+The edges are 1% and 99% transformation. The curve of the part comes from a heat calculation with measured water and oil data. The heat released by the transformation does not show on the curve.</p>
+<h4>How reliable is it?</h4>
+<p>For steels it never saw during the adjustment, the calculation differed from measured hardness by <b>37 HV</b> on average (Rose–Hougardy atlas, SAE hardenability bands and published papers; 1,100 measurements in total). The range shown covers about 80% of those measurements. The largest errors are at rates where hardness drops suddenly and can exceed 200 HV there. Measurements of the same grade from different sources can also differ by more than 100 HV. Phase fractions differed by 8–14 points on average. In four steels checked later (42CrMo4, 16MnCrS5, 20MnCrS5, C45) the ferrite start was off by about 40 °C and the bainite start by about 35 °C; at intermediate cooling rates the calculation can underestimate martensite and hardness.
+Cementite that forms before pearlite in steels above the eutectoid is not shown.</p>
+<div class="ozet">For production decisions use the measured CCT diagram of the steel itself.</div>`,
+  },
+
+  /* ------------------------------------------------------------------ */
+  kTemper: {
+    baslik: 'Tempering',
+    html: `
+<p>As-quenched martensite is very hard but brittle. Tempering means holding the part at a temperature below A1: carbon leaves the martensite as fine carbides, hardness drops and toughness rises.</p>
+<h4>How to read it</h4>
+<ul>
+  <li>The curve is the hardness of a fully martensitic part after tempering. The higher the temperature, the lower the hardness.</li>
+  <li>Time works in the same direction but matters less: ten times longer is roughly the same as 35–50 °C hotter.</li>
+  <li>Cr, Mo and V slow the loss of hardness at high temperature.</li>
+  <li>The table gives the surface and the centre of the part separately. If the centre has little martensite, tempering changes it little.</li>
+</ul>
+<h4>How reliable is it?</h4>
+<p>The calculation is based on 1,466 measurements on 34 steels (Hollomon–Jaffe 1945, Grange–Baughman 1956, Penha 2010). When each steel was tested without the calculation ever having seen it, the average error was <b>2.1 HRC</b>. The shading covers about 80% of the measurements. The largest error was in a silicon spring steel (9264, 5 HRC on average). For a separate set of 4340 measurements the calculation was 3.4 HRC too high on average.
+Tool steels, high-speed steels and stainless steels show secondary hardening; this calculation does not know about it and gives no result for them.</p>`,
+  },
+
+  kMikro: {
+    baslik: 'Microstructure',
+    html: `
+<p>Draws the structure your steel is expected to have after the selected cooling medium. There are no stored pictures; every pixel is computed on the spot from your input.</p>
+<h4>What is calculated and what is schematic?</h4>
+<table>
+  <tr><th>Calculation / relation</th><th>Schematic</th></tr>
+  <tr><td>Ferrite, pearlite and Fe₃C network fractions (lever rule; eutectoid carbon from the steel's own isopleth)</td><td>Grain size (austenite ~34 µm, ferrite ~17 µm) and grain positions</td></tr>
+  <tr><td>Martensite and retained austenite fractions (Ms)</td><td>Lath and plate thickness</td></tr>
+  <tr><td>Lamellar spacing ≈ 8.02 / ΔT µm (ΔT: how far below A1 it transforms)</td><td>ΔT itself (furnace 25, air 40, oil/water 72 °C; chosen from measured spacings) and etching contrast</td></tr>
+  <tr><td>Total amount of carbide</td><td>Carbide size on tempering</td></tr>
+</table>
+<h4>How to recognize the structures</h4>
+<p>Move the mouse over the drawing (or tap it on a phone) to see the name of the structure there. Pick an item in "What looks like what?" below the drawing to keep only that structure coloured. In the enlarged view, arrows point to one example of each structure; when you move the picture, a new one is chosen for any that leaves the frame.</p>
+<ul>
+  <li><b>Pearlite</b>: lamellae of ferrite and cementite. From a distance it looks like a dark patch; the lamellae of fine pearlite are not resolved in a light microscope, so zoom in.</li>
+  <li><b>Fe₃C network</b>: thin bright lines along the prior austenite grain boundaries in hypereutectoid steel (cementite stays white after nital etching). It causes brittleness.</li>
+  <li><b>Spheroidal carbide</b>: a long hold just below A1 breaks the lamellae up into spheres. The softest, most machinable condition.</li>
+  <li><b>Lath martensite</b> (below ~0.6% C): bundles of parallel laths, not sharp needles.</li>
+  <li><b>Plate martensite</b> (above ~1% C): plates with pointed tips; the light areas between them are retained austenite. In between, the two are mixed.</li>
+  <li><b>Bainite</b>: ferrite laths with broken carbides between them; feathery appearance.</li>
+  <li><b>Tempered martensite</b>: the lath traces largely remain; carbides appear inside them and coarsen with temperature.</li>
+</ul>
+<h4>Limitations</h4>
+<ul>
+  <li>The bainite/martensite ratio is not given; that needs a cooling-rate (CCT) model.</li>
+  <li>The structure is chosen for a ~25 mm section with the same rule as the Cooling card.</li>
+  <li>Fractions are by weight and drawn as area fractions; the density difference is ignored.</li>
+  <li>Retained austenite in a carburized surface is underestimated: in five measured surfaces the real value was 6–25 points higher.</li>
+  <li>High-alloy steels such as tool steels, and cast irons, are not drawn yet.</li>
+</ul>
+<h4>Stainless steels</h4>
+<ul>
+  <li><b>Austenitic</b>: light austenite grains; the parallel lines inside them are annealing twins. Castings also contain dark δ-ferrite islands.</li>
+  <li><b>Ferritic</b>: ferrite grains without twins, with small chromium carbides.</li>
+  <li><b>Martensitic</b>: lath martensite, undissolved carbide, sometimes δ-ferrite. It hardens even in air.</li>
+  <li><b>Duplex</b>: light austenite islands, elongated in the rolling direction, in dark ferrite.</li>
+  <li>Phase shares are for one treatment temperature typical of the class (given below the drawing). Nitrogen is not in that calculation; for duplex steels the share comes from a relation that includes nitrogen.</li>
+</ul>
+<div class="ozet">This drawing is not a photo of a specimen and does not replace metallography.</div>`,
   },
 
   /* ------------------------------------------------------------------ */
@@ -298,8 +380,14 @@ values in the literature.</p>
 <ul>
   <li>Effect of alloying on A1/A3: K. W. Andrews, <i>J. Iron Steel Inst.</i> 203 (1965) — the alloy coefficients are added to the calculated binary curves.</li>
   <li>Shift of the eutectoid carbon: approximate slopes read from the Bain diagram.</li>
-  <li>Ms: Andrews (1965) linear equation. Retained austenite: Koistinen &amp; Marburger (1959).</li>
+  <li>Ms: Andrews (1965), above 0.5% C van Bohemen, <i>Mater. Sci. Technol.</i> 28 (2012) 487. Retained austenite: Koistinen &amp; Marburger (1959) with van Bohemen's (2012) rate parameter.</li>
   <li>As-quenched hardness: Hodge &amp; Orehoski (1946). Hardenability: ASTM A255 (Grossmann D<sub>I</sub>), grain size 7.</li>
+</ul>
+<h4>Surface hardening</h4>
+<ul>
+  <li>Carburizing: carbon diffusion is solved step by step with the diffusion coefficient of Lee et al. (2011). Induction and flame: heat flow in the part is solved.</li>
+  <li>Quench measurements: water, <i>ISIJ Int.</i> 54 (2014) 1396; oil, Aronsson Rindby &amp; Sahlin, Chalmers (2012); polymer, Farrera Buenrostro et al., <i>Mater. Res. Express</i> 11 (2024) 016515.</li>
+  <li>Differs by 19 HV on average from the hardness measured in oil-quenched 16MnCr5 bars. In unalloyed steel the real core can be softer. Flame depth and the hardness reached with polymer have not been checked against measurements.</li>
 </ul>
 <h4>Steel library and alloy families</h4>
 <p>546 steels across carbon, low-alloy, case-hardening, spring, bearing, tool and stainless grades (EN/ISO standards and two Mendeley open datasets),

@@ -64,7 +64,7 @@ function scriptYukle(src) {
 }
 const YERELVERI = { celik: new Map(), aile: {}, bekleyen: {} };
 async function yerelYukle() {
-  try { await scriptYukle('veri/kutuphane/celikler2.js?v=24'); } catch (e) { return false; }
+  try { await scriptYukle('veri/kutuphane/celikler2.js?v=25'); } catch (e) { return false; }
   const K = window.KUTUPHANE_V2;
   if (!K || !K.celikler) return false;
   for (const c of K.celikler) YERELVERI.celik.set(c.id, c);
@@ -111,6 +111,13 @@ function yerelAra(q, limit) {
       const eski = eslesme.get(c.id);
       if (!eski || kiyas(anahtar, eski.anahtar) < 0) eslesme.set(c.id, { anahtar, c, d: { system, code, approx: !!approx } });
     }
+  }
+  // ad bulunmadıysa grup ve kullanım yeri: "yay", "rulman", "takım"
+  const soz = sade(String(q || '')).trim();
+  if (soz.length > 2) for (const c of YERELVERI.celik.values()) {
+    if (eslesme.has(c.id)) continue;
+    const k = KUTUPHANE.find((x) => c.adlar.some(([, code]) => code === x.ad));
+    if ([c.grup, c.grup_en, k && k.kullanim, k && k.kullanim_en].some((a) => a && sade(a).includes(soz))) eslesme.set(c.id, { anahtar: [3, 0, 0, c.ad], c, d: null });
   }
   const sirali = [...eslesme.values()].sort((a, b) => kiyas(a.anahtar, b.anahtar));
   return {
@@ -187,6 +194,7 @@ function noktaGonder() {
 }
 
 /* ---------- ısıl işlem rejimi ---------- */
+const DONUSUMSUZ_SINIF = ['austenitic_stainless', 'austenitic_other', 'semi_austenitic_stainless', 'fe_ni_alloy'];
 const REJIM = { anahtar: null, veri: null, bekliyor: false };
 /** kaynak: { id } (kütüphane çeliği) ya da { bilesim } (elle girilen). Sonuç gelince guncelle(). */
 function rejimIste(kaynak) {
@@ -201,7 +209,13 @@ function rejimIste(kaynak) {
     : apiIstek('/api/v1/heat-treatment', { composition: kaynak.bilesim }, 90000);
   istek.then((r) => { if (REJIM.anahtar === anahtar) REJIM.veri = r; })
     // hesaplanamadi: hesap sunucuda denendi ve başarısız oldu (ağ hatası / zaman aşımı değil)
-    .catch((e) => { if (REJIM.anahtar === anahtar) REJIM.veri = { hata: true, hesaplanamadi: e.durum >= 500 || e.durum === 422 }; })
+    .catch(async (e) => {
+      // Çözücü yakınsamasa da sınıf bellidir: östenitik çelik A1/A3 dönüşümü varmış gibi gösterilmez
+      const sinif = kaynak.id == null ? null : await apiIstek(`/api/v1/steels/${kaynak.id}`).then((c) => c.steel_class, () => null);
+      if (REJIM.anahtar !== anahtar) return;
+      REJIM.veri = { hata: true, hesaplanamadi: e.durum >= 500 || e.durum === 422 };
+      if (DONUSUMSUZ_SINIF.includes(sinif)) Object.assign(REJIM.veri, { mode: 'no_transformation', steel_class: sinif, calphad: {} });
+    })
     .finally(() => { if (REJIM.anahtar === anahtar) { REJIM.bekliyor = false; guncelle(); } });
 }
 /** A1/A3 dönüşümü olmayan rejim aktif mi (östenitik, dupleks, ferritik paslanmaz...) */

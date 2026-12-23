@@ -29,6 +29,7 @@ SINIFLAR = (
     'duplex_stainless',           # 2205
     'semi_austenitic_stainless',  # östenit + martenzit (GOST AM sınıfı)
     'austenitic_other',           # Hadfield (yüksek Mn) gibi paslanmaz olmayan östenitikler
+    'maraging',                   # 18Ni: karbonsuz martenzit + yaşlandırma
     'fe_ni_alloy',                # Fe-Ni (Invar türü, GOST XN35VT ...)
 )
 
