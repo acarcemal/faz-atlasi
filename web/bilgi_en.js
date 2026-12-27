@@ -211,6 +211,7 @@ Tool steels, high-speed steels and stainless steels show secondary hardening; th
     baslik: 'Microstructure',
     html: `
 <p>Draws the structure your steel is expected to have after the selected cooling medium. There are no stored pictures; every pixel is computed on the spot from your input.</p>
+<p><b>In the Phase diagram tab</b> there is no cooling medium: the first picture is the equilibrium structure at the selected point (carbon and temperature), the second is the same alloy after very slow cooling. Shares come from the lever rule. Areas that were austenite turn into pearlite below A1. Weight share is drawn as area; Fe₃C and iron have similar densities, so the difference is small. In hot structures the colours only tell the phases apart. For cast iron (above 2% C) white solidification, without graphite, is assumed.</p>
 <h4>What is calculated and what is schematic?</h4>
 <table>
   <tr><th>Calculation / relation</th><th>Schematic</th></tr>

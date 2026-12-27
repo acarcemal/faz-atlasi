@@ -28,8 +28,19 @@
     return dokmeMi(C, m) ? 'mk.yok.dokme' : null;
   }
 
+  /** Faz diyagramı sekmesi: seçilen noktadaki denge yapısı ve oda sıcaklığına yavaş soğumuş hâli */
+  function dengePlani() {
+    if (KAYNAK.alt) return { engel: 'mk.yok.sinif' };
+    const e = INV.otektoid, l = INV.otektik, v = { wa: e.A, we: e.G, wc: W_CEM, lG: l.G, lL: l.L }, w = st.C;
+    const kur = (T, ad) => { const d = durum(w, T), q = MIKRO.denge(w, { p: d.r.p, oran: Object.fromEntries(d.fazlar.map((f) => [f.f, f.oran])) }, v); return { yer: null, bas: ad, denge: q.liste, yapi: q.tarif.tur, tarif: q.tarif }; };
+    const r = [kur(st.T, t('mk.d.T', { T: fmtT(st.T) }))];
+    // A1 altında yapı artık değişmez: ikinci resim aynısı olurdu
+    if (st.T >= e.T) r.push(kur(e.T - 2, t('mk.d.oda')));
+    return { resimler: r, dengeli: true };
+  }
   /** O anki seçim için çizilecek resimler: [{ yer, yapi, tarif }] ya da { engel } */
   function planCikar() {
+    if (!st.detay) return dengePlani();
     const C = st.C, m = model(), neden = engel(C, m);
     if (neden) return { engel: neden };
     const ps = paslanmazCelik();
@@ -66,6 +77,7 @@
   }
 
   function yapiAdi(q) {
+    if (q.denge) return q.denge.filter(([, p]) => p >= 0.0005).map(([k]) => t('mk.f.' + k)).join(' + ');
     const enCok = q.oran && Math.max(q.oran.ferrit + q.oran.perlit, q.oran.beynit, q.oran.martenzit + q.oran.kalinti);
     return enCok < 0.85 ? t('mk.agirlikli', { ad: yapiAd(q) }) : yapiAd(q);
   }
@@ -77,7 +89,8 @@
     const ad = t('mk.ad.' + (r.tur === 'beynit' ? 'beynit' : r.cita >= 1 ? 'cita' : r.cita > 0 ? 'karisik' : 'plaka'));
     return (r.temper ? t('mk.ad.temper', { ad }) : ad) + (r.delta > 0.01 ? ' + ' + t('mk.ad.delta') : '');
   }
-  function miktar({ tarif, ana: r = tarif, oran }) {
+  function miktar({ tarif, ana: r = tarif, oran, denge }) {
+    if (denge) return denge.filter(([, p]) => p >= 0.0005).map(([k, p]) => `${t('mk.f.' + k)} ${fmtP(p)}`).join(' · ');
     if (oran) return t('mk.karisim', { p: CctKarti.yapiYaz(oran) }) + (r.tur === 'perlit' && !r.kure ? ' · ' + t('mk.p.aralik', { s: fmt(r.aralik, 2) }) : '');
     if (r.tur === 'dubleks') return t('mk.p.ferrit', { o: fmtP(r.ferrit) }) + ' · ' + t('mk.p.ostenit', { o: fmtP(1 - r.ferrit) });
     if (r.tur === 'tane') {
@@ -133,7 +146,7 @@
   const boyut = (s) => Math.max(160, Math.min(560, Math.round((s.cv.clientWidth || 300) * Math.min(window.devicePixelRatio || 1, 2))));
   const anahtar = (s, kaba) => JSON.stringify([s.tarif, st.mikro.zoom, st.mikro.tohum, s.mx, s.my, boyut(s), kaba]);
   function resimCiz(s, kaba) {
-    const g = genislik(), odakK = st.mikro.tohum + s.tarif.tur + (s.tarif.perlit ?? '') + (s.tarif.parcalar || []).map((q) => q.pay + q.tarif.tur);
+    const g = genislik(), odakK = st.mikro.tohum + s.tarif.tur + (s.tarif.duzen ?? s.tarif.perlit ?? '') + (s.tarif.parcalar || []).map((q) => q.pay + q.tarif.tur);
     if (s.odakK !== odakK) { [s.mx, s.my] = MIKRO.odak(s.tarif, st.mikro.tohum); s.odakK = odakK; }
     const lim = (MIKRO.ALAN - g) / 2;
     s.mx = Math.max(-lim, Math.min(lim, s.mx)); s.my = Math.max(-lim, Math.min(lim, s.my));
@@ -263,8 +276,6 @@
 
   /* ---------- kart güncelleme ---------- */
   function guncelleKart(kaba = false) {
-    kutu.hidden = !st.detay;
-    if (kutu.hidden) { buyut(false); return; }
     const o = st.mikro, celik = st.celik ? st.celik.tur + (st.celik.id ?? st.celik.ad) : null;
     if (o.celik !== celik) { o.celik = celik; o.semente = null; }
     const p = planCikar();
@@ -274,7 +285,7 @@
       const r = p.resimler[i];
       s.f.hidden = !r; s.tarif = r ? r.tarif : null; s.ne.hidden = true;
       if (!r) return;
-      const ad = yapiAdi(r), yer = r.yer ? t('mk.yer.' + r.yer) : '';
+      const ad = yapiAdi(r), yer = r.bas || (r.yer ? t('mk.yer.' + r.yer) : '');
       s.ad.textContent = yer ? `${yer}: ${ad}` : ad[0].toLocaleUpperCase(YEREL) + ad.slice(1);
       s.alt.textContent = miktar(r);
       s.cv.setAttribute('aria-label', t('mk.aria', { yer: yer || t('kart.mikro'), ad }));
@@ -289,7 +300,7 @@
     parca.kure.hidden = !p.kure; giris.kure.checked = o.kure;
     parca.oklar.hidden = !o.buyuk; giris.oklar.checked = o.oklar;
     giris.buyut.textContent = t(o.buyuk ? 'mk.kucult' : 'mk.buyut');
-    parca.not.textContent = t('mk.not') + (p.sementeAcik ? ' ' + t('mk.not.semente') : '') + (p.pas ? ' ' + t(p.pas.sinif === 'duplex_stainless' ? 'mk.not.dubleks' : 'mk.not.pas', { T: fmt(p.resimler[0].tarif.T, 0) })
+    parca.not.textContent = p.dengeli ? t('mk.not.denge') : t('mk.not') + (p.sementeAcik ? ' ' + t('mk.not.semente') : '') + (p.pas ? ' ' + t(p.pas.sinif === 'duplex_stainless' ? 'mk.not.dubleks' : 'mk.not.pas', { T: fmt(p.resimler[0].tarif.T, 0) })
       + (p.resimler[0].tarif.dokum && p.resimler[0].tarif.matris === 'ostenit' ? ' ' + t('mk.not.dokum') : '')
       + (p.resimler[0].tarif.sigma > 0.005 ? ' ' + t('mk.not.sigma', { o: fmtP(p.resimler[0].tarif.sigma) }) : '') : '');
     planla(kaba, kaba ? 0 : 60);
@@ -298,7 +309,7 @@
     if (st.mikro.buyuk === acik && kutu.classList.contains('buyuk-mod') === acik) return;
     st.mikro.buyuk = acik; kutu.classList.toggle('buyuk-mod', acik);
     sekil.forEach((s) => { s.f.classList.toggle('oklu', acik && st.mikro.oklar); s.cizilen = ''; }); kareYaz();
-    if (st.detay) guncelleKart();
+    guncelleKart();
   }
   giris.zoom.oninput = () => { st.mikro.zoom = +giris.zoom.value; guncelleKart(true); };
   giris.temper.oninput = () => { const T = +giris.temper.value; st.mikro.temper = T > TEMPER_AZ ? T : 0; guncelleKart(true); };
@@ -328,7 +339,7 @@
   }
 
   KANCA.panel.push(() => guncelleKart());
-  if (st.detay) guncelleKart();   // dil değişiminde ısıl işlem modu bu dosyadan önce açılmış olabilir
+  guncelleKart();
   /** Denetim için: seçili durumun planı */
   MIKRO.plan = planCikar;
 })();

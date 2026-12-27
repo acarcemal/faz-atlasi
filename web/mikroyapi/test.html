@@ -7,6 +7,7 @@
 <script src="model.js"></script>
 <script src="paslanmaz.js"></script>
 <script src="cizim.js"></script>
+<script src="../veri/fe_c.js"></script>
 <script>
 'use strict';
 const S = [];
@@ -137,6 +138,25 @@ if (MIKRO.olc) {
   for (const C of [.6, 1.0]) dene(`çizim sementit ağı C${C}`, () => { const t = MIKRO.tarif('perlitKaba', g(C)); return arada(MIKRO.olc(t, 3).perlit - t.perlit, -.02, .02); });
   for (const C of [.3, .6, .7, .8, .9, 1.0]) for (const tohum of [3, 8]) dene(`çizim kalıntı östenit C${C} tohum${tohum}`, () => { const t = MIKRO.tarif('martenzit', g(C)); return arada(MIKRO.olc(t, tohum).ostenit - t.kalinti, -.02, .02); });
   dene('çıta payı karbonla azalır', () => { let o = 2; for (const C of [.6, .7, .8, .9, 1]) { const c = MIKRO.tarif('martenzit', g(C)).cita; if (c >= o) return `C=${C}`; o = c; } return o === 0 || o; });
+  // ---- faz diyagramı sekmesi: çizilen faz alanı = kaldıraç kuralı ----
+  const FD = FE_C_DATA, IV = FD.invariants, dv = { wa: IV.otektoid.A, we: IV.otektoid.G, wc: FD.meta.W_Fe3C, lG: IV.otektik.G, lL: IV.otektik.L };
+  const nokta = (w, T) => { const r = FD.rows.reduce((a, b) => (Math.abs(b.T - T) < Math.abs(a.T - T) ? b : a)).r.find((q) => w >= q.x[0] && w <= q.x[1]), [a, b] = r.x; return { p: r.p, oran: r.p.length === 1 ? { [r.p[0]]: 1 } : { [r.p[0]]: (b - w) / (b - a), [r.p[1]]: (w - a) / (b - a) } }; };
+  for (const [w, T, p] of [[.2, 800, 'AG'], [.6, 735, 'AG'], [1.2, 780, 'GC'], [2, 1000, 'GC'], [.1, 1500, 'DL'], [.12, 1490, 'DG'], [1.5, 1350, 'GL'], [3, 1200, 'GL'], [5.5, 1160, 'LC'], [3, 1100, 'GC'], [3, 800, 'GC'], [4.38, 1100, 'GC'], [5.5, 1100, 'GC'], [5.5, 800, 'GC'], [.8, 1000, 'G'], [.05, 1500, 'D'], [.01, 700, 'A'], [3, 1500, 'L']])
+    for (const tohum of [1, 4]) dene(`diyagram ${w} C ${T} °C tohum${tohum}`, () => {
+      const n = nokta(w, T); if ([...n.p].sort().join('') !== [...p].sort().join('')) return `bölge ${n.p}`;
+      const q = MIKRO.denge(w, n, dv), o = MIKRO.olc(q.tarif, tohum), ad = { A: 'ferrit', G: 'ostenit', D: 'delta', L: 'sivi', C: 'sementit' };
+      for (const k of n.p) { const r = arada(o[ad[k]] - n.oran[k], -.025, .025); if (r !== true) return `${k}: ${r}`; }
+      return Math.abs(q.liste.reduce((s, [, x]) => s + x, 0) - 1) < 1e-6 || 'paylar 1 etmiyor';
+    });
+  for (const [w, bek] of [[.2, { perlit: (.2 - dv.wa) / (dv.we - dv.wa) }], [.45, { perlit: (.45 - dv.wa) / (dv.we - dv.wa) }], [1.2, { sementit: (1.2 - dv.we) / (dv.wc - dv.we) }], [3, { perlit: (dv.wc - 3) / (dv.wc - dv.we) }], [4.38, { perlit: (dv.wc - 4.38) / (dv.wc - dv.we) }], [5.5, { perlit: (dv.wc - 5.5) / (dv.wc - dv.we) }]])
+    dene(`diyagram yavaş soğumuş ${w} C`, () => { const o = MIKRO.olc(MIKRO.denge(w, nokta(w, 600), dv).tarif, 2); for (const k in bek) { const r = arada(o[k] - bek[k], -.025, .025); if (r !== true) return `${k}: ${r}`; } return true; });
+  dene('diyagramın her yerinde yapı var, resimdeki her grup anahtarda', () => {
+    const c = document.createElement('canvas'); c.width = c.height = 48;
+    for (let T = 420; T <= 1590; T += 65) for (let w = 0; w < 6.6; w += .33) {
+      const q = MIKRO.denge(w, nokta(w, T), dv), g = MIKRO.gruplar(q.tarif); MIKRO.ciz(c, q.tarif, { genislik: 57, mx: 0, my: 0, tohum: 1 });
+      for (const y of new Set(MIKRO.harita(c))) { const p = Object.values(MIKRO.GRUP).flat()[y]; if (p !== 'sinir' && !g.some((k) => MIKRO.GRUP[k].includes(p))) return `${w.toFixed(2)} C ${T} °C: ${p} anahtarda yok`; }
+    } return true;
+  });
   dene('aynı tohum aynı resim, farklı tohum farklı', () => {
     const al = (tohum) => { const c = document.createElement('canvas'); c.width = c.height = 64; MIKRO.ciz(c, MIKRO.tarif('martenzit', g(.8)), { genislik: 40, mx: 0, my: 0, tohum }); return c.toDataURL(); };
     const a = al(1); al(2); return (a === al(1) && a !== al(2)) || 'uyuşmadı';

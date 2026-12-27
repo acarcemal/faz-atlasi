@@ -10,19 +10,20 @@ const PANELLER = [
   { k: 'sogu', kartlar: ['kSogu'], isil: true },
   { k: 'cct', kartlar: ['kCct'], isil: true },
   { k: 'temper', kartlar: ['kTemper'], isil: true },
-  { k: 'mikro', kartlar: ['kMikro'], isil: true },
+  { k: 'mikro', kartlar: ['kMikro'] },
   { k: 'kristal', kartlar: ['kKafes'] },
   { k: 'nokta', kartlar: ['kBolge', 'kOran', 'kKritik', 'kYatay', 'kYapi'] },
 ];
-const PANEL_ANAHTAR = 'fec-paneller-v2';
+const PANEL_ANAHTAR = 'fec-paneller-v3';
 const DAR = window.matchMedia('(max-width: 760px)');   // telefon: aynı anda tek panel
 /* Her modun açık panelleri ayrı hatırlanır; sıra açılış sırasıdır (telefonda sonuncusu görünür) */
 const acikPaneller = (() => {
-  const v = { isil: ['kristal', 'mikro', 'temper', 'cct', 'sogu', 'islem'], faz: ['kristal', 'nokta'] };
+  const v = { isil: ['kristal', 'mikro', 'temper', 'cct', 'sogu', 'islem'], faz: ['mikro', 'kristal', 'nokta'] };
   try {
     let k = JSON.parse(localStorage.getItem(PANEL_ANAHTAR));
+    if (!k && (k = JSON.parse(localStorage.getItem('fec-paneller-v2'))) && Array.isArray(k.faz)) k.faz = ['mikro', ...k.faz];   // mikroyapı faz diyagramı sekmesine de geldi
     if (!k && (k = JSON.parse(localStorage.getItem('fec-paneller-v1')))) {   // eskiden tek panel olan Soğuma dörde bölündü, kristal yeni
-      for (const m in k) if (Array.isArray(k[m])) k[m] = ['kristal', ...k[m].flatMap((x) => (x === 'sogu' ? ['mikro', 'temper', 'cct', 'sogu'] : [x]))];
+      for (const m in k) if (Array.isArray(k[m])) k[m] = [...(m === 'faz' ? ['mikro'] : []), 'kristal', ...k[m].flatMap((x) => (x === 'sogu' ? ['mikro', 'temper', 'cct', 'sogu'] : [x]))];
     }
     for (const m in v) if (k && Array.isArray(k[m])) v[m] = k[m].filter((x) => PANELLER.some((p) => p.k === x && (m === 'isil' || !p.isil)));
   } catch (e) { /* gizli pencere ya da bozuk kayıt */ }
@@ -194,7 +195,7 @@ async function svgKaydet(svg, ad) {
   } finally { URL.revokeObjectURL(url); }
 }
 new MutationObserver(mikroYerlestir).observe($('kMikro'), { attributes: true, attributeFilter: ['class'] });
-if (st.mikro.buyuk && st.detay) $('kMikro').classList.add('buyuk-mod');   // dil değişiminden önce büyüktü
+if (st.mikro.buyuk) $('kMikro').classList.add('buyuk-mod');   // dil değişiminden önce büyüktü
 
 /* ---------- araç çubuğu ---------- */
 /* Basınca hiçbir şey değiştirmeyecek görünüm ve yakınlaştırma düğmeleri soluk ve kapalı durur */
@@ -248,7 +249,7 @@ const KOMUTLAR = [
   ...BANTLAR.map((b) => ({ ad: t('komut.bant', { ad: b.ad }), calistir: isilde(() => { st.bant[b.k] = !st.bant[b.k]; st.katman.bant = true; guncelle(); }) })),
   ...KATMANLAR.filter((k) => k.k !== 'emp').map((k) => ({ ad: k.ad, calistir: () => { st.katman[k.k] = !st.katman[k.k]; guncelle(); } })),
   ...Object.keys(GORUNUM).map((g) => ({ ad: t('komut.gorunum', { ad: t('gorunum.' + g) }), uygun: () => gecerliGorunumler().includes(g), calistir: () => gorunumUygula(g) })),
-  { ad: t('komut.mikro'), calistir: isilde(() => { panelAc('mikro'); if (!mikroBuyuk()) mikroDugme.click(); }) },
+  { ad: t('komut.mikro'), calistir: () => { panelAc('mikro'); if (!mikroBuyuk()) mikroDugme.click(); } },
   { ad: t('bul.baslik'), calistir: () => BUL.ac(), her: true },
   ...BUL.kelimeler.map((k) => ({ ad: `${t('bul.baslik')}: ${t('bul.k.' + k)}`, calistir: () => BUL.ac(k), her: true })),
   { ad: t('komut.kaydet'), calistir: () => document.querySelector('[data-alet="kaydet"]').click() },
