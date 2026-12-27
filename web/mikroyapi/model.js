@@ -6,6 +6,11 @@
      { tur: 'beynit', temper: °C|null, karbur: 0..1 }
      { tur: 'tane', matris: 'ostenit'|'ferrit', ferrit: δ payı, ada: martenzit adacığı payı, karbur: 0..1, sigma: 0..1, dokum: bool }
      { tur: 'dubleks', ferrit: 0..1, dokum: bool }
+   Faz diyagramındaki (sıcak) yapılar, denge():
+     { tur: 'perlit', pro: 'ferrit'|'sementit'|'ostenit', perlit: 0..1, dolgu: 'ostenit'|'delta' }  perlitin yerinde henüz dönüşmemiş faz
+     { tur: 'tane', matris, sicak: true, delta0: bool }
+     { tur: 'dokme', bir: 'ostenit'|'perlit'|'delta'|'sementit'|null, pay: birincil payı, zemin: 'sivi'|'ledeburit', ic: ledeburitteki
+       östenit/perlit payı, icFaz: 'ostenit'|'perlit' }
    Paslanmazda martenzit tarifine delta (δ-ferrit payı) eklenir; bütün tariflerde T: payların hesaplandığı sıcaklık. */
 const MIKRO = (() => {
   const C_FE3C = 6.67, C_ALFA = 0.01;
@@ -89,6 +94,44 @@ const MIKRO = (() => {
     return { tur: 'martenzit', kalinti: temper ? ky * (1 - yumusak(230, 320, temper)) : ky, kalintiSu: ky, cita, temper, karbur: cikan, kalan: g.kalan || 0 };
   }
 
+  /* ---------- Fe–Fe₃C diyagramındaki nokta: denge yapısı ---------- */
+  /** w: karbon (%), n: { p: bölgedeki fazlar, oran: { faz: pay } }, v: { wa, we, wc: ötektoid; lG, lL: ötektik karbonları }.
+      Paylar kaldıraç kuralıdır. A1 altında östenitin yerini perlit alır (paylar A1'in hemen altındaki değerler).
+      → { tarif, liste: [[sözlük adı, pay]] } */
+  function denge(w, n, v) {
+    const f = (k) => n.oran[k] || 0, var_ = (...k) => k.length === n.p.length && k.every((x) => n.p.includes(x)), aralik = lamelAraligi(DT.perlitKaba);
+    const tek = { A: ['ferrit', false], D: ['ferrit', true], G: ['ostenit', false] };
+    const dokme = (bir, pay, zemin, ic = 0, icFaz = null) => ({ tur: 'dokme', duzen: (bir === 'sementit' ? 'levha' : 'dendrit') + zemin, bir: pay > 0.0005 ? bir : null, pay, zemin, ic, icFaz, aralik });
+    if (n.p.length === 1) {
+      const k = n.p[0];
+      if (k === 'L') return { tarif: dokme(null, 0, 'sivi'), liste: [['L', 1]] };
+      if (k === 'C') return { tarif: dokme('sementit', 1, 'ledeburit', 0.5, 'perlit'), liste: [['C', 1]] };
+      return { tarif: { tur: 'tane', matris: tek[k][0], sicak: true, delta0: tek[k][1], ferrit: 0, ada: 0, karbur: 0 }, liste: [[k, 1]] };
+    }
+    if (var_('L', 'C')) return { tarif: dokme('sementit', f('C'), 'sivi'), liste: [['birC', f('C')], ['L', f('L')]] };
+    if (n.p.includes('L')) { const k = n.p.find((x) => x !== 'L'); return { tarif: dokme(k === 'D' ? 'delta' : 'ostenit', f(k), 'sivi'), liste: [[k, f(k)], ['L', f('L')]] }; }
+    const kenar = (pro, pay, dolgu) => ({ tur: 'perlit', duzen: 'kenar', pro, perlit: 1 - pay, dolgu, aralik, kure: false, karbur: 0 });
+    // soğuyunca en az %30 perlit kalacaksa ferrit her sıcaklıkta aynı tane sınırlarında durur: sıcak ve soğuk resim aynı yeri gösterir
+    const son = (w - v.wa) / (v.we - v.wa), yerinde = son >= 0.3 && son < 1 ? { yerinde: true } : {};
+    if (var_('A', 'G')) return { tarif: { ...kenar('ferrit', f('A'), 'ostenit'), ...yerinde }, liste: [['A', f('A')], ['G', f('G')]] };
+    if (var_('D', 'G')) return { tarif: kenar('ostenit', f('G'), 'delta'), liste: [['D', f('D')], ['G', f('G')]] };
+    const soguk = var_('A', 'C');
+    if (w > v.lG) {
+      // birincil faz ve ledeburit ötektikte ayrılır; soğurken östenitten çıkan Fe₃C ledeburitin Fe₃C'üne eklenir
+      const g0 = (v.wc - w) / (v.wc - v.lG), g = soguk ? (v.wc - w) / (v.wc - v.we) : f('G'), ic = soguk ? 'perlit' : 'ostenit';
+      if (w < v.lL) {
+        const bir = kirp((v.lL - w) / (v.lL - v.lG)) * g / g0;
+        return { tarif: dokme(ic, bir, 'ledeburit', kirp((g - bir) / (1 - bir)), ic), liste: [[soguk ? 'birP' : 'birG', bir], ['ledeburit', 1 - bir]] };
+      }
+      const bir = kirp((w - v.lL) / (v.wc - v.lL));
+      return { tarif: dokme('sementit', bir, 'ledeburit', bir < 1 ? kirp(g / (1 - bir)) : 0, ic), liste: [['birC', bir], ['ledeburit', 1 - bir]] };
+    }
+    if (!soguk) return { tarif: kenar('sementit', f('C'), 'ostenit'), liste: [['agC', f('C')], ['G', f('G')]] };
+    if (w <= v.wa) return { tarif: { tur: 'tane', matris: 'ferrit', sicak: true, delta0: false, ferrit: 0, ada: 0, karbur: 0 }, liste: [['A', f('A')], ['terC', f('C')]] };
+    const hipo = w < v.we, perlit = hipo ? (w - v.wa) / (v.we - v.wa) : (v.wc - w) / (v.wc - v.we), pro = 1 - perlit < 0.005 ? null : hipo ? 'ferrit' : 'sementit';
+    return { tarif: { tur: 'perlit', pro, perlit: pro ? perlit : 1, aralik, kure: false, karbur: 0, ...(hipo ? yerinde : {}) }, liste: pro ? [[hipo ? 'proA' : 'agC', 1 - perlit], ['perlit', perlit]] : [['perlit', 1]] };
+  }
+
   /* ---------- paslanmaz çelikler ---------- */
   const PAS_SINIF = ['austenitic_stainless', 'fe_ni_alloy', 'semi_austenitic_stainless', 'ferritic_stainless', 'martensitic_stainless', 'duplex_stainless'];
   const KARBUR = ['C', 'K7', 'K23', 'K6', 'MC', 'M2C'];
@@ -150,5 +193,5 @@ const MIKRO = (() => {
     return sinif !== 'fe_ni_alloy' && dusuk && ms(g.C || 0, g) > 100 ? mart(1075) : tane(1075, 'ostenit');
   }
 
-  return { PAS_SINIF, dubleksFerrit, dokumFerrit, kararliKarbur, pasOstenit, pasYumusar, paslanmaz, ms, kmKatsayi, kalinti, sogumaDurumu, otektoid, perlitPay, cozunen, lamelAraligi, tarif, yumusak, kirp };
+  return { PAS_SINIF, dubleksFerrit, dokumFerrit, kararliKarbur, pasOstenit, pasYumusar, paslanmaz, ms, kmKatsayi, kalinti, sogumaDurumu, otektoid, perlitPay, cozunen, lamelAraligi, tarif, denge, yumusak, kirp };
 })();

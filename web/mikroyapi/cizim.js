@@ -74,6 +74,7 @@
     sinir: ['sinir'], ferrit: ['ferrit'], perlit: ['perlit', 'perlitF', 'perlitC'], sementit: ['sementit'], karbur: ['karbur'],
     cita: ['cita'], plaka: ['plaka'], kalinti: ['kalinti', 'film'], ayrisan: ['ayrisan'], cokelti: ['cokelti'],
     beynit: ['beynit', 'beynitF', 'beynitC'], ostenit: ['ostenit'], ikiz: ['ikiz'], delta: ['delta'], ada: ['ada'], dubleksF: ['dubleksF'],
+    sivi: ['sivi'], deltaT: ['deltaT'], birincilC: ['birincilC'], ledeburit: ['ledeburit', 'ledeburitC', 'ledeburitG'],
   };
   const PARCA = Object.values(GRUP).flat(), Y = Object.fromEntries(PARCA.map((p, i) => [p, i]));
   const GRUBU = PARCA.map((p) => Object.keys(GRUP).find((g) => GRUP[g].includes(p)));
@@ -114,9 +115,13 @@
     renk(a + (224 - 160 * l - a) * coz, b + (216 - 160 * l - b) * coz, c + (198 - 148 * l - c) * coz);
     YER = coz < 0.5 ? Y.perlit : l > 0.5 ? Y.perlitC : Y.perlitF;
   }
+  /* Diyagramdaki sıcak yapılar: o sıcaklıkta dağlanmış fotoğraf olmaz, renkler fazları ayırmak içindir */
+  const sicakG = (id) => { const k = 16 * (H(id, 1, 47) - 0.5); renk(198 + k, 168 + k, 122 + k); SINIF = 'ostenit'; YER = Y.ostenit; };
+  const sicakD = (id) => { const k = 12 * (H(id, 1, 40) - 0.5); renk(222 + k, 226 + k, 226 + k); SINIF = 'delta'; YER = Y.deltaT; };
   function hazirPerlit(t) {
     const wx = (x, y) => x + 1.6 * gur(x / 7, y / 7, 31), wy = (x, y) => y + 1.6 * gur(x / 7, y / 7, 32);
-    const ferrit = (id) => { const k = 12 * (H(id, 1, 40) - 0.5); renk(233 + k, 227 + k, 212 + k); YER = Y.ferrit; };
+    const ferrit = (id) => { if (t.pro === 'ostenit') { sicakG(id); return; } const k = 12 * (H(id, 1, 40) - 0.5); renk(233 + k, 227 + k, 212 + k); SINIF = 'ferrit'; YER = Y.ferrit; };
+    const dolgu = t.dolgu === 'delta' ? sicakD : sicakG;
     const sinir = (guc, yari, px) => { const c = cizgi(V.kenar, yari, px); if (c > 0.4) YER = Y.sinir; kar(110, 98, 84, guc * c); };
     if (t.kure) {
       // küreselleşmiş: ferrit taneleri içinde küresel karbür
@@ -126,14 +131,14 @@
         iriKarbur(x, y, 0.32, t.karbur, 45, px);
       } };
     }
-    if (t.pro === 'ferrit' && t.perlit < 0.5) {
+    if (t.pro && t.pro !== 'sementit' && t.perlit < 0.5 && !t.yerinde) {
       // ferrit çoğunlukta: perlit ferrit tanelerinin birleşim yerlerinde
       const skor = (x, y) => { voro(wx(x, y), wy(x, y), FERRIT, 11); return V.F3 - V.F1 - 0.2 * H(V.uc, 5, 33) + 0.07 * gur(x / 3, y / 3, 34); };
       const esik = esikBul(skor, t.perlit);
       return { odak: skor, px(x, y, px) {
         const s = skor(x, y);
-        if (s < esik) { SINIF = 'perlit'; perlitRengi(x, y, px, V.id, t.aralik); return; }
-        SINIF = 'ferrit'; ferrit(V.id); sinir(0.75, 0.12, px);
+        if (s < esik) { if (t.dolgu) { dolgu(V.uc); kar(110, 98, 84, 0.6 * (1 - sm(0, 0.02, esik - s))); return; } SINIF = 'perlit'; perlitRengi(x, y, px, V.id, t.aralik); return; }
+        ferrit(V.id); sinir(0.75, 0.12, px);
       } };
     }
     // perlit çoğunlukta: ferrit ya da sementit eski östenit tane sınırını izler
@@ -147,8 +152,9 @@
       const s = skor(x, y), tane = V.id, k = V.kenar;
       if (s < esik) {
         if (sem) { SINIF = 'sementit'; YER = Y.sementit; renk(243, 239, 228); kar(62, 52, 44, 0.75 * kirp(esik / (4 * px)) * (1 - sm(0, Math.max(px, 0.07), esik - s))); return; }
-        SINIF = 'ferrit'; voro(wx(x, y), wy(x, y), 9, 22); ferrit(V.id); sinir(0.7, 0.1, px); return;
+        voro(wx(x, y), wy(x, y), 9, 22); ferrit(V.id); sinir(0.7, 0.1, px); return;
       }
+      if (t.dolgu) { dolgu(tane); sinir(0.75, 0.12, px); kar(110, 98, 84, 0.6 * (1 - sm(0, Math.max(0.12, px), s - esik))); return; }
       SINIF = 'perlit'; voro(wx(x, y), wy(x, y), 13, 23);
       perlitRengi(x, y, px, (tane ^ Math.imul(V.id, 31)) | 0, t.aralik);
       if (!t.pro) kar(70, 60, 50, 0.4 * cizgi(k, 0.08, px));
@@ -307,11 +313,11 @@
     const ost = t.matris === 'ostenit', skor = bantSkor(t, 3, 81), az = ost ? t.ferrit : t.ada || 0, esik = az > 0.002 ? esikBul(skor, az) : -Infinity;
     return { px(x, y, px) {
       if (ost) {
-        ostenitTanesi(x, y, px, 34, 84);
+        ostenitTanesi(x, y, px, 34, 84); if (t.sicak) kar(186, 146, 88, 0.42);
         const s = skor(x, y); if (s < esik) { SINIF = 'ferrit'; YER = Y.delta; renk(112, 100, 90); }
       } else {
         voro(x + 1.4 * gur(x / 8, y / 8, 31), y + 1.4 * gur(x / 8, y / 8, 32), 28, 11);
-        const k = 14 * (H(V.id, 1, 40) - 0.5); renk(228 + k, 223 + k, 210 + k); SINIF = 'ferrit'; const c = cizgi(V.kenar, 0.13, px); YER = c > 0.4 ? Y.sinir : Y.ferrit; kar(84, 74, 64, 0.8 * c);
+        const k = 14 * (H(V.id, 1, 40) - 0.5); renk(228 + k, 223 + k, 210 + k); SINIF = 'ferrit'; YER = Y.ferrit; if (t.delta0) sicakD(V.id); const c = cizgi(V.kenar, 0.13, px); if (c > 0.4) YER = Y.sinir; kar(84, 74, 64, 0.8 * c);
         if (skor(x, y) < esik) { SINIF = 'martenzit'; YER = Y.ada; const q = 8 * gur(x / 1.2, y / 0.6, 89); renk(150 + q, 138 + q, 122 + q); }
       }
       if (t.karbur > 0.0005) iriKarbur(x, y, 0.32, t.karbur, 45, px);
@@ -325,6 +331,50 @@
       if (s < esik) { SINIF = 'ferrit'; YER = Y.dubleksF; const k = 8 * gur(x / 9, y / 9, 88); renk(158 + k, 122 + k, 88 + k); return; }
       ostenitTanesi(x, y, px, 16, 91); kar(244, 238, 226, 0.82); kar(70, 52, 40, 0.5 * (1 - sm(0, 0.05, s - esik)));
     } };
+  }
+
+  /* ---------- sıvı içinde katı, dökme demir: birincil dendrit ya da Fe₃C levhası + sıvı ya da ledeburit ---------- */
+  const DEN = 27;
+  function hazirDokme(t) {
+    const levha = t.bir === 'sementit';
+    // dendrit: her çekirdekten dört kol; levha: uzun, koşut, kalınlığı değişen şeritler
+    const dendrit = (x, y) => {
+      const a = x + 1.5 * gur(x / 5, y / 5, 101), b = y + 1.5 * gur(x / 5, y / 5, 102);
+      voro(a, b, DEN, 103); const j = V.id % 10007 - 5000, i = (V.id - j - 5000) / 10007 - 5000;
+      const dx = a - (i + 0.5 + 0.8 * (H(i, j, 103) - 0.5)) * DEN, dy = b - (j + 0.5 + 0.8 * (H(i, j, 104) - 0.5)) * DEN, r = Math.hypot(dx, dy), f = Math.atan2(dy, dx) - Math.PI * H(V.id, 1, 105);
+      return r * (1 - 0.34 * Math.cos(4 * f)) + 1.1 * Math.cos(r * 1.5) * Math.abs(Math.sin(2 * f)) + 0.8 * gur(x / 2.4, y / 2.4, 106);
+    };
+    const serit = (x, y) => {
+      const a = x + 5 * gur(x / 30, y / 30, 107), b = y + 5 * gur(x / 30, y / 30, 108); voro(a, b, 62, 109);
+      const g = V.id, f = Math.PI * H(g, 1, 110), v = -x * Math.sin(f) + y * Math.cos(f) + 0.5 * gur(x / 9, y / 9, 111), S = 15, n = Math.floor(v / S);
+      return Math.abs(v / S - n - 0.3 - 0.4 * H(n, g, 112)) / (0.35 + 0.9 * H(n, g, 113));
+    };
+    const birSkor = levha ? serit : dendrit, birEsik = t.bir ? esikBul(birSkor, t.pay) : -Infinity;
+    // ledeburit: Fe₃C zemininde yuvarlak ve çubuk biçimli östenit (soğuyunca perlit) adacıkları
+    const ledSkor = (x, y) => {
+      voro(x, y, 21, 114); const f = Math.PI * H(V.id, 1, 115), u = (x * Math.cos(f) + y * Math.sin(f)) / 1.9, v = -x * Math.sin(f) + y * Math.cos(f);
+      voro(u + 0.5 * gur(x / 2, y / 2, 116), v + 0.5 * gur(x / 2, y / 2, 117), 2.9, 118); return V.F1;
+    };
+    const ledEsik = t.zemin === 'ledeburit' ? esikBul(ledSkor, t.ic) : 0;
+    const faz = (ad, x, y, px, id) => { if (ad === 'perlit') { SINIF = 'perlit'; perlitRengi(x, y, px, id, t.aralik); } else if (ad === 'delta') sicakD(id); else sicakG(id); };
+    const birincil = (x, y) => t.bir && birSkor(x, y) < birEsik;
+    return {
+      px(x, y, px) {
+        const s = t.bir ? birSkor(x, y) : Infinity, id = V.id;
+        if (s < birEsik) {
+          if (levha) { SINIF = 'sementit'; YER = Y.birincilC; renk(246, 242, 232); kar(62, 52, 44, 0.8 * (1 - sm(0, Math.max(0.012, px / 9), birEsik - s))); return; }
+          faz(t.bir, x, y, px, id); if (t.bir !== 'perlit') { const c = cizgi(V.kenar, 0.12, px); if (c > 0.4) YER = Y.sinir; kar(90, 78, 64, 0.7 * c); }
+          kar(70, 58, 46, 0.6 * (1 - sm(0, Math.max(0.15, px), birEsik - s))); return;
+        }
+        if (t.zemin === 'sivi') { const k = 7 * gur(x / 14, y / 14, 119); renk(226 + k, 132 + k, 62 + k); SINIF = 'sivi'; YER = Y.sivi; return; }
+        const l = ledSkor(x, y), no = V.id, ayri = sm(1.5, 4, 1.2 / px);
+        if (l < ledEsik) { faz(t.icFaz, x, y, px, no); YER = Y.ledeburitG; kar(62, 52, 44, 0.5 * (1 - sm(0, Math.max(0.03, px / 2.9), ledEsik - l))); }
+        else { SINIF = 'sementit'; YER = Y.ledeburitC; renk(243, 239, 228); }
+        if (ayri < 0.5) YER = Y.ledeburit;
+      },
+      /** Açılışta bakılan yerde birincil payı, bütündekine yakın olsun */
+      odak(x, y) { if (!t.bir) return 0; let n = 0; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) n += birincil(x + i * 6, y + j * 6); return Math.abs(n / 81 - t.pay) + 0.002 * Math.hypot(x, y); },
+    };
   }
 
   /* ---------- karışık yapı: { tur: 'karma', parcalar: [{ pay, tarif }] } ----------
@@ -361,6 +411,7 @@
     else if (t.tur === 'perlit') h = hazirPerlit(t);
     else if (t.tur === 'tane') h = hazirTane(t);
     else if (t.tur === 'dubleks') h = hazirDubleks(t);
+    else if (t.tur === 'dokme') h = hazirDokme(t);
     else if (t.tur === 'martenzit' && t.cita < 1) h = hazirPlaka(t);
     else { const q = { ...t, filmPay: t.kalinti || 0 }; h = { px: (x, y, px) => cita(x, y, px, q) }; }
     if (t.delta > 0.002) {
@@ -482,8 +533,13 @@
   function gruplar(t) {
     const l = [];
     if (t.tur === 'karma') { const k = new Set(t.parcalar.flatMap((q) => gruplar(q.tarif))), sinir = k.delete('sinir'); return sinir ? [...k, 'sinir'] : [...k]; }
+    if (t.tur === 'dokme') {
+      if (t.bir) l.push({ ostenit: 'ostenit', perlit: 'perlit', delta: 'deltaT', sementit: 'birincilC' }[t.bir]);
+      if (t.pay < 0.9995) l.push(t.zemin); return l;
+    }
+    if (t.dolgu) return [t.pro, t.dolgu === 'delta' ? 'deltaT' : 'ostenit', 'sinir'];
     if (t.tur === 'perlit') { if (t.kure || t.pro === 'ferrit' || t.perlit < 0.0005) l.push('ferrit'); if (t.kure) l.push('karbur'); else if (t.perlit >= 0.0005) l.push('perlit'); if (t.pro === 'sementit' && !t.kure) l.push('sementit'); if (l.includes('ferrit')) l.push('sinir'); }
-    else if (t.tur === 'tane') { l.push(...(t.matris === 'ostenit' ? ['ostenit', 'ikiz'] : ['ferrit'])); if (t.ferrit > 0.002) l.push('delta'); if (t.ada > 0.002) l.push('ada'); if (t.karbur > 0.0005) l.push('karbur'); l.push('sinir'); }
+    else if (t.tur === 'tane') { l.push(...(t.matris === 'ostenit' ? ['ostenit', 'ikiz'] : [t.delta0 ? 'deltaT' : 'ferrit'])); if (t.ferrit > 0.002) l.push('delta'); if (t.ada > 0.002) l.push('ada'); if (t.karbur > 0.0005) l.push('karbur'); l.push('sinir'); }
     else if (t.tur === 'dubleks') l.push('dubleksF', 'ostenit', 'ikiz', 'sinir');
     else {
       if (t.tur === 'beynit') l.push('beynit');
@@ -502,7 +558,7 @@
     t = parcaTarifi(t, grup);
     const h = hazirla(t, tohum), T = t.temper || 0;
     const g = { sinir: 16, ferrit: 34, perlit: (t.aralik || 0.3) * 16, sementit: 9, karbur: 4, cita: 7, plaka: 9, kalinti: t.cita < 1 ? 8 : 3, ayrisan: 8,
-      cokelti: T < 400 ? 0.7 : 2.4, beynit: 5, ostenit: 44, ikiz: 26, delta: 24, ada: 24, dubleksF: 34 }[grup];
+      cokelti: T < 400 ? 0.7 : 2.4, beynit: 5, ostenit: 44, ikiz: 26, delta: 24, ada: 24, dubleksF: 34, sivi: 40, deltaT: 40, birincilC: 30, ledeburit: 13 }[grup];
     const ic = PARCA.map((p) => GRUP[grup].includes(p)), px = g / canvas.width, hedef = ['perlit', 'cita', 'beynit'].includes(grup) ? 1 : 0.55;
     let en = Infinity, yer = null;
     for (let k = 0, bulunan = 0; k < 2500 && bulunan < 40; k++) {
@@ -526,7 +582,7 @@
   function olc(t, tohum) {
     const h = hazirla(t, tohum), s = {}; let n = 0;
     for (let y = -78; y < 78; y += .4) for (let x = -78; x < 78; x += .4) { h.px(x, y, .2); s[SINIF] = (s[SINIF] || 0) + 1; n++; }
-    const o = { perlit: 0, ferrit: 0, sementit: 0, ostenit: 0, martenzit: 0, beynit: 0 };
+    const o = { perlit: 0, ferrit: 0, sementit: 0, ostenit: 0, martenzit: 0, beynit: 0, delta: 0, sivi: 0 };
     for (const k in s) o[k] = s[k] / n;
     return o;
   }

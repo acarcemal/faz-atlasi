@@ -208,6 +208,7 @@ Takım çeliği, hız çeliği ve paslanmazda ikincil sertleşme olur; bu hesap 
     baslik: 'Mikroyapı',
     html: `
 <p>Seçtiğin çeliğin bu soğutma ortamında alacağı yapıyı çizer. Hazır resim yoktur; her piksel, seçtiğin değerlere göre o an hesaplanır.</p>
+<p><b>Faz diyagramı sekmesinde</b> soğutma ortamı yoktur: ilk resim seçtiğin noktadaki (karbon ve sıcaklık) denge yapısı, ikincisi o alaşımın çok yavaş soğumuş hâlidir. Paylar kaldıraç kuralındandır. Östenitin durduğu yer A1'in altında perlite döner. Ağırlık payı resimde alan olarak çizilir; Fe₃C ile demirin yoğunluğu yakın olduğu için fark küçüktür. Sıcak yapılarda renkler yalnızca fazları ayırmak içindir. Dökme demirde (%2'den çok C) beyaz, yani grafitsiz katılaşma varsayılır.</p>
 <h4>Ne hesaptan geliyor, ne temsili?</h4>
 <table>
   <tr><th>Hesap / bağıntı</th><th>Temsili</th></tr>
