@@ -17,14 +17,14 @@ window.YuzeyEkrani = (() => {
     'ys.taban': ['Parçanın başlangıç hâli', 'Starting condition'], 'ys.normalize': ['Normalize', 'Normalized'], 'ys.islah': ['Islah edilmiş', 'Quenched & tempered'], 'ys.tabanHV': ['Başlangıç sertliği', 'Starting hardness'],
     'ys.d.karburleme': ['Sertleşme derinliği (550 HV)', 'Case depth (550 HV)'], 'ys.d.isitma': ['Sertleşme derinliği (yüzey sertliğinin {o}’ine, {hv} HV’ye kadar)', 'Hardening depth (down to {o} of surface hardness, {hv} HV)'],
     'ys.boydan': ['Boydan boya sert', 'Hard right through'], 'ys.boydan.a': ['Çekirdek de sınır sertliğin üstünde: ayrı bir yüzey tabakası yok.', 'The core is above the limit too: there is no separate case.'],
-    'ys.yok': ['Sertleşmedi', 'Not hardened'],
+    'ys.d.yok': ['Sertleşme derinliği', 'Hardened depth'], 'ys.yok': ['Sertleşmedi', 'Not hardened'],
     'ys.yuzeyHV': ['Yüzey sertliği', 'Surface hardness'], 'ys.cekirdekHV': ['Çekirdek sertliği', 'Core hardness'], 'ys.kd': ['Karbon derinliği ({o} C)', 'Carbon depth ({o} C)'], 'ys.yc': ['Yüzey karbonu', 'Surface carbon'],
     'ys.guc': ['Yüzeye giren güç', 'Power into the surface'], 'ys.girilen': ['girilen değer', 'as entered'], 'ys.yaklasik': ['yaklaşık {h} HRC', 'about {h} HRC'],
     'ys.menevis': ['Sertlikler menevişten öncedir; meneviş yapınca düşer.', 'Hardness is before tempering; tempering lowers it.'],
     'ys.guvenilmez': ['Aşağıdaki uyarı yüzünden bu sayılara güvenme.', 'Do not rely on these numbers because of the warning below.'],
     'ys.alevNot': ['Alev hesabı ölçümle sınanmadı; hata payı bilinmiyor.', 'The flame calculation has not been checked against measurements; its error is unknown.'],
-    'ys.g.hv': ['Sertlik', 'Hardness'], 'ys.g.hvNot': ['HV · gölge: beklenen aralık', 'HV · shading: expected range'], 'ys.g.c': ['Karbon', 'Carbon'], 'ys.g.cNot': ['ağırlıkça %', 'wt. %'],
-    'ys.g.t': ['Isıtmada görülen en yüksek sıcaklık', 'Highest temperature reached during heating'], 'ys.g.tNot': ['°C', '°C'], 'ys.eksen': ['Yüzeyden derinlik, mm', 'Depth below surface, mm'],
+    'ys.g.hv': ['Sertlik (HV)', 'Hardness (HV)'], 'ys.g.c': ['Karbon (ağırlıkça %)', 'Carbon (wt%)'],
+    'ys.g.t': ['Isıtmada görülen en yüksek sıcaklık (°C)', 'Highest temperature reached during heating (°C)'], 'ys.eksen': ['Yüzeyden derinlik, mm', 'Depth below surface, mm'],
     'ys.derinlik': ['Derinlik seç', 'Pick a depth'], 'ys.kesit': ['Parçanın neresi?', 'Where in the part?'], 'ys.kesitAria': ['Parçanın üç boyutlu kesiti, sertliğe göre boyalı; oklar üç mikroyapının alındığı yeri gösterir', 'Three-dimensional section of the part coloured by hardness; arrows show where the three structures are from'],
     'ys.3b.buyutulmus': ['Yüzeyin büyütülmüşü', 'Surface layer, enlarged'], 'ys.3b.duz': ['Bu parçada sertlik dıştan içe neredeyse aynı; o yüzden renk değişmiyor.', 'In this part the hardness is nearly the same from surface to core, so the colour does not change.'], 'ys.3b.dis': ['dış yüzey', 'outer surface'], 'ys.3b.iceri': ['içeri', 'inward'], 'ys.3b.gercek': ['Gerçek oranlarıyla', 'True proportions'],
     'ys.3b.not': ['Taralı gri yer parçanın dış yüzeyi, renkli yer kesilince görünen içidir. Sarı çerçeve, parçadan alınıp solda büyütülen dilimdir. Numaralar üç resmin alındığı yerdir; kesik çizgi sertlik derinliğidir. Dilime basarak derinlik seçebilirsin.', 'The hatched grey area is the outside of the part; the coloured area is the inside, seen after cutting. The yellow frame is the slice enlarged on the left. Numbers show where the three pictures are from; the dashed line is the case depth. Press the slice to pick a depth.'],
@@ -102,7 +102,8 @@ window.YuzeyEkrani = (() => {
     for (const [p, e] of s.etiket) if (!kalan.has(p)) e.remove();
   }
 
-  function kur(kutu, { oner = null, ayar = null } = {}) {
+  /** bilgi(baslik, html): bilgi penceresini açar; verilmezse bilgi düğmeleri çıkmaz */
+  function kur(kutu, { oner = null, ayar = null, bilgi = null } = {}) {
     const st = { yontem: 'karburleme', tip: 'silindir', taban: 'normalize', dif: false, x: null,
       boy: 25, kT: 925, kSure: 4, kCp: 0.9, dSure: 1, dCp: 0.75, suT: 840, iT: 1000, iSure: 2, f: 100, tabanHV: 300,
       ortam: { karburleme: 'yag', induksiyon: 'polimer', alev: 'su' }, sure: { induksiyon: 2, alev: 20 } };
@@ -111,37 +112,37 @@ window.YuzeyEkrani = (() => {
 
     const giris = (ad) => { const [k, b, a, c, adim] = ALAN[ad]; return `<label data-alan="${ad}"><span>${k ? t(k) : ''}</span><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-adim="${adim}" value="${sayiMetni(st[ad])}"><i>${b.startsWith('ys.') ? t(b) : b}</i></label>`; };
     const secim = (ad, secenekler, sinif) => `<div class="ortamlar ${sinif}" role="radiogroup" data-secim="${ad}">${secenekler.map((s) => `<label><input type="radio" name="ys-${ad}" value="${s}"><span>${t('ys.' + s)}</span></label>`).join('')}</div>`;
+    const soru = (k, ad) => (bilgi ? `<button type="button" class="bilgi-btn" data-soru="${k}" title="${t('bilgi.hakkinda', { ad })}" aria-label="${t('bilgi.hakkinda', { ad })}">i</button>` : '');
     kutu.classList.add('ys');
     kutu.innerHTML = `
       <div class="ys-sol">
         <div data-r="cizim">
-          <div class="ys-grafik-bas"><b>${t('ys.g.hv')}</b><span class="ys-soluk">${t('ys.g.hvNot')}</span></div>
+          <div class="ys-grafik-bas"><b>${t('ys.g.hv')}</b>${soru('grafik', t('ys.g.hv'))}</div>
           <div class="ys-grafik ys-hv" data-g="hv"></div>
-          <div class="ys-grafik-bas"><b data-r="g2ad"></b><span class="ys-soluk" data-r="g2not"></span></div>
+          <div class="ys-grafik-bas"><b data-r="g2ad"></b></div>
           <div class="ys-grafik" data-g="ikinci"></div>
           <label class="ys-kaydir"><span>${t('ys.derinlik')}</span><input type="range" min="0" max="400" data-r="kay"><b data-r="kayY"></b></label>
           <div class="ys-alt">
-            <div><div class="ys-grafik-bas"><b>${t('ys.kesit')}</b><div class="ys-olcek"><span data-r="olAlt"></span><i></i><span data-r="olUst"></span></div></div><p class="ys-soluk">${t('ys.3b.not')} <b data-r="duz" hidden>${t('ys.3b.duz')}</b></p><div class="ys-3b" data-r="kesit"></div>
-            <div class="ys-grafik-bas"><b>${t('ys.m.baslik')}</b><button type="button" class="kucuk-buton" data-r="buyut" aria-pressed="false">${t('mk.buyut')}</button></div><div class="ys-resimler">${['yuzey', 'secili', 'cekirdek'].map((y, i) => `<figure class="oklu"><div class="ys-ad"><i class="ys-no">${i + 1}</i><b class="mk-ad" data-m="${y}"></b></div><div class="mk-oklu"><div class="mk-cerceve"><canvas width="10" height="10" role="img"></canvas><div class="mk-olcek"><span>20 µm</span><i style="width:0"></i></div></div><svg class="mk-ok" aria-hidden="true"></svg><div class="mk-adlar" aria-hidden="true"></div></div><figcaption><span></span></figcaption></figure>`).join('')}</div>
-            <p class="ys-soluk">${t('ys.m.not')}</p></div>
+            <div><div class="ys-grafik-bas"><b>${t('ys.kesit')}</b>${soru('kesit', t('ys.kesit'))}<div class="ys-olcek"><span data-r="olAlt"></span><i></i><span data-r="olUst"></span></div></div><p class="ys-soluk" data-r="duz" hidden>${t('ys.3b.duz')}</p><div class="ys-3b" data-r="kesit"></div>
+            <div class="ys-grafik-bas"><b>${t('ys.m.baslik')}</b>${soru('mikro', t('ys.m.baslik'))}<button type="button" class="kucuk-buton" data-r="buyut" aria-pressed="false">${t('mk.buyut')}</button></div><div class="ys-resimler">${['yuzey', 'secili', 'cekirdek'].map((y, i) => `<figure class="oklu"><div class="ys-ad"><i class="ys-no">${i + 1}</i><b class="mk-ad" data-m="${y}"></b></div><div class="mk-oklu"><div class="mk-cerceve"><canvas width="10" height="10" role="img"></canvas><div class="mk-olcek"><span>20 µm</span><i style="width:0"></i></div></div><svg class="mk-ok" aria-hidden="true"></svg><div class="mk-adlar" aria-hidden="true"></div></div><figcaption><span></span></figcaption></figure>`).join('')}</div></div>
           </div>
           <div class="ys-cct"><div class="ys-grafik-bas"><b>${t('cct.aria')}</b><span class="ys-soluk" data-r="cctAd"></span></div><p class="ys-soluk" data-r="cctYok"></p><div data-r="cct" id="cctYuzey"></div></div>
           <details class="ys-tablo"><summary>${t('ys.tablo')}</summary><div data-r="tablo"></div></details>
         </div>
-        <p data-r="bos">${t('ys.celikSec')}</p>
+        <p class="ys-bos" data-r="bos">${t('ys.celikSec')}</p>
       </div>
       <div class="ys-sag">
-        <h3>${t('ys.yontem')}</h3>
+        <h3>${t('ys.yontem')}${soru('yontem', t('ys.yontem'))}</h3>
         <div class="ys-bolum">${secim('yontem', ['karburleme', 'induksiyon', 'alev'], 'ys-sekme')}<div data-r="oneri"></div></div>
-        <h3>${t('ys.sonuc')} <span class="ys-soluk" data-r="celikAd"></span></h3>
-        <div class="ys-bolum ys-sonuc" data-r="sonuc" aria-live="polite"></div>
-        <h3>${t('ys.parca')}</h3>
+        <h3>${t('ys.sonuc')}</h3>
+        <div class="ys-bolum"><div class="ys-celik" data-r="celikAd"></div><div class="ys-sonuc" data-r="sonuc" aria-live="polite"></div></div>
+        <h3>${t('ys.parca')}${soru('parca', t('ys.parca'))}</h3>
         <div class="ys-bolum">
           ${secim('tip', ['silindir', 'levha'], 'ys-iki')}
           <div class="ys-giris">${Object.keys(ALAN).filter((a) => a !== 'tabanHV' && a !== 'dSure' && a !== 'dCp').map(giris).join('')}</div>
           <label class="ys-onay" data-r="difKutu"><input type="checkbox" data-r="dif"> ${t('ys.dif')}</label>
           <div class="ys-giris" data-r="difAlan">${giris('dSure')}${giris('dCp')}</div>
-          <fieldset class="ys-grup"><legend>${t('ys.ortam')}</legend>${secim('ortam', ['su', 'yag', 'polimer'], 'ys-uc')}<div class="ys-soluk" style="margin-top:5px" data-r="ortamNot"></div></fieldset>
+          <fieldset class="ys-grup"><legend>${t('ys.ortam')}${soru('sogutma', t('ys.ortam'))}</legend>${secim('ortam', ['su', 'yag', 'polimer'], 'ys-uc')}</fieldset>
           <fieldset class="ys-grup" data-r="tabanKutu"><legend>${t('ys.taban')}</legend>${secim('taban', ['normalize', 'islah'], 'ys-iki')}<div class="ys-giris">${giris('tabanHV')}</div></fieldset>
         </div>
       </div>`;
@@ -159,7 +160,6 @@ window.YuzeyEkrani = (() => {
       R.difKutu.hidden = isitma(); R.difAlan.hidden = isitma() || !st.dif; R.dif.checked = st.dif; R.tabanKutu.hidden = !isitma();
       const deger = { yontem: st.yontem, tip: st.tip, taban: st.taban, ortam: st.ortam[st.yontem] };
       for (const k of kutu.querySelectorAll('[data-secim]')) for (const i of k.querySelectorAll('input')) { i.checked = i.value === deger[k.dataset.secim]; i.parentElement.classList.toggle('secili', i.checked); }
-      R.ortamNot.textContent = t('ys.ortam.' + deger.ortam);
       const yuksek = celik && celik.bilesim.C > 0.25, uygunsuz = celik && (isitma() ? celik.bilesim.C < 0.3 : yuksek), ad = isitma() ? '42CrMo4' : '16MnCr5';
       R.oneri.innerHTML = uygunsuz ? `<div class="ys-bilgi">${t(isitma() ? 'ys.oner.ind' : 'ys.oner.karb')}${oner ? `<br><button type="button" class="kucuk-buton">${t('ys.dene', { ad })}</button>` : ''}</div>` : !celik && oner ? `<button type="button" class="kucuk-buton ys-dene">${t('ys.dene', { ad })}</button>` : '';
       const b = R.oneri.querySelector('button'); if (b) b.onclick = () => oner(ad);
@@ -184,6 +184,22 @@ window.YuzeyEkrani = (() => {
     });
 
     /* ---------- hesap ---------- */
+    /** Ekrandaki ayarlarla hesap; bilgi penceresi aynı ayarları başka parça biçimi ya da soğutma ortamıyla da ister */
+    function coz({ tip = st.tip, ortam = st.ortam[st.yontem] } = {}) {
+      const { bilesim, veri } = celik, donusum = veri ? Isitma.donusumSicakliklari(veri, bilesim.C) : null;
+      const ortak = { yontem: st.yontem, bilesim, geometri: tip === 'silindir' ? { tip, cap_mm: st.boy } : { tip, kalinlik_mm: st.boy }, ortam, donusum };
+      return Sertlestirme.hesapla(isitma()
+        ? { ...ortak, T: st.iT, sure_s: st.iSure, frekans_kHz: st.f, taban: st.taban === 'islah' ? { tip: 'islah', HV: st.tabanHV } : { tip: 'normalize' } }
+        : { ...ortak, suVermeT: st.suT, sinirVerisi: veri || undefined,
+          adimlar: [{ T: st.kT, sure_saat: st.kSure, Cp: st.kCp }, ...(st.dif ? [{ T: st.kT, sure_saat: st.dSure, Cp: st.dCp }] : [])] });
+    }
+    kutu.addEventListener('click', (o) => {
+      const b = o.target.closest('[data-soru]'); if (!b || !bilgi) return;
+      const gecerli = st.boy >= ALAN.boy[2] && st.boy <= ALAN.boy[3];
+      const g = { boy: gecerli ? st.boy : 25, tip: st.tip, ortam: st.ortam[st.yontem], T: isitma() ? 860 : Math.min(1000, Math.max(Sertlestirme.SU_VERME_ALT, st.suT || 840)), hesapla: sonuc ? coz : null };
+      const k = b.dataset.soru, p = k === 'yontem' ? YuzeyBilgi.yontem(celik, g.boy) : YuzeyBilgi[k](g);
+      bilgi(p.baslik, p.html);
+    });
     function planla(bekle = 160) { clearTimeout(zaman); zaman = setTimeout(hesapla, bekle); }
     function hesapla() {
       const ileti = celik ? denetle() : t('ys.celikSec');
@@ -192,12 +208,8 @@ window.YuzeyEkrani = (() => {
       const { bilesim, veri } = celik, donusum = veri ? Isitma.donusumSicakliklari(veri, bilesim.C) : null;
       if (Cct.hesapla(bilesim, { hiz_C_s: 30 }).uyarilar.some((u) => u.kod === 'bilesim_disi')) { bosGoster(t('ys.kapsam')); return; }
       if (isitma() && !donusum) { bosGoster(t('ys.veriYok')); return; }
-      const ortak = { yontem: st.yontem, bilesim, geometri: st.tip === 'silindir' ? { tip: 'silindir', cap_mm: st.boy } : { tip: 'levha', kalinlik_mm: st.boy }, ortam: st.ortam[st.yontem], donusum };
       try {
-        sonuc = Sertlestirme.hesapla(isitma()
-          ? { ...ortak, T: st.iT, sure_s: st.iSure, frekans_kHz: st.f, taban: st.taban === 'islah' ? { tip: 'islah', HV: st.tabanHV } : { tip: 'normalize' } }
-          : { ...ortak, suVermeT: st.suT, sinirVerisi: veri || undefined,
-            adimlar: [{ T: st.kT, sure_saat: st.kSure, Cp: st.kCp }, ...(st.dif ? [{ T: st.kT, sure_saat: st.dSure, Cp: st.dCp }] : [])] });
+        sonuc = coz();
       } catch (e) {
         if (!(e instanceof RangeError)) throw e;
         bosGoster(t('ys.hesapYok')); return;
@@ -207,7 +219,7 @@ window.YuzeyEkrani = (() => {
       sonucYaz(); grafikler(); tablo(); seciliYaz();
     }
     const sonX = () => sonuc.noktalar[sonuc.noktalar.length - 1].x;
-    function bosGoster(ileti) { R.cizim.hidden = true; R.bos.hidden = false; R.bos.textContent = ileti; R.sonuc.innerHTML = `<div class="uyari" style="margin:0">${ileti}</div>`; }
+    function bosGoster(ileti) { R.cizim.hidden = true; R.bos.hidden = false; R.bos.textContent = ileti; R.sonuc.innerHTML = `<div class="ana ys-genis">—</div><div class="uyari ys-dar" style="margin:0">${ileti}</div>`; }
 
     function aralik(n) {
       const h = [n.alt, n.ust].map((v) => Cct.HRC(v)), hrc = h.every((v) => v !== null) ? t('ys.yaklasik', { h: `${say(h[0])}–${say(h[1])}` }) : '';
@@ -225,7 +237,7 @@ window.YuzeyEkrani = (() => {
       else satir.push(['ys.guc', `${say(s.guc_kW_cm2, 1)} kW/cm²`]);
       const onemli = s.uyarilar.filter((u) => Sertlestirme.GUVENSIZ.includes(u.kod)), diger = s.uyarilar.filter((u) => !onemli.includes(u) && u.kod !== 'alev_olculmedi');
       R.sonuc.classList.toggle('ys-soluklas', s.guvenilmez);
-      R.sonuc.innerHTML = `<div class="ys-soluk">${karb ? t('ys.d.karburleme') : t('ys.d.isitma', { o: yz(80), hv: say(sonuc.sinirHV) })}</div><div class="ana">${sayi}</div>`
+      R.sonuc.innerHTML = `<div class="ys-soluk">${karb ? t('ys.d.karburleme') : d === 0 ? t('ys.d.yok') : t('ys.d.isitma', { o: yz(80), hv: say(sonuc.sinirHV) })}</div><div class="ana">${sayi}</div>`
         + (d === null ? `<div class="ys-soluk">${t('ys.boydan.a')}</div>` : '')
         + (st.yontem === 'alev' ? `<div class="ys-soluk">${t('ys.alevNot')}</div>` : '')
         + (onemli.length ? `<div class="uyari"><b>${t('ys.guvenilmez')}</b>${onemli.map((u) => `<br>${uyariMetni(u.kod)}`).join('')}</div>` : '')
@@ -258,9 +270,9 @@ window.YuzeyEkrani = (() => {
     function grafikler() {
       const n = sonuc.noktalar, D = celik.veri ? Isitma.donusumSicakliklari(celik.veri, celik.bilesim.C) : null;
       const enUst = Math.max(...n.map((p) => p.ust), sonuc.cekirdek.ust);
-      grafik(G.hv, { ad: t('ys.g.hv'), boy: 250, alt: 0, ust: Math.ceil(enUst / 100) * 100, deger: (p) => p.HV, bant: true, dikey: sonuc.derinlik_mm || 0, sinirlar: [[sonuc.sinirHV, `${say(sonuc.sinirHV)} HV`, false]] });
+      grafik(G.hv, { ad: t('ys.g.hv'), boy: 250, alt: 0, ust: Math.ceil(enUst / 100) * 100, deger: (p) => p.HV, bant: true, dikey: sonuc.derinlik_mm || 0, sinirlar: isitma() && sonuc.derinlik_mm === 0 ? [] : [[sonuc.sinirHV, `${say(sonuc.sinirHV)} HV`, false]] });
       G.ikinci.className = 'ys-grafik ' + (isitma() ? 'ys-t' : 'ys-c');
-      R.g2ad.textContent = t(isitma() ? 'ys.g.t' : 'ys.g.c'); R.g2not.textContent = t(isitma() ? 'ys.g.tNot' : 'ys.g.cNot');
+      R.g2ad.textContent = t(isitma() ? 'ys.g.t' : 'ys.g.c');
       if (isitma()) grafik(G.ikinci, { ad: t('ys.g.t'), boy: 190, eksen: true, alt: Math.max(0, Math.floor(Math.min(...n.map((p) => p.T), 600) / 200) * 200), ust: Math.ceil((st.iT + 20) / 100) * 100, deger: (p) => p.T, dikey: sonuc.derinlik_mm || 0, sinirlar: [[D.A3, `A3 ${say(D.A3)} °C`, false], [D.A1, `A1 ${say(D.A1)} °C`, true]] });
       else grafik(G.ikinci, { ad: t('ys.g.c'), boy: 170, eksen: true, alt: 0, ust: Math.ceil(Math.max(...n.map((p) => p.C)) * 5 + 0.2) / 5, deger: (p) => p.C, dikey: sonuc.derinlik_mm || 0, sinirlar: [[0.35, `${yz(0.35, 2)} C`, false]] });
     }

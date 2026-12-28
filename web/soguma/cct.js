@@ -41,7 +41,7 @@ window.Cct = (() => {
   const UYARILAR = {
     bilesim_disi: { tr: 'Çelik, hesabın denendiği düşük alaşımlı aralığın dışında: CCT ve sertlik sonucu güvenilmez.', en: 'The steel is outside the low-alloy range this calculation was checked for: the CCT and hardness results are not reliable.' },
     element_yok_sayildi: { tr: 'C, Si, Mn, Ni, Cr, Mo, V dışındaki elementlerin etkisi hesaba katılmadı.', en: 'The effect of elements other than C, Si, Mn, Ni, Cr, Mo, V was ignored.' },
-    yuksek_karbon_yavas: { tr: 'Yüksek karbonda bu kadar yavaş soğumada karbür çökelir; hesap bunu görmez ve sertliği fazla gösterir.', en: 'At high carbon, carbides precipitate at this slow cooling rate; the calculation does not include this and overestimates hardness.' },
+    yuksek_karbon_yavas: { tr: 'Yüksek karbonda bu kadar yavaş soğumada karbür çökelir; hesap bunu görmez ve sertliği fazla gösterir (fırında soğuyan %0,8–0,95 C’lu çelikte yaklaşık 90–100 HV).', en: 'At high carbon, carbides precipitate at this slow cooling rate; the calculation does not include this and overestimates hardness (by about 90–100 HV for furnace-cooled steel with 0.8–0.95% C).' },
   };
 
   function tamamla(bilesim) {

@@ -132,6 +132,7 @@ hardness comes from. The transformation starts at <b>Ms</b>, proceeds as the tem
 alloying elements lower Ms; below 0.3% C Andrews' linear equation is used, above 0.5% C van Bohemen's (2012) equation with exponential carbon dependence, with a smooth transition between them:</p>
 <div class="formul">Ms (°C) = 539 − 423·C − 30.4·Mn − 17.7·Ni − 12.1·Cr − 7.5·Mo</div>
 <div class="formul">Ms (°C) = 565 − 600·[1 − exp(−0.96·C)] − 31·Mn − 13·Si − 10·Cr − 18·Ni − 12·Mo</div>
+<div class="formul">Mf (°C) ≈ Ms − 215</div>
 <h4>Retained austenite</h4>
 <p>If Mf lies below room temperature the transformation cannot finish and some austenite remains untransformed. Its amount is estimated
 with the Koistinen–Marburger relation:</p>
@@ -212,10 +213,15 @@ Tool steels, high-speed steels and stainless steels show secondary hardening; th
     html: `
 <p>Draws the structure your steel is expected to have after the selected cooling medium. There are no stored pictures; every pixel is computed on the spot from your input.</p>
 <p><b>In the Phase diagram tab</b> there is no cooling medium: the first picture is the equilibrium structure at the selected point (carbon and temperature), the second is the same alloy after very slow cooling. Shares come from the lever rule. Areas that were austenite turn into pearlite below A1. Weight share is drawn as area; Fe₃C and iron have similar densities, so the difference is small. In hot structures the colours only tell the phases apart. For cast iron (above 2% C) white solidification, without graphite, is assumed.</p>
+<p><b>In the Heat treatment &amp; alloys tab</b> the first picture is the equilibrium structure at the selected carbon and temperature, and it changes with both. Every calculated phase, including carbides and compounds such as σ, is drawn with its own share. The steel is assumed to be held at that temperature for a long time, so carbides are particles; choose “Furnace cool” to see pearlite layers. The other pictures are after cooling: one is the outer surface of the bar, the other its exact centre. If the steel is fully austenite at the selected temperature, cooling starts from the grains there; if not, the hardening temperature is used. The temperature slider does not change the shares of the structures, but it changes the grain and packet size of the martensite. The surface cools faster and the centre more slowly, so the two can differ; the depth where one changes into the other is then given. When they come out the same, the centre is shown as a frosted box with the reason. <b>Calculations and formulas</b> under each picture writes the relations used with the current numbers. The carburized surface is in the “Surface hardening” tab.</p>
+<p><b>Hold time</b> changes only the grain size. The marked standard time follows the SAE AMS 2759 table by part thickness (air or protective-atmosphere furnace): 25 min up to 6.4 mm, 45 min up to 12.7 mm, 1 h up to 25.4 mm, then 15 min more for each 12.7 mm; above 76 mm, 30 min more for each 25 mm. Thickness is the bar diameter on the CCT card. The phase diagram and the shares describe equilibrium and do not change with time.</p>
 <h4>What is calculated and what is schematic?</h4>
 <table>
   <tr><th>Calculation / relation</th><th>Schematic</th></tr>
-  <tr><td>Ferrite, pearlite and Fe₃C network fractions (lever rule; eutectoid carbon from the steel's own isopleth)</td><td>Grain size (austenite ~34 µm, ferrite ~17 µm) and grain positions</td></tr>
+  <tr><td>Phase shares at the selected temperature (CALPHAD)</td><td>Colour, shape, position and size of carbides (most are smaller in reality)</td></tr>
+  <tr><td>Ferrite, pearlite and Fe₃C network fractions (lever rule; eutectoid carbon from the steel's own isopleth)</td><td>Grain size where there is more than one main phase and in the after-cooling pictures (austenite ~34 µm, ferrite ~17 µm), grain positions</td></tr>
+  <tr><td>Grain size of fully ferritic hot structures, a rough estimate: measurements on a 0.03% C sheet for low-alloy steels (Metals 2022; 25 µm up to 650 °C, 58 at 750 °C, 65 at 850 °C), ferritic stainless measurements above 10.5% Cr (ISIJ Int. 2004; Sello 2011). Carbides stop the growth</td><td>Grain size of δ-ferrite in the Phase diagram tab: no measurement found, real grains are coarser than drawn</td></tr>
+  <tr><td>Grain size of fully austenitic hot structures: Lee (ISIJ Int. 2013). Grows with temperature and time; Nb, Ti, V, Al and undissolved carbides slow it. Above 3% Cr, a rough estimate from 321 stainless data</td><td>Position and number of twins; twin bands widen as the grain grows</td></tr>
   <tr><td>Martensite and retained austenite fractions (Ms)</td><td>Lath and plate thickness</td></tr>
   <tr><td>Lamellar spacing ≈ 8.02 / ΔT µm (ΔT: how far below A1 it transforms)</td><td>ΔT itself (furnace 25, air 40, oil/water 72 °C; chosen from measured spacings) and etching contrast</td></tr>
   <tr><td>Total amount of carbide</td><td>Carbide size on tempering</td></tr>
@@ -236,7 +242,6 @@ Tool steels, high-speed steels and stainless steels show secondary hardening; th
   <li>The bainite/martensite ratio is not given; that needs a cooling-rate (CCT) model.</li>
   <li>The structure is chosen for a ~25 mm section with the same rule as the Cooling card.</li>
   <li>Fractions are by weight and drawn as area fractions; the density difference is ignored.</li>
-  <li>Retained austenite in a carburized surface is underestimated: in five measured surfaces the real value was 6–25 points higher.</li>
   <li>High-alloy steels such as tool steels, and cast irons, are not drawn yet.</li>
 </ul>
 <h4>Stainless steels</h4>
@@ -396,6 +401,7 @@ values in the literature.</p>
   <li>Effect of alloying on A1/A3: K. W. Andrews, <i>J. Iron Steel Inst.</i> 203 (1965) — the alloy coefficients are added to the calculated binary curves.</li>
   <li>Shift of the eutectoid carbon: approximate slopes read from the Bain diagram.</li>
   <li>Ms: Andrews (1965), above 0.5% C van Bohemen, <i>Mater. Sci. Technol.</i> 28 (2012) 487. Retained austenite: Koistinen &amp; Marburger (1959) with van Bohemen's (2012) rate parameter.</li>
+  <li>Austenitic stainless steel: Ms, Eichelman and Hull (1953); Md30, Angel (1954).</li>
   <li>As-quenched hardness: Hodge &amp; Orehoski (1946). Hardenability: ASTM A255 (Grossmann D<sub>I</sub>), grain size 7.</li>
 </ul>
 <h4>Surface hardening</h4>

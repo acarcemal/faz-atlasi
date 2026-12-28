@@ -3,7 +3,7 @@ import html, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 P = next((a for a in sys.argv[1:] if a.isdigit()), '8790'); SEC = [a for a in sys.argv[1:] if not a.isdigit()]
 EDGE = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
-SAYFA = ['hesap/test_cct.html', 'hesap/test_isitma.html', 'hesap/test_karburleme.html', 'hesap/test_sertlestirme.html', 'web/mikroyapi/test.html', 'hesap/test_kristal.html'] + [f'hesap/test_kutuphane.html?k={k}&n=3' for k in range(3)]
+SAYFA = ['hesap/test_cct.html', 'hesap/test_isitma.html', 'hesap/test_karburleme.html', 'hesap/test_sertlestirme.html', 'web/mikroyapi/test.html', 'hesap/test_kristal.html'] + [f'hesap/test_kutuphane.html?k={k}&n=9' for k in range(9)] + [f'hesap/test_yuzey_kutuphane.html?k={k}&n=9' for k in range(9)]
 def kos(s, kalan=3):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         o = subprocess.run([EDGE, '--headless=new', '--disable-gpu', '--user-data-dir=' + d, '--virtual-time-budget=90000', '--dump-dom', f'http://localhost:{P}/{s}'], capture_output=True, timeout=110).stdout.decode('utf-8', 'replace')

@@ -157,6 +157,41 @@ if (MIKRO.olc) {
       for (const y of new Set(MIKRO.harita(c))) { const p = Object.values(MIKRO.GRUP).flat()[y]; if (p !== 'sinir' && !g.some((k) => MIKRO.GRUP[k].includes(p))) return `${w.toFixed(2)} C ${T} °C: ${p} anahtarda yok`; }
     } return true;
   });
+  // ---- alaşımlı çelik, seçilen sıcaklık: her fazın çizilen alanı = hesaplanan pay ----
+  const FAZ_SINIF = { A: 'ferrit', G: 'ostenit', D: 'delta', L: 'sivi' };
+  for (const o of [{ A: .9259, G: .0617, K7: .0098, K6: .0026 }, { A: .8712, G: .073, C: .0431, K7: .0093, K6: .0034 }, { G: .9638, C: .0362 }, { G: .9, C: .06, K7: .04 }, { A: .3293, G: .6614, K23: .0093 }, { G: .683, SG: .314, K23: .003 },
+    { A: .8, K23: .2 }, { A: .97, M2C: .02, MC: .01 }, { A: .95, CU: .01, LAV: .02, CHI: .02 }, { G: 1 }, { A: 1 }, { G: .7, L: .3 }, { G: .5, A: .2, L: .3 }, { G: .8, L: .1, C: .1 }, { D: .6, G: .4 }])
+    for (const tohum of [1, 5]) dene(`nokta dengesi ${Object.entries(o).map(([f, p]) => f + p).join(' ')} tohum${tohum}`, () => {
+      const q = MIKRO.noktaDengesi(Object.entries(o).map(([f, oran]) => ({ f, oran }))), s = MIKRO.olc(q.tarif, tohum), al = (k) => s[k] || 0;
+      for (const f in o) {
+        const c = f === 'A' && o.L ? al('delta') : f === 'C' ? al('C') + al('sementit') : FAZ_SINIF[f] ? al(FAZ_SINIF[f]) : al(f), pay = o[f];
+        if (Math.abs(c - pay) > Math.max(.0015, Math.min(.02, .15 * pay))) return `${f}: ${c.toFixed(4)}, beklenen ${pay}`;
+      }
+      const g = MIKRO.gruplar(q.tarif); if (g.some((k) => !MIKRO.GRUP[k])) return 'bilinmeyen grup';
+      return Math.abs(q.liste.reduce((t, [, p]) => t + p, 0) - 1) < 1e-6 || 'paylar 1 etmiyor';
+    });
+  // ---- östenit tane boyutu ----
+  const TN = MIKRO.ostenitTane;
+  dene('tane: SA508 ölçümüne 1,6 kattan yakın', () => { for (const [T, d] of [[900, 38], [950, 45], [1000, 58], [1050, 73], [1100, 85], [1150, 119], [1200, 200]]) { const r = TN(T, .18, { Ni: .79, Cr: .14, Mo: .51 }) / d; if (r > 1.6 || r < 1 / 1.6) return `${T} °C: ${r.toFixed(2)} kat`; } return true; });
+  dene('tane: sıcaklıkla küçülmez', () => { for (const a of [{}, { Ni: 3.25, Cr: 1.2, Mo: .115 }, { Nb: .1 }, { V: .5 }, { Ti: .1 }, { Al: 1.2 }, { Cr: 18, Ni: 9 }]) for (let T = 700; T < 1400; T += 10) if (TN(T + 10, .2, a) < TN(T, .2, a)) return `${JSON.stringify(a)} ${T}`; return true; });
+  dene('martenzit paketi: 35Si2MnCr2Ni3MoV ölçümleri (tane 31,3 → 18,8; 27,6 → 16,5; 85,6 → 41,9 µm), 1,25 kat içinde', () => { for (const [D, d] of [[31.3, 18.8], [27.6, 16.5], [85.6, 41.9]]) { const h = MIKRO.paketBoyu(D); if (h / d > 1.25 || d / h > 1.25) return D + ': ' + h; } return true; });
+  dene('martenzit paketi: Morito ölçümleri (28 → ~16, 370 → ~125 µm), taneden küçük', () => arada(MIKRO.paketBoyu(28), 13, 18) === true && arada(MIKRO.paketBoyu(370), 110, 140) === true ? MIKRO.paketBoyu(5) < 5 : 'uymuyor');
+  dene('hesap bölümü ile tane boyutu aynı sayıyı verir', () => { for (const [T, C, a, k] of [[1000, .1, { Ni: 3.25, Cr: 1.2 }, 0], [900, 1, { Cr: 1.5 }, .03], [1100, .05, { Cr: 18 }, 0]]) { const r = MIKRO.ostenitAyrinti(T, C, a, k, 60); if (r.d !== MIKRO.ostenitTane(T, C, a, k, 60) || !(r.ham > 0)) return T; } return true; });
+  const FT = (...a) => MIKRO.ferritTane(...a);
+  dene('ferrit: ölçülen sac (650/750/850 °C, 1 saat: ~23/58/65 µm)', () => arada(FT(650, {}), 20, 28) === true && arada(FT(750, {}), 52, 64) === true ? arada(FT(850, {}), 59, 71) : FT(750, {}));
+  dene('ferrit: Ti/Nb\'siz 18Cr (1000/1100/1200 °C: 834/1187/2110 µm)', () => { for (const [T, d] of [[1000, 834], [1100, 1187], [1200, 2110]]) { const h = FT(T, { Cr: 18 }); if (h / d > 1.15 || d / h > 1.15) return T + ': ' + h; } return true; });
+  dene('ferrit: 441 paslanmaz (950 °C: 152 µm)', () => arada(FT(950, { Cr: 18, Nb: 0.4 }), 135, 170));
+  dene('ferrit: sıcaklık ve süreyle küçülmez, karbür tutar', () => { for (const a of [{}, { Cr: 17 }, { Cr: 18, Ti: 0.4 }]) for (let T = 500; T < 1300; T += 10) if (FT(T + 10, a) < FT(T, a) || FT(T, a, 0, 600) < FT(T, a, 0, 5)) return T + JSON.stringify(a); return FT(700, {}, 0.05, 600) === 17 || FT(700, {}, 0.05, 600); });
+  dene('tane: süre uzayınca büyür, 1 saat varsayılandır', () => { for (const a of [{}, { Ni: 3.25, Cr: 1.2 }, { Cr: 18, Ni: 9 }]) if (!(TN(1000, .2, a, 0, 5) < TN(1000, .2, a, 0, 60) && TN(1000, .2, a, 0, 60) < TN(1000, .2, a, 0, 600)) || TN(1000, .2, a) !== TN(1000, .2, a, 0, 60)) return JSON.stringify(a); return true; });
+  dene('tane: 316L 1100 °C ölçümünün süre oranı (15 dk → 60 dk)', () => arada(TN(1100, .02, { Cr: 17 }, 0, 60) / TN(1100, .02, { Cr: 17 }, 0, 15), 1.2, 1.28));
+  dene('standart bekleme: AMS 2759 çizelgesi', () => { const l = JSON.stringify([5, 10, 25, 30, 50, 60, 76, 100, 300].map(MIKRO.standartSure)); return l === '[25,45,60,75,90,105,120,150,390]' || l; });
+  dene('tane: Nb 1000 °C altında tutar, yukarıda bırakır', () => TN(950, .1, { Nb: .03 }) < .7 * TN(950, .1) && TN(1250, .1, { Nb: .03 }) > .95 * TN(1250, .1));
+  dene('tane: çözünmemiş karbür büyütmez', () => TN(1100, 1, {}, .05) < 15 && TN(1100, 1, {}) > 80);
+  dene('tane: çizilen tane yazılan boyda', () => {
+    const say = (tane) => { const c = document.createElement('canvas'); c.width = c.height = 200; MIKRO.ciz(c, { tur: 'tane', matris: 'ostenit', sicak: true, ferrit: 0, ada: 0, karbur: 0, tane }, { genislik: 160, mx: 0, my: 0, tohum: 1 }); const s = Object.values(MIKRO.GRUP).flat().indexOf('sinir'); return MIKRO.harita(c).reduce((n, y) => n + (y === s), 0); };
+    return arada(say(15) / say(45), 2.2, 3.8);   // sınır uzunluğu tane boyutuyla ters orantılı
+  });
+  dene('matris yoksa çizilmez', () => MIKRO.noktaDengesi([{ f: 'C', oran: 1 }]) === null);
   dene('aynı tohum aynı resim, farklı tohum farklı', () => {
     const al = (tohum) => { const c = document.createElement('canvas'); c.width = c.height = 64; MIKRO.ciz(c, MIKRO.tarif('martenzit', g(.8)), { genislik: 40, mx: 0, my: 0, tohum }); return c.toDataURL(); };
     const a = al(1); al(2); return (a === al(1) && a !== al(2)) || 'uyuşmadı';

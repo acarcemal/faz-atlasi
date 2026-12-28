@@ -10,6 +10,8 @@ sozlukEkle({
   'tp.egri': ['Eğri: tamamı martenzit olan parça · gölge: beklenen aralık', 'Curve: a fully martensitic part · shading: expected range'],
   'tp.sureHata': ['Süre 0,1 ile 24 saat arasında olmalı.', 'The time must be between 0.1 and 24 h.'],
   'tp.kapsam': ['Bu çelikte temper sertliği verilmiyor: {e} miktarı ölçülen çeliklerin aralığı dışında.', 'No tempered hardness for this steel: its {e} content is outside the range of the measured steels.'],
+  'tp.donusumsuz': ['Bu çelik su vermeyle sertleşmez; temperlenecek martenzit yoktur.', 'This steel does not harden on quenching, so there is no martensite to temper.'],
+  'tp.maraging': ['Bu çelik temperlenmez; yaklaşık 480 °C’de yaşlandırılarak sertleştirilir. Yaşlanma sertliği programda hesaplanmaz.', 'This steel is not tempered; it is hardened by ageing at about 480 °C. Aged hardness is not calculated here.'],
   'tp.kapsamGenel': ['Bu çelikte temper sertliği verilmiyor: ölçümler yalnız karbon çeliklerini ve düşük alaşımlı çelikleri kapsıyor.', 'No tempered hardness for this steel: the measurements only cover carbon and low-alloy steels.'],
   'tp.celikSec': ['Temper sertliği için yukarıdaki aramadan bir çelik seç ya da alaşım gir.', 'Pick a steel in the search box above or enter alloying elements to see the tempered hardness.'],
   'tp.martYok': ['Bu parçada martenzit oluşmuyor; temperlemenin sertliğe belirgin etkisi olmaz. Çapı küçült ya da daha hızlı soğutan ortam seç.', 'No martensite forms in this part, so tempering has little effect on hardness. Use a smaller diameter or a faster quench.'],
@@ -26,12 +28,13 @@ const TEMPER_KART = (() => {
     <label class="cct-ust"><span>${t('tp.sure')}</span><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-adim="0.5" data-r="sure" value="${sayiYaz(saat)}"><span>${t('tp.saat')}</span></label>
     <div class="uyari" data-r="hata" style="margin:0 0 8px" hidden>${t('tp.sureHata')}</div>
     <div class="cct-cizim tp-cizim" data-r="cizim"></div>
-    <p class="kucuk soluk" style="margin:4px 0 0">${t('tp.egri')}. ${t('tp.sec')}</p>
-    <table class="cct-sonuc" data-r="sonuc"></table><div data-r="uyari"></div><div class="kucuk soluk" style="margin-top:8px">${t('tp.not')}</div></div>`;
+    <div class="kart-not">${t('tp.egri')}. ${t('tp.sec')}</div>
+    <table class="cct-sonuc" data-r="sonuc"></table><div data-r="uyari"></div><div class="kart-not">${t('tp.not')}</div></div>`;
   const R = Object.fromEntries([...kutu.querySelectorAll('[data-r]')].map((e) => [e.dataset.r, e])), kay = kutu.querySelector('#tpT');
   /** CCT kararı yokken neden: ya çelik/karbon bekleniyor (CCT kartındaki ileti) ya da çelik kapsam dışı */
   function temperEngeli() {
     const n = cctEngeli();
+    if (n === 'cct.donusumsuz' || n === 'cct.maraging') return t('tp' + n.slice(3));
     return t(!n || n === 'cct.kapsam' ? 'tp.kapsamGenel' : n === 'cct.celikSec' ? 'tp.celikSec' : n);
   }
   const hrc = (h) => (h < 20 ? t('tp.az20') : fmt(h, 0));

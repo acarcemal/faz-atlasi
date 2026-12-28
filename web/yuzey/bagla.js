@@ -12,7 +12,7 @@ const YUZEY = (() => {
     if (!c && !alasimli) return null;
     const alas = hesapAlasimi();   // soguma/bagla.js
     const kendi = alasAnahtari(), C = +((c && c.C) ?? st.C).toFixed(3);
-    return { ad: c ? c.ad : `${t('girilen.bilesim')} · ${fmtC(C)} C`, bilesim: { C, ...alas },
+    return { ad: c ? c.ad : `${t('girilen.bilesim')} · ${fmtC(C)} C`, bilesim: { C, ...alas }, rejim: REJIM.veri && !REJIM.bekliyor ? REJIM.veri.mode : null,
       anahtar: kesitVar(kendi) ? kendi : c && c.tur === 'api' && c.kesit ? 'api:' + c.aile : alasimli ? null : 'ikili' };
   }
   function esitle() {
@@ -21,7 +21,7 @@ const YUZEY = (() => {
     if (k === sonAnahtar) return;
     sonAnahtar = k;
     if (!c) { ekran.celik(null); return; }
-    const ver = (veri) => { if (sonAnahtar === k) ekran.celik({ ad: c.ad, bilesim: c.bilesim, veri }); };
+    const ver = (veri) => { if (sonAnahtar === k) ekran.celik({ ad: c.ad, bilesim: c.bilesim, rejim: c.rejim, veri }); };
     if (!c.anahtar) ver(null);
     else if (c.anahtar === 'ikili') ver({ rows: ROWS });
     else kesitYukle(c.anahtar).then(ver, () => { bildir(t('ys.kesitHata'), 'hata', 8000); ver(null); });
@@ -38,7 +38,7 @@ const YUZEY = (() => {
     $('yuzeyAlan').hidden = !a;
     if (a) $('modYuzey').scrollIntoView({ block: 'nearest', inline: 'nearest' });   // dar telefonda sekmeler yana kayar
     if (!a) return;   // diyagram yeniden görününce app.js kendisi çizer
-    if (!ekran) ekran = YuzeyEkrani.kur($('yuzeyEkran'), { ayar: kayit.ayar, oner: (ad) => secimUygula('l:' + encodeURIComponent(ad)) });
+    if (!ekran) ekran = YuzeyEkrani.kur($('yuzeyEkran'), { ayar: kayit.ayar, oner: (ad) => secimUygula('l:' + encodeURIComponent(ad)), bilgi: bilgiGoster });
     esitle();
   }
   $('modYuzey').addEventListener('click', () => ayarla(true));

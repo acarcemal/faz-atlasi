@@ -96,6 +96,19 @@ sertlik sapması 86 → 63 HV, martenzit payı 20 → 14 puan. 6 °C/s'de hesap 
 **Kullanılmayanlar.** AISI 4340 (PMC7730636) ve OCHN3MFA (IOP 776 012095): iki ayrı çelik için aynı sekiz sertlik değeri verilmiş. PMC7731123: sertlik, yazılan bileşimle uyuşmuyor.
 S960MC: karbon aynı yayında iki farklı değer. Bileşimi yalnız aralık ya da toplam olarak verilenler, borlu ve W'li çelikler de alınmadı.
 
+## 1d. Bağımsız sınama (2026-12-28): normalize ve tavlanmış sertlik
+
+Ayarda kullanılmayan bir kaynakla karşılaştırıldı: Machinery's Handbook 31. baskı, tablo 11a, 33 AISI çeliği (Brinell; HV ≈ HB / 0,95).
+Hesap: tipik bileşim, normalizede 0,9 °C/s, tavlamada 25 °C/saat.
+
+| Durum | Ortalama mutlak fark | Ortalama yön |
+| --- | --- | --- |
+| Normalize | 18 HV | +12 HV |
+| Tavlanmış | 21 HV | +6 HV |
+
+En büyük farklar tavlanmış 1080 ve 1095'te (+87 ve +101 HV): yüksek karbonda yavaş soğurken karbür çökelir ve irileşir, hesap bunu görmez.
+Kartta bu durum için uyarı çıkar. Tavlanmış 9310 ise olduğundan 78 HV yumuşak hesaplanır.
+
 ## 2. Temperleme
 
 `P = T(K)·(17 + log10 saat)/1000`. Sertlik P'nin üçüncü derece eğrisidir; eğri karbona (√C ve C) bağlıdır, Mn, Si, Ni, Cr, Mo ve V'nin

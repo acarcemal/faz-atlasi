@@ -11,7 +11,7 @@ bu yüzden programın değerinin biraz altta kalması beklenir.
 
 | Büyüklük | Çelik sayısı | Ortalama fark | Ortalama mutlak fark | En uç farklar |
 |---|---|---|---|---|
-| Ms | 22 | +5 | 15 | −52 (100CrMnSi6-4), +30 (100CrMo7-3) |
+| Ms | 21 | +4 | 16 | −59 (100CrMnSi6-4), +29 (52CrMoV4) |
 | Ae1 − Ac1 | 23 | −22 | 22 | −74 (30CrNiMo8) |
 | Ae3 − Ac3 | 21 | −19 | 20 | −54 (18CrNiMo7-6) |
 
@@ -42,11 +42,18 @@ Ovako dışındakiler arama özetinden okundu, belgenin aslı açılıp denetlen
 2. 130G14XMFAL (%13,75 Mn, Hadfield türü) dönüşen çelik sayılıyor, martenzit ve sertlik veriliyordu.
 3. Rejimi hesaplanamayan 4 yüksek alaşımlı çelikte (37X12N8G8MFB, 10X11N23T3MR, 36NXTU8M, 10X13N3M1L) A1/A3, Ms ve martenzit gösteriliyordu.
 4. Sertleştirme sıcaklıkları sistemli olarak düşüktü (yukarıda).
-5. 100CrMo7-3'te Ms 316 °C çıkıyordu (veri sayfası 183): çözünen karbon yanlış sıcaklıkta hesaplanıyordu. Şimdi 213 °C.
+5. 100CrMo7-3'te Ms 316 °C çıkıyordu (veri sayfası 183): çözünen karbon yanlış sıcaklıkta hesaplanıyordu. Şimdi 182 °C (10. madde ile).
 6. Yeni çeliğin kesiti yüklenirken önceki çeliğin sıcaklıkları yeni çeliğin adıyla görünüyordu; yükleme başarısızsa öyle kalıyordu.
 7. Aynı kesit iki kez istenip yüklenemezse ikinci istek hiç sonuçlanmıyordu.
 8. Karbon 0 yapılınca CCT hesabı hata veriyordu.
 9. σ'nın tavlama aralığının üstünde çözündüğü çeliklerde uyarı yoktu.
+10. Çözünen karbon, östenit bölgesinin sınırından okunuyordu. Alaşım karbürü olan çelikte östenitin karbonu kesitin düzleminde olmadığından bu yanlıştır: 60WCrV8'de %0,55 yerine %0,05 çıkıyor,
+    Ms 496 °C ve 36 HRC gösteriliyordu. Artık kesitin faz oranlarından gelir (Ms 287 °C, 63 HRC). 38 çelikte değer değişti; 21 veri sayfasındaki ortalama Ms farkı aynı kaldı (16 °C).
+11. İdeal kritik çap, bağıntının sınırının çok üstünde sayı olarak yazılıyordu (6.246 mm); artık "> 180 mm".
+12. 17 çeliğin veri setinden gelen bileşimi standartla çelişiyordu: AISI S1'de tungsten yoktu, CA15 ve CA15M iki farklı satırın ortancasıydı (%2,5 Ni), CF3M ile CF3MN'nin azotu yer değiştirmişti,
+    CF8C'de niyobyum, on ASTM levha çeliğinde (A533 D, A542, A543, A734 A, A735, A736) molibden yoktu, 20X25N13ATL'de fazladan tungsten vardı. Değerler ve kaynakları: `backend/faz_atlasi/library/duzeltme.py`.
+13. Denge çözücüsü bazı noktalarda daha yüksek enerjili (yarı kararlı) bir çözümde takılıyor, diyagramlarda ince sahte bölgeler çıkıyordu: 210 ailede 2.243 şüpheli satır.
+    `hesap/kesit_onar.py` bu noktaları serbest enerjinin dışbükeyliğinden yakalayıp yeniden çözer. Az elementli aileler onarıldı.
 
 ## Stres testi
 
@@ -59,7 +66,9 @@ Son turda (3 oturum, 3.636 işlem) hata çıkmadı. En uzun tek işlem 0,6 s.
   - 9 hipoötektoid çelikte veri sayfası ortalama tam östenit + 64 … + 97 °C veriyor. Program ortalama 22 °C sapıyor; 50CrMo4, 51CrV4 ve 18CrNiMo7-6'da belirgin düşük
     (51CrV4 807–827 / 840–880), 25CrMo4'ün alt sınırı 16 °C yüksek. Pay + 60–90 °C yapılırsa sapma 14 °C'ye iner (aynı 9 çelikle ayarlandığı için iyimser; birini dışarıda bırakma denetiminde 17 °C).
   - 100CrMo7-3 ve 100CrMnSi6-4'te tersine yüksek: 946–966 / 880–910. Bu yüzden payı her çelikte artırmak bunları kötüleştirir; yalnız hipoda artırmak da bantta ötektoidde 10–20 °C'lik basamak yapar.
-- 100Cr6 türünde çözünen karbon denge değeridir; gerçek bekletme süresinde daha azı çözünür. 100CrMnSi6-4'te Ms bu yüzden 52 °C düşük.
+- 100Cr6 türünde çözünen karbon denge değeridir; gerçek bekletme süresinde daha azı çözünür. 100CrMnSi6-4'te Ms bu yüzden 59 °C düşük.
 - Yüksek Ni'li çeliklerde denge Ae1, ölçülen Ac1'den 50–75 °C düşük.
 - Yaklaşık 105 düşük alaşımlı çelik ile bütün paslanmazlar CCT hesabının bileşim sınırı dışında; temper sertliği 145 çelikte veriliyor.
 - Bileşik veritabanı (`backend/data/faz_atlasi.db`) yeni sınıflarla yeniden kurulmadı; `celikler2.js` doğrudan güncellendi.
+- Çok elementli ailelerin (ör. 10X9V2MFBR-SH, 13X11N2V2MF, 12X11V2MF) sahte bölgeleri henüz onarılmadı; `hesap/kesit_onar.py` kaldığı yerden sürer, ardından `hesap/oran_uret.py`.
+- Adına göre eksik olan ama kaynakta değeri bulunamadığı için eklenmeyenler: ASTM A782 (Mo), 10X7MVFBR (W), 026X16N15M3B, 08X15N25M3TUB ve 15X11MFB (Nb), 08X18N6M2D4AFBL (V, Nb).

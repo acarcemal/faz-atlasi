@@ -45,3 +45,6 @@ backend/data/dogrulama/
 hesap/veri_cct/jominy_h_bantlari.csv
 hesap/veri_cct/sae_h_bilesim.csv
 hesap/veri_cct/temperleme.csv
+
+# Kesit onarımının ara kayıtları (hesap/kesit_onar.py)
+hesap/onarim/

@@ -223,7 +223,8 @@ const KRISTAL_KART = (() => {
     const chipler = (l) => l.map((k) => `<button type="button" data-faz="${k}" class="${k === f ? 'aktif' : ''}" aria-pressed="${k === f}"><i style="background:var(--ph-${k === 'M' ? 'G' : k})"></i>${adi(k)}</button>`).join('');
     const disi = d.id != null && YERELVERI.celik.get(d.id) ? YERELVERI.celik.get(d.id).bil.filter((b) => ['N', 'Ti', 'Nb', 'Al', 'Co'].includes(b[0]) && b[3] >= 0.02).map((b) => b[0]) : [];
     kutu.innerHTML = `
-      <div class="kart-bas"><h3>${t('kr.baslik')}</h3><span class="meta">${t('kr.nokta', { ad: esc(d.ad), C: fmtC(d.C), T: fmtT(d.T) })}</span><button type="button" class="kr-kapat" data-a="kapat" title="${t('kr.kapat')}" aria-label="${t('kr.kapat')}">×</button></div>
+      <div class="kart-bas"><h3>${t('kr.baslik')}</h3><button type="button" class="kr-kapat" data-a="kapat" title="${t('kr.kapat')}" aria-label="${t('kr.kapat')}">×</button></div>
+      <div class="kart-ne">${t('kr.nokta', { ad: esc(d.ad), C: fmtC(d.C), T: fmtT(d.T) })}</div>
       <div class="kr-fazlar" role="group" aria-label="${t('kr.buNokta')}"><span class="soluk">${t('kr.buNokta')}</span>${chipler(liste)}${mVar ? `<span class="soluk">${t('kr.hizli')}</span>${chipler(['M'])}` : ''}${secilebilir.includes(f) ? '' : chipler([f])}</div>
       <div class="kr-ust"><div><b class="kr-ad">${adi(f)}</b> <span class="soluk">${t('kr.k.' + ({ D: 'A', CU: 'G' }[f] || f))}</span></div>
         ${gecerli.length > 1 ? `<div class="kr-kip" role="group">${gecerli.map((k) => `<button type="button" data-kip="${k}" class="${k === kip ? 'aktif' : ''}" aria-pressed="${k === kip}">${t('kr.' + k)}</button>`).join('')}</div>` : ''}</div>
@@ -249,6 +250,7 @@ const KRISTAL_KART = (() => {
     const d = durumOku(), k = JSON.stringify([d.C.toFixed(3), Math.round(d.T), d.w, d.id, d.fazlar.map((f) => f.f), !!window.KRISTAL_BILESIM]);
     if (k === ozetAnahtar) return;
     ozetAnahtar = k;
+    if (d.id != null && !ozet.classList.contains('kapali')) bilesimYukle();
     const mVar = st.detay && !d.fazlar.some((f) => f.f === 'L') && d.ms > 20 && d.C > 0.002 && d.C < 1.6;
     const model_ = (f) => { const b = pay(d, f), n = d.fazlar.find((q) => q.f === f), w = f === 'M' ? d.C : n && n.w != null ? n.w : f === 'G' ? d.C : null; return { f, yapi: KRISTAL_YAPI[f] ? KRISTAL.kur(f, b.x, w, 'hucre') : sivi(b.x) }; };
     const burada = d.fazlar.map((f) => model_(f.f)), hizli = mVar ? [model_('M')] : [];
@@ -273,8 +275,11 @@ const KRISTAL_KART = (() => {
     window.dispatchEvent(new Event('resize'));
     guncelle_();
     $('yanPencere').scrollTop = 0;
-    // faz bileşimleri büyük bir dosya: ilk açılışta yüklenir
-    if (!window.KRISTAL_BILESIM && !yukleniyor) yukleniyor = scriptYukle('kristal/bilesim.js?v=1').catch(() => {}).then(() => { sonAnahtar = ''; guncelle_(); ozetYaz(); });
+    bilesimYukle();
+  }
+  /** Faz bileşimleri büyük bir dosya: ilk gerektiğinde yüklenir (pencere açılınca ya da kartta bir çelik görününce) */
+  function bilesimYukle() {
+    if (!window.KRISTAL_BILESIM && !yukleniyor) yukleniyor = scriptYukle('kristal/bilesim.js?v=2').catch(() => {}).then(() => { sonAnahtar = ''; if (o.acik) guncelle_(); ozetYaz(); });
   }
   function kapat(yerBirak) {
     if (!o.acik) return;

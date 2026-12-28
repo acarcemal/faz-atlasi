@@ -19,7 +19,7 @@ import pandas as pd
 
 from ..db.models import (AlloyFamily, Base, DataSource, Steel, SteelComposition, SteelDesignation,
                          SteelSource)
-from . import alt_aile, classify, families
+from . import alt_aile, classify, duzeltme, families
 from .designations import library_aisi, normalize, parse_dataset_name
 from .paslanmaz import PASLANMAZLAR, nominal as pas_nominal
 
@@ -151,6 +151,7 @@ class Kurucu:
         return {e: (None, None, round(float(seri[e]), 4)) for e in elementler if e in seri and float(seri[e]) > 0}
 
     def _veri_celigi(self, ad, nom_bil, kaynak, ref, adlar, dokum=False, sinif=None):
+        nom_bil = duzeltme.uygula(ad, nom_bil)
         nom = {e: v[2] for e, v in nom_bil.items()}
         if sinif:
             sinif_kaynak = 'dataset'

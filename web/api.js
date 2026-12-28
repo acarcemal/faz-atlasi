@@ -62,9 +62,9 @@ function scriptYukle(src) {
     document.head.appendChild(sc);
   });
 }
-const YERELVERI = { celik: new Map(), aile: {}, bekleyen: {} };
+const YERELVERI = { oran: {}, celik: new Map(), aile: {}, bekleyen: {} };
 async function yerelYukle() {
-  try { await scriptYukle('veri/kutuphane/celikler2.js?v=25'); } catch (e) { return false; }
+  try { await scriptYukle('veri/kutuphane/celikler2.js?v=26'); } catch (e) { return false; }
   const K = window.KUTUPHANE_V2;
   if (!K || !K.celikler) return false;
   for (const c of K.celikler) YERELVERI.celik.set(c.id, c);
@@ -245,13 +245,17 @@ apiHazirOlunca(() => {
 });
 
 /* ---------- sunucudan gelen kesit: kesit.js'in beklediği biçime ---------- */
+window.ORAN_YUKLE = (fid, veri) => { YERELVERI.oran[fid] = veri; };
 async function apiKesitYukle(aile) {
-  const k = await apiIstek(`/api/v1/isopleth/${encodeURIComponent(aile)}`, null, 60000);
+  const [k] = await Promise.all([apiIstek(`/api/v1/isopleth/${encodeURIComponent(aile)}`, null, 60000),
+    // sunucu yoksa faz oranları önceden hesaplanmış tablodan (kesit.js: oranYerel); tablo yoksa kesit oransız açılır
+    API.yerel && !YERELVERI.oran[aile] ? scriptYukle(`veri/oran/${encodeURIComponent(aile)}.js`).catch(() => {}) : null]);
   return {
     api: true, aile,
     rows: k.rows,
     C: [0, k.C_max],
     bilesim: k.composition,
     ignored: k.ignored_elements || [],
+    oran: YERELVERI.oran[aile] || null,
   };
 }

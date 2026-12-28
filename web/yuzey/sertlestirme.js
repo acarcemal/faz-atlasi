@@ -30,6 +30,7 @@ window.Sertlestirme = (() => {
     cekirdek_alasimsiz: { tr: 'Alaşımsız çelikte hesap, çekirdekte gerçekte olandan fazla martenzit bulabilir: çekirdek buradaki sayıdan yumuşak olabilir.', en: 'In unalloyed steel the calculation can find more martensite in the core than really forms: the core may be softer than the number here.' },
     yuksek_karbon_isitma: { tr: '%0,7’den çok karbonlu çelikte karbürlerin çözünmesi zaman alır. Hesap bunu göstermez.', en: 'Above 0.7 % C the carbides need time to dissolve. The calculation does not include this.' },
     hizli_isitma_serti: { tr: 'Hızlı ısıtılan yüzeylerde ölçülen sertlik, bu hesabın verdiğinden yüksek çıkabilir (42CrMo4 ile yapılan bir deneyde 750–900 HV ölçülmüş).', en: 'Rapidly heated surfaces can be harder than calculated here (750–900 HV was measured in one study on 42CrMo4).' },
+    sogutma_hic: { tr: 'Bu soğutma yüzeyi sertleştirmiyor: martenzit neredeyse hiç oluşmuyor, yumuşak yapılar oluşuyor. Daha hızlı soğutma, daha ince parça ya da alaşımı yüksek çelik gerekir.', en: 'This quench does not harden the surface: almost no martensite forms, only softer structures. A faster quench, a thinner part or a more alloyed steel is needed.' },
     islah_yumusama: { tr: 'Sertleşen bölgenin hemen altında ıslah edilmiş çelik fazla temperlenip yumuşar. Bu dar bölge hesaplanmadı.', en: 'Just below the hardened zone the prehardened steel is over-tempered and softens. This narrow zone is not calculated.' },
   };
   // Bu uyarılardan biri varsa derinlik ve sertlik tek sayı olarak güvenilmez
@@ -161,11 +162,13 @@ window.Sertlestirme = (() => {
     const { nokta, son, ek } = (karbur ? karbonlu : isitmali)(girdi, uyar);
     Cct.hesapla(girdi.bilesim, { hiz_C_s: 30 }).uyarilar.forEach((u) => uyar(u.kod));
     const noktalar = Array.from({ length: NOKTA + 1 }, (_, i) => nokta(son * i / NOKTA)), cekirdek = nokta(yarisi(girdi.geometri));
-    if (noktalar[0].ostenit === 1 && noktalar[0].oran.martenzit + noktalar[0].oran.kalinti < 0.9) uyar('sogutma_yavas');
+    const sert0 = noktalar[0].oran.martenzit + noktalar[0].oran.kalinti;
+    if (noktalar[0].ostenit === 1 && sert0 < 0.9) uyar(sert0 < 0.1 ? 'sogutma_hic' : 'sogutma_yavas');
     const { Cr = 0, Mo = 0, Ni = 0 } = girdi.bilesim;
     if (Cr + Mo + Ni < 0.4 && cekirdek.ostenit > 0 && cekirdek.oran.martenzit > 0.05) uyar('cekirdek_alasimsiz');
     noktalar.forEach((n) => (n.uyarilar || []).forEach((u) => uyar(u.kod)));
     const sinirHV = karbur ? CHD_HV : SHD_ORANI * noktalar[0].HV, yuzey = noktalar[0].oran, sertlesti = karbur || yuzey.martenzit + yuzey.kalinti >= 0.5;
+    if (!sertlesti) kodlar.delete('islah_yumusama');   // sertleşen bölge yoksa altı da yoktur
     const uyarilar = [...kodlar].map((kod) => ({ kod })), guvenilmez = uyarilar.some((u) => GUVENSIZ.includes(u.kod));
     return { noktalar, cekirdek, nokta, sinirHV, derinlik_mm: sertlesti ? sinirDerinligi(noktalar, cekirdek, sinirHV) : 0,
       pay: guvenilmez ? null : PAY[girdi.yontem], uyarilar, guvenilmez, ...ek };

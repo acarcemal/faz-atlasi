@@ -79,7 +79,11 @@ document.addEventListener('keydown', (e) => {
 /** Kullanıcının yazdığı metni (kayıtlı çelik adı) HTML'e güvenle basmak için */
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /** Kart başlığı: başlık + sağda küçük bağlam bilgisi (ⓘ ve katlama düğmesini bilgi.js ekler) */
-const baslik = (ad, meta = '') => `<div class="kart-bas"><h3>${ad}</h3>${meta ? `<span class="meta" title="${String(meta).replace(/<[^>]*>/g, '').replace(/"/g, '&quot;')}">${meta}</span>` : ''}</div>`;
+/** Kart başlığında yalnız kartın adı durur; değerin ne için olduğu (karbon, sıcaklık, kaynak) kartın ilk satırıdır.
+    Uzun açıklamalar .kart-not sınıfıyla yazılır: ekranda görünmez, kartın bilgi penceresinde okunur (bilgi.js) */
+/** Alaşım girildi ama kesiti yok: bu kartlar yalnız demir ve karbonu bilir, bunu ilk satırda söyler */
+const ikiliNot = () => (st.detay && !KAYNAK.alt && model().alasimli ? ' · ' + t('kaynak.ikili') : '');
+const baslik = (ad, ne = '') => `<div class="kart-bas"><h3>${ad}</h3></div>${ne ? `<div class="kart-ne">${ne}</div>` : ''}`;
 
 /* ---------- veri sorgusu ---------- */
 function satirIndeks(T) {
@@ -298,7 +302,7 @@ function ciz() {
     [INV.otektoid.G, INV.otektoid.T, t('inv.otektoid')],
     [INV.otektik.L, INV.otektik.T, t('inv.otektik')],
     [INV.peritektik.G, INV.peritektik.T, t('inv.peritektik')],
-  ] : []).map(([w, T, ad]) => {
+  ] : []).filter(([w, T]) => w >= st.view.x[0] && w <= st.view.x[1] && T >= st.view.y[0] && T <= st.view.y[1]).map(([w, T, ad]) => {
     const yazi = `${ad} ${fmt(T, 0)} °C · ${fmtC(w)}`, en = yazi.length * 6.2;
     const sola = sx(w) + 6 + en > W - M.r;
     return { w, T, yazi, sola, x: sx(w) + (sola ? -6 - en / 2 : 6 + en / 2), y: sy(T) + 11, en, boy: 14 };
@@ -436,7 +440,7 @@ function panel() {
     if (Math.abs(T - INV[k].T) < 1) uyari = `<div class="uyari">${t('uyari.degismez', { ad: t(`inv.${k}.k`), T: fmt(INV[k].T, 1), rx })}</div>`;
   }
   document.getElementById('kBolge').innerHTML = `
-    ${baslik(t('kart.nokta'), `${fmtC(w)} C · ${fmtT(T)}`)}
+    ${baslik(t('kart.nokta'), `${fmtC(w)} C · ${fmtT(T)}${ikiliNot()}`)}
     <div class="buyuk">${kisaAd(d.r.p)}</div>
     <div class="kucuk soluk" style="margin-top:4px">${t(d.r.p.length === 1 ? 'bolge.1' : 'bolge.2')} · ${sinif(w)}</div>
     <div style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap">${d.r.p.map(chip).join('')}</div>${uyari}`;
@@ -451,7 +455,7 @@ function panel() {
     const [a, b] = d.fazlar;
     kaldirac = `<div class="kucuk soluk" style="margin-top:6px">${t('kaldirac')}: ${FAZ[a.f].kisa} = (${fmt(b.w, 3)} − ${fmt(w, 3)}) / (${fmt(b.w, 3)} − ${fmt(a.w, 3)})</div>`;
   }
-  document.getElementById('kOran').innerHTML = `${baslik(t('kart.oran'), t('kart.oran.meta'))}<div class="cubuk">${cubuk}</div>${satirlar}${kaldirac}`;
+  document.getElementById('kOran').innerHTML = `${baslik(t('kart.oran'), t('kart.oran.meta') + ikiliNot())}<div class="cubuk">${cubuk}</div>${satirlar}${kaldirac}`;
 
   // 3. kritik sıcaklıklar
   const gs = gecisler(w);
@@ -460,18 +464,18 @@ function panel() {
   const A1 = bul('A1'), A3 = bul('A3'), Acm = bul('Acm');
   const liste = gs.map((g) => `<tr><td><b>${g.ad}</b>${g.aciklama ? ` <span class="soluk">· ${g.aciklama}</span>` : ''}<br><span class="soluk">${kisaAd(g.alt)} → ${kisaAd(g.ust)}</span></td><td class="sag">${fmt(g.T, 1)} °C</td></tr>`).join('');
   document.getElementById('kKritik').innerHTML = `
-    ${baslik(t('kart.kritik'), `${fmtC(w)} C`)}
+    ${baslik(t('kart.kritik'), t('kart.icin', { C: fmtC(w), k: t('kaynak.ikili') }))}
     <div class="kritik-ust">${kare('A1', A1)}${kare('A3', A3, w > INV.otektoid.G ? t('hiper.k') : '')}${kare('Acm', Acm, w < INV.otektoid.G ? t('hipo.k') : '')}</div>
     <table class="liste">${liste}</table>
-    <div class="kucuk soluk" style="margin-top:6px">${t('kritik.not')}</div>`;
+    <div class="kart-not">${t('kritik.not')}</div>`;
 
   // 4. yatay: bu sıcaklıkta tüm bölgeler
   const yatay = d.regs.map((r) => `<tr class="${r === d.r ? 'aktif' : ''}"><td>${kisaAd(r.p)}</td><td class="sag">${fmtC(r.x[0])} – ${fmtC(r.x[1])}</td></tr>`).join('');
-  document.getElementById('kYatay').innerHTML = `${baslik(t('kart.yatay'), fmtT(T))}<table class="liste">${yatay}</table>
-    <div class="kucuk soluk" style="margin-top:6px">${t('yatay.not')}</div>`;
+  document.getElementById('kYatay').innerHTML = `${baslik(t('kart.yatay'), fmtT(T) + ikiliNot())}<table class="liste">${yatay}</table>
+    <div class="kart-not">${t('yatay.not')}</div>`;
 
   // 5. yavaş soğuma sonrası yapı
-  document.getElementById('kYapi').innerHTML = `${baslik(t('kart.yapi'), t('kart.yapi.meta'))}${yapi(w)}`;
+  document.getElementById('kYapi').innerHTML = `${baslik(t('kart.yapi'), t('kart.yapi.meta') + ikiliNot())}${yapi(w)}`;
 
   for (const f of KANCA.panel) f();
 }
@@ -491,10 +495,10 @@ function yapi(w) {
   const e = INV.otektoid, l = INV.otektik;
   const wa = e.A, we = e.G, wc = W_CEM;
   const toplamA = (wc - w) / (wc - wa);
-  const toplam = `<div class="kucuk soluk" style="margin-top:8px">${t('yapi.toplam', { a: fmtP(Math.max(0, Math.min(1, toplamA))), c: fmtP(Math.max(0, Math.min(1, 1 - toplamA))) })}</div>`;
+  const toplam = `<div class="kart-not">${t('yapi.toplam', { a: fmtP(Math.max(0, Math.min(1, toplamA))), c: fmtP(Math.max(0, Math.min(1, 1 - toplamA))) })}</div>`;
   const s = (ad, f) => `<div class="faz-satir"><span class="ad">${ad}</span><span class="oran">${fmtP(f)}</span></div>`;
-  const otektikNot = `<div class="kucuk soluk" style="margin-top:6px">${t('yapi.otektikNot')}</div>`;
-  if (w < wa) return `<div>${s(t('yapi.ferrit'), 1)}</div><div class="kucuk soluk">${t('yapi.tersiyer')}</div>`;
+  const otektikNot = `<div class="kart-not">${t('yapi.otektikNot')}</div>`;
+  if (w < wa) return `<div>${s(t('yapi.ferrit'), 1)}</div><div class="kart-not">${t('yapi.tersiyer')}</div>`;
   if (w < we) {
     const pa = (we - w) / (we - wa);
     return s(t('yapi.proferrit'), pa) + s(t('yapi.perlit'), 1 - pa) + toplam;
@@ -548,9 +552,11 @@ function guncelle() {
 
 inC.addEventListener('input', () => sec(sayiOku(inC.value), null, 'inC'));
 inT.addEventListener('input', () => sec(null, sayiOku(inT.value), 'inT'));
-// kutudan çıkınca değeri sınırlar içinde ve dilin biçiminde yeniden yaz
+// kutudan çıkınca ya da Enter'a basınca değeri sınırlar içinde ve dilin biçiminde yeniden yaz
 inC.addEventListener('blur', () => sec(st.C, null));
 inT.addEventListener('blur', () => sec(null, st.T));
+inC.addEventListener('change', () => sec(st.C, null));
+inT.addEventListener('change', () => sec(null, st.T));
 slC.addEventListener('input', () => sec(parseFloat(slC.value), null));
 slT.addEventListener('input', () => sec(null, parseFloat(slT.value)));
 

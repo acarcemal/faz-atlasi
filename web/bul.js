@@ -54,7 +54,7 @@ const BUL = (() => {
 
   /* ---------- sayfayı okuma ---------- */
   /** Kapalı kart, kapalı ayrıntı ya da telefonda büyük kartın örttüğü panel: gizli ama açılabilir */
-  const acilir = (e) => e.closest('.kart.panel-kapali, .kart.kapali, details:not([open])') || (document.body.classList.contains('yanli') && e.closest('#panel'));
+  const acilir = (e) => e.closest('.kart.panel-kapali, .kart.kapali, details:not([open])') || (DAR.matches && document.body.classList.contains('yanli') && e.closest('#panel'));
   function oku() {
     const kokler = yuzeyde() ? [$('yuzeyEkran')] : [document.querySelector('.calisma')], m = new Map();
     let bolum = '';

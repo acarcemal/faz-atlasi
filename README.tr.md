@@ -21,6 +21,7 @@ Uygulama Türkçe ve İngilizcedir (sağ üstteki **TR | EN**), tek bir web sayf
 - Hesaplanmış metastabil Fe–Fe₃C diyagramı (400–1600 °C).
 - Karbon ve sıcaklık seçilince o noktadaki fazlar, kaldıraç kuralıyla faz oranları ve her fazın kendi karbonu görünür.
 - O karbon için A1, A3, Acm, solidus ve likidus listelenir; seçilen sıcaklıktaki bütün bölge sınırları gösterilir.
+- Seçilen karbon ve sıcaklıktaki denge yapısı çizilir; alaşımlı çelikte karbürler ve σ gibi fazlar da kendi payıyla görünür.
 - Yavaş soğuma sonrası mikroyapı (proötektoid faz, perlit, ledeburit oranları) hesaplanır.
 - Noktalar sabitlenip (Shift + tık) üstüne gelinerek karşılaştırılabilir.
 
@@ -173,6 +174,9 @@ kullanır (63 çelik → 52 kesit). Yeni çelik eklemek için `hesap/celik_kutup
 .venv/Scripts/python backend/split_families.py && .venv/Scripts/python backend/split_families.py --uygula   # alt aileler
 .venv/Scripts/python backend/trace_families.py --eksik --uyarlanir        # alt aile kesitleri
 .venv/Scripts/python backend/export_static.py --hesap 4                   # rejimler + web/veri/kutuphane, web/veri/aile
+.venv/Scripts/python hesap/bilesim_duzelt.py                              # kaynağıyla düzeltilmiş bileşimleri statik dosyalara uygular
+.venv/Scripts/python hesap/kesit_onar.py                                  # kesitlerdeki sahte dar bölgeleri yeniden hesaplar (web/veri/aile)
+.venv/Scripts/python hesap/oran_uret.py                                   # ailelerin faz oranları (web/veri/oran, birkaç saat)
 ```
 
 Hesap `--parca` ile birden çok bilgisayara bölüşülebilir, sonuçlar `backend/merge_isopleths.py` ile birleştirilir.
@@ -190,6 +194,7 @@ ve çelik dışı elementleri ayıklar.
 | `web/detay.js` | Isıl işlem modu: çelik kütüphanesi, alaşım, bantlar, soğuma |
 | `web/kesit.js` | Alaşımlı çelik kesitleri (gerçek hesap), seçilen çeliğe göre kaydırma |
 | `web/api.js` | Hesap sunucusu istemcisi; sunucu yoksa aynı istekler `web/veri/kutuphane` ve `web/veri/aile` dosyalarından karşılanır |
+| `web/yuzey/` | Yüzey sertleştirme: karbon difüzyonu, ısıtma, soğutma ve sertlik hesabı, ekran (`ekran.js`), çeliğe özel bilgi pencereleri (`bilgi.js`), uygulamaya bağlantı (`bagla.js`); testleri `hesap/test_*.html` |
 | `backend/` | Çelik veritabanı, alaşım aileleri, kesit izleme, ısıl işlem rejimleri, doğrulama, FastAPI ([ayrıntılar](backend/README.tr.md)) |
 | `web/mikroyapi/` | Mikroyapı kartı: yapı modeli, çizim motoru, testler (`test.html`); `paslanmaz.js` dosyasını `hesap/paslanmaz_uret.py` üretir |
 | `web/soguma/` | CCT ve sertlik hesabı (`cct.js`), diyagram, temperleme (`temper.js`, `temper_kart.js`) |

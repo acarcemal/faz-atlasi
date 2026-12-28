@@ -16,7 +16,7 @@ window.CctKarti = (() => {
   const X0 = -0.3, X1 = 5, UST = 900;                    // log10 s; °C
   const HIZLAR = Array.from({ length: 131 }, (_, i) => 10 ** (4 - i * 0.05));   // 10.000 → 0,003 °C/s
   const say = (n, d = 0) => (+n.toFixed(d) || 0).toLocaleString(DIL === 'tr' ? 'tr-TR' : 'en-GB', { maximumFractionDigits: d });
-  const yz = (n) => (DIL === 'tr' ? `%${say(n)}` : `${say(n)} %`);
+  const yz = (n) => (DIL === 'tr' ? `%${say(n)}` : `${say(n)}%`);
   const hizYaz = (v) => say(v, v < 0.1 ? 3 : v < 1 ? 2 : v < 10 ? 1 : 0);
   /** "martenzit %64 · beynit %30": çoktan aza, %1'in altı yazılmaz */
   const yapiYaz = (oran) => Object.entries(oran).filter(([, o]) => o >= 0.01).sort((a, b) => b[1] - a[1]).map(([k, o]) => `${t('cct.' + k).toLocaleLowerCase(DIL)} ${yz(100 * o)}`).join(' · ');
@@ -102,8 +102,8 @@ window.CctKarti = (() => {
       not.textContent = t('cct.ipucu') + (sabit ? ' ' + t('cct.sabitNot') : '');
       lejant.innerHTML = FAZLAR.filter((f) => D.egriler.some((e) => e.baslangic[f] !== null)).map((f) => `<span><i class="cct-kare cct-${f}"></i>${t('cct.' + f)}</span>`).join('')
         + (sabit ? [] : v.egriler).map((e, i) => `<span><svg width="22" height="8" aria-hidden="true"><line class="cct-soguma cct-s${i}" x2="22" y1="4" y2="4"/></svg>${e.ad}</span>`).join('');
-      tablo.innerHTML = `<table><tr><th>${t('cct.hiz')}</th><th>${t('cct.yapi')}</th><th>HV</th></tr>${[300, 100, 30, 10, 3, 1, 0.3, 0.1, 0.03, 0.01].map((r) => { const s = { hiz_C_s: r, adim: 1, sabit }, b = Cct.bant(v.bilesim, s);
-        return `<tr><td>${hizYaz(r)}</td><td style="text-align:left">${yapiYaz(Cct.hesapla(v.bilesim, s).oran)}</td><td>${sertlikYaz(b).replace(/ HV.*/, '')}</td></tr>`; }).join('')}</table>`;
+      tablo.innerHTML = `<table><tr><th>${t('cct.hiz')}</th><th style="text-align:left">${t('cct.yapi')}</th><th>HV</th></tr>${[300, 100, 30, 10, 3, 1, 0.3, 0.1, 0.03, 0.01].map((r) => { const s = { hiz_C_s: r, adim: 1, sabit }, b = Cct.bant(v.bilesim, s);
+        return `<tr><td>${hizYaz(r)}</td><td style="text-align:left">${yapiYaz(Cct.hesapla(v.bilesim, s).oran)}</td><td style="white-space:nowrap;padding-right:0">${sertlikYaz(b).replace(/ HV.*/, '')}</td></tr>`; }).join('')}</table>`;
       ciz();
     }
     /* imleç: sıfır anından bu noktaya üstel soğuyarak inen parça */
