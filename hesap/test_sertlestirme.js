@@ -109,8 +109,12 @@ test('Gölgeli aralık, yazılan derinlik payıyla aynı şeyi söyler', () => {
   }
 });
 test('Soğutma yetmediği için sertleşmeyen yüzeyin nedeni söylenir', () => {
-  const kod = (s) => s.uyarilar.some((u) => u.kod === 'sogutma_yavas'), C15 = { C: 0.15, Mn: 0.45, Si: 0.25 };
+  const kod = (s) => s.uyarilar.some((u) => u.kod === 'sogutma_yavas' || u.kod === 'sogutma_hic'), C15 = { C: 0.15, Mn: 0.45, Si: 0.25 };
   dogru(kod(kos(KARB, { bilesim: C15 })) && !kod(kos(KARB)) && !kod(kos(IND)) && !kod(kos(IND, { T: 650 })), 'uyarı yanlış yerde');
+  for (const s of [kos(KARB, { bilesim: C15 }), kos(IND, { bilesim: { C: 0.45, Mn: 0.65, Si: 0.25 }, ortam: 'yag' })]) {
+    const o = s.noktalar[0].oran, m = o.martenzit + o.kalinti;
+    if (s.noktalar[0].ostenit === 1 && m < 0.9) dogru(s.uyarilar.some((u) => u.kod === (m < 0.1 ? 'sogutma_hic' : 'sogutma_yavas')), `martenzit ${m}`);
+  }
 });
 test('Alaşımsız çeliğin çekirdeğinde martenzit çıkarsa bunun fazla olabileceği söylenir', () => {
   const C45 = { C: 0.44, Mn: 0.86, Si: 0.15 }, kod = (s) => s.uyarilar.some((u) => u.kod === 'cekirdek_alasimsiz');

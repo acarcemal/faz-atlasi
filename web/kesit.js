@@ -93,11 +93,48 @@ function kesitKaynak(anahtar, etiket) {
     return a.r.map((r, k) => ({ p: r.p, x: [r.x[0] + t * (b.r[k].x[0] - r.x[0]), r.x[1] + t * (b.r[k].x[1] - r.x[1])] }));
   }
 
+  /** Sunucusuz sitede oranlar veri/oran dosyasından (hesap/oran_uret.py). Her bölge için birkaç sıcaklıkta, soldan sağa birkaç noktada
+      (ORAN_U) hesaplanmıştır; aradaki nokta bölge içindeki yatay yerine göre bulunur. */
+  const ORAN_U = { 1: [0.5], 3: [0.03, 0.5, 0.97], 5: [0.03, 0.25, 0.5, 0.75, 0.97] };
+  let etiketler = null;
+  /** Satır satır bölge adları (hesap/oran_uret.py: etiketle ile aynı kural) */
+  function oranEtiket() {
+    if (etiketler) return etiketler;
+    let once = []; const say = {};
+    return etiketler = rows.map((r) => {
+      const l = [];
+      for (const q of r.r) {
+        const k = q.p.join(), e = once.find(([n, x]) => n.split('#')[0] === k && x[0] <= q.x[1] && q.x[0] <= x[1] && !l.some(([m]) => m === n));
+        let ad = e && e[0]; if (!ad) { const n = say[k] || 0; say[k] = n + 1; ad = n ? k + '#' + n : k; }
+        l.push([ad, q.x]);
+      }
+      once = l; return l.map(([n]) => n);
+    });
+  }
+  function oranYerel(r, w, T) {
+    if (r.p.length === 1) return [{ f: r.p[0], oran: 1, w }];
+    if (!K.oran) return null;
+    const i = indeks(T), a = rows[i], b = rows[i + 1], yakin = b && T - a.T >= b.T - T ? i + 1 : i;
+    // aynı fazlar iki ayrı karbon aralığında çıkabilir: en yakın satırda karbona en yakın olanın adı
+    const uz = (q) => Math.max(q.x[0] - w, w - q.x[1], 0), ad = rows[yakin].r.map((q, n) => [q, n]).filter(([q]) => q.p.join() === r.p.join()).sort((p, q) => uz(p[0]) - uz(q[0]))[0];
+    const l = ad && K.oran[oranEtiket()[yakin][ad[1]]]; if (!l) return null;
+    const t = b && b.T > a.T ? Math.min(Math.max((T - a.T) / (b.T - a.T), 0), 1) : 0;
+    const Th = K.rows[i].T + t * (b ? K.rows[i + 1].T - K.rows[i].T : 0);   // düzeltilmemiş (hesaptaki) sıcaklık
+    const u = r.x[1] > r.x[0] ? Math.min(Math.max((w - r.x[0]) / (r.x[1] - r.x[0]), 0), 1) : 0.5;
+    const satir = ([, s]) => { const U = ORAN_U[s.length]; if (s.length === 1) return s[0]; const k = Math.max(0, Math.min(U.length - 2, U.filter((x) => x <= u).length - 1)), v = (u - U[k]) / (U[k + 1] - U[k]); return s[k].map((x, n) => Math.max(0, x + v * (s[k + 1][n] - x))); };
+    let alt = l[0], ust = l[l.length - 1];
+    for (const x of l) { if (x[0] <= Th) alt = x; if (x[0] >= Th) { ust = x; break; } }
+    const g = ust[0] > alt[0] ? (Th - alt[0]) / (ust[0] - alt[0]) : 0, A = satir(alt), B = satir(ust), m = A.map((x, n) => (1 - g) * x + g * B[n]), top = m.reduce((s, x) => s + x, 0);
+    return r.p.map((f, n) => ({ f, oran: m[n] / top, w: null }));
+  }
+
   /** Sunucu kesitinde ızgara yok: oranlar o nokta için anlık CALPHAD hesabından (api.js). Sonuç gelene kadar
       bölgenin fazları oransız döner (oran: null), gelince panel yeniden çizilir. Kütüphane çeliğinde hesap
       ailenin değil çeliğin kendi alaşımıyla yapılır. */
   function oranlarApi(w, T) {
     const r = bolgeBul(bolgelerK(T), w);
+    const tablo = API.yerel && oranYerel(r, w, T);
+    if (tablo) return { r, fazlar: tablo, tablo: true };
     const s = apiNokta(etiket.bilesim || K.bilesim, w, T);
     if (!s || s.hata || s.yerel)
       return { r, fazlar: r.p.map((f) => ({ f, oran: null, w: null })), bekliyor: !s, hata: !!(s && s.hata), yerel: !!(s && s.yerel) };
@@ -235,14 +272,14 @@ function kesitKaynak(anahtar, etiket) {
     if (!u.within && esle) return '';
     if (!u.within)
       return `<div class="uyari">${t('uyum.asim', { d: fmt(u.max_abs_delta, 0), esik: fmt(u.threshold, 0), farklar })}</div>`;
-    if (!farklar) return `<div class="kucuk soluk" style="margin-top:6px">${t('uyum.ayni')}</div>`;
-    return `<div class="kucuk soluk" style="margin-top:6px">${t('uyum.duzeltildi', { aile: esc(u.family_id), farklar })}</div>`;
+    if (!farklar) return `<div class="kart-not">${t('uyum.ayni')}</div>`;
+    return `<div class="kart-not">${t('uyum.duzeltildi', { aile: esc(u.family_id), farklar })}</div>`;
   }
 
   /* ---- panel ---- */
   function panel() {
     const { C: w, T } = st;
-    const { r, fazlar, bekliyor, hata, ms, onbellek, yerel } = oranlar(w, T);
+    const { r, fazlar, bekliyor, hata, ms, onbellek, yerel, tablo } = oranlar(w, T);
     const oranYaz = (o) => (yerel ? '—' : fmtP(o));
     const regs = bolgelerK(T);
     const alas = Object.entries(K.bilesim).filter(([e]) => e !== 'C').map(([e, v]) => `${ELEMENT_AD[e] || e} ${yuzde(fmt(v, 2))}`).join(' · ')
@@ -251,7 +288,8 @@ function kesitKaynak(anahtar, etiket) {
     $('kBolge').innerHTML = `
       ${baslik(t('kart.nokta'), `${fmtC(w)} C · ${fmtT(T)}`)}
       <div class="buyuk">${kisaAd(r.p)}</div>
-      <div class="kucuk soluk" style="margin-top:4px">${t('bolge.' + Math.min(n, 4))} · ${t('kesit.bolgeAciklama', { ad: esc(ad), alas })}</div>
+      <div class="kucuk soluk" style="margin-top:4px">${t('bolge.' + Math.min(n, 4))}</div>
+      <div class="kart-not">${t('kesit.bolgeAciklama', { ad: esc(ad), alas })}</div>
       <div style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap">${r.p.map(chip).join('')}</div>
       ${uyumNotu()}`;
 
@@ -260,36 +298,37 @@ function kesitKaynak(anahtar, etiket) {
       <div class="faz-satir"><span class="ad">${fazDugme(f.f)}</span><span class="oran">${oranYaz(f.oran)}</span>
       <span class="bilesim">${t('faz.karbon')}: <b>${f.w != null ? fmtC(f.w) : '—'}</b> C</span></div>`).join('');
     const oranNot = !K.api ? t('kesit.oranNot', { izgara: `5 °C × ${fmtC(0.03)} C` })
+      : tablo ? t('api.nokta.tablo')
       : yerel ? t('api.nokta.yerel')
       : hata ? t('api.nokta.hata')
         : bekliyor ? t('api.nokta.bekliyor')
           : t('api.nokta.not', { sure: onbellek ? t('api.onbellek') : fmt(ms, 0) + ' ms' });
     $('kOran').innerHTML = `${baslik(t('kart.oran'), t('kart.oran.meta.hesap'))}<div class="cubuk">${cubuk}</div>${satirlar}
-      <div class="kucuk soluk" style="margin-top:6px">${oranNot}</div>`;
+      <div class="kart-not">${oranNot}</div>`;
 
     const gs = gecislerK(w);
     const k = kritik(w);
     const kare = (kod, T, not) => `<div class="kare ${T ? '' : 'yok'}"><b>${kod}</b><span>${T ? fmt(T, 0) + ' °C' : '—'}</span>${!T && not ? `<div class="kucuk soluk">${not}</div>` : ''}</div>`;
     const liste = gs.map((g) => `<tr><td><b>${g.ad}</b>${g.aciklama ? ` <span class="soluk">· ${g.aciklama}</span>` : ''}<br><span class="soluk">${kisaAd(g.alt)} → ${kisaAd(g.ust)}</span></td><td class="sag">≈ ${fmt(g.T, 0)} °C</td></tr>`).join('');
     $('kKritik').innerHTML = `
-      ${baslik(t('kart.kritik'), t('kart.kritik.meta.hesap', { C: fmtC(w) }))}
+      ${baslik(t('kart.kritik'), t('kart.icin', { C: fmtC(w), k: t('kaynak.hesap') }))}
       <div class="kritik-ust">${k.ae1Alt ? '<div class="kare"><b>Ae1</b><span>&lt; 550 °C</span></div>' : kare('Ae1', k.ae1)}${kare('Ae3', k.ae3)}${
         k.hipo && k.aecm != null && k.aecm > (k.ae3 ?? 0) + 1
           ? `<div class="kare"><b>${t('kare.karburCoz')}</b><span>${fmt(k.aecm, 0)} °C</span></div>`
           : kare('Aecm', k.hipo ? null : k.aecm, t('hipo.k'))}</div>
       <table class="liste">${liste}</table>
-      <div class="kucuk soluk" style="margin-top:6px">${t('kesit.kritikNot')}</div>`;
+      <div class="kart-not">${t('kesit.kritikNot')}</div>`;
 
     const yatay = regs.map((q) => `<tr class="${q.p.join() === r.p.join() && w >= q.x[0] - 1e-9 && w <= q.x[1] + 1e-9 ? 'aktif' : ''}"><td>${kisaAd(q.p)}</td><td class="sag">${fmtC(q.x[0])} – ${fmtC(q.x[1])}</td></tr>`).join('');
     $('kYatay').innerHTML = `${baslik(t('kart.yatay.kesit'), fmtT(T))}<table class="liste">${yatay}</table>
-      <div class="kucuk soluk" style="margin-top:6px">${t('kesit.yatayNot')}</div>`;
+      <div class="kart-not">${t('kesit.yatayNot')}</div>`;
 
     // A1 bandının altında denge fazları
     const Ta = k.ae1 ? Math.max(k.ae1 - 20, sinir.y[0]) : sinir.y[0];
     const alt = oranlar(w, Ta);
     $('kYapi').innerHTML = `${baslik(t('kart.yapi.kesit'), fmtT(Ta))}
       ${alt.fazlar.map((f) => `<div class="faz-satir"><span class="ad">${fazDugme(f.f)}</span><span class="oran">${oranYaz(f.oran)}</span></div>`).join('')}
-      <div class="kucuk soluk" style="margin-top:6px">${t(alt.fazlar.some((f) => f.f === 'C') && !alt.fazlar.some((f) => f.f === 'G' || f.f === 'SG') ? 'kesit.yapiNot' : 'kesit.yapiNot.genel')}</div>`;
+      <div class="kart-not">${t(alt.fazlar.some((f) => f.f === 'C') && !alt.fazlar.some((f) => f.f === 'G' || f.f === 'SG') ? 'kesit.yapiNot' : 'kesit.yapiNot.genel')}</div>`;
   }
 
   return { ad, anahtar, etiket, poly, sinir, bolgeler: bolgelerK, oranlar, gecisler: gecislerK, kritik, ciz, panel, K, esle };

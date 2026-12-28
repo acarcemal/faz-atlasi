@@ -1,12 +1,12 @@
 'use strict';
 /* Mikroyapı çizim motoru: model.js'teki tarifi tuvale çizer. Sayfayı ve çeliği tanımaz.
    Bütün uzunluklar µm. Her piksel, konumundan hesaplanır; bu yüzden yakınlaştırınca gerçek ayrıntı çıkar.
-   Miktarlar tariften gelir ve tutturulur (test.html); tane boyutu, çıta kalınlığı ve renkler temsilidir.
+   Miktarlar tariften gelir ve tutturulur (test.html); tane boyutu (tek östenitli sıcak yapı dışında), çıta kalınlığı ve renkler temsilidir.
    Dağlama nital varsayılır: Fe₃C ağı ve iri karbür parlak kalıp koyu çerçeveyle, çok ince karbür (lamel, temper çökeltisi)
    koyu görünür. Görünüş, DoITPoMS kütüphanesindeki gerçek mikrograflarla karşılaştırıldı. */
 (() => {
   const ALAN = 160;                      // çizilebilen alanın kenarı (µm)
-  const TANE = 34, FERRIT = 17;          // temsili östenit ve ferrit tane boyutu
+  const TANE = 34, FERRIT = 17;          // temsili östenit ve ferrit tane boyutu; tarifte tane varsa o kullanılır
   const { yumusak: sm, kirp } = MIKRO;
   let TOHUM = 1;
 
@@ -75,6 +75,7 @@
     cita: ['cita'], plaka: ['plaka'], kalinti: ['kalinti', 'film'], ayrisan: ['ayrisan'], cokelti: ['cokelti'],
     beynit: ['beynit', 'beynitF', 'beynitC'], ostenit: ['ostenit'], ikiz: ['ikiz'], delta: ['delta'], ada: ['ada'], dubleksF: ['dubleksF'],
     sivi: ['sivi'], deltaT: ['deltaT'], birincilC: ['birincilC'], ledeburit: ['ledeburit', 'ledeburitC', 'ledeburitG'],
+    kC: ['kC'], kK7: ['kK7'], kK23: ['kK23'], kK6: ['kK6'], kMC: ['kMC'], kM2C: ['kM2C'], kSG: ['kSG'], kCHI: ['kCHI'], kLAV: ['kLAV'], kCU: ['kCU'],
   };
   const PARCA = Object.values(GRUP).flat(), Y = Object.fromEntries(PARCA.map((p, i) => [p, i]));
   const GRUBU = PARCA.map((p) => Object.keys(GRUP).find((g) => GRUP[g].includes(p)));
@@ -144,7 +145,7 @@
     // perlit çoğunlukta: ferrit ya da sementit eski östenit tane sınırını izler
     const sem = t.pro === 'sementit', dal = sem ? 0.12 : 0.55;
     const skor = (x, y) => {
-      voro(wx(x, y), wy(x, y), TANE, 21);
+      voro(wx(x, y), wy(x, y), t.tane || TANE, 21);
       return V.kenar * (1 + dal * gur(x / 5, y / 5, 35)) + (sem ? 0.15 : 1.6) * gur(x / 2.6, y / 2.6, 36);
     };
     const esik = esikBul(skor, 1 - t.perlit);
@@ -165,8 +166,9 @@
   function cita(x, y, px, t) {
     const beynit = t.tur === 'beynit';
     const ax = x + 1.3 * gur(x / 6, y / 6, 51), ay = y + 1.3 * gur(x / 6, y / 6, 52);
-    voro(ax, ay, TANE, 50); const tane = V.id, kT = V.kenar;
-    voro(ax, ay, beynit ? 10 : 13, 53); const pak = H(tane, V.id, 54), kP = Math.min(V.kenar, kT);
+    const boyT = t.tane || TANE, boyP = MIKRO.paketBoyu(boyT);
+    voro(ax, ay, boyT, 50); const tane = V.id, kT = V.kenar;
+    voro(ax, ay, beynit ? 0.77 * boyP : boyP, 53); const pak = H(tane, V.id, 54), kP = Math.min(V.kenar, kT);
     const aci = Math.PI * (H(tane, 1, 55) + Math.floor(pak * 4) / 4 + 0.03 * (H(tane, V.id, 56) - 0.5));   // tanede dört paket doğrultusu
     const c = Math.cos(aci), s = Math.sin(aci), v = -x * s + y * c, u = x * c + y * s + 0.35 * gur(v / 5 + pak * 90, x / 9, 57);
     const T = t.temper || 0, geri = sm(480, 680, T), en = beynit ? 0.55 : 0.32, boy = beynit ? 9 : 7;
@@ -203,15 +205,15 @@
 
   /* ---------- yüksek karbonlu martenzit: plakalar + kalıntı östenit (+ çıtalı bölgeler) ---------- */
   const HR = 0.2, NR = ALAN / HR, HI = 4, NI = ALAN / HI, BOLGE = 8;
-  const taneBul = (x, y, k) => voro(x + 1.2 * gur(x / 8, y / 8, 71), y + 1.2 * gur(x / 8, y / 8, 72), TANE, 70, 2, k);
+  const taneBul = (x, y, k, boy) => voro(x + 1.2 * gur(x / 8, y / 8, 71), y + 1.2 * gur(x / 8, y / 8, 72), boy, 70, 2, k);
   const bolgeBul = (x, y) => voro(x + 2 * gur(x / 4, y / 4, 74), y + 2 * gur(x / 4, y / 4, 75), BOLGE, 76, 2, true);
   const GEO = new Map();
   function plakaGeometri(t) {
-    const anahtar = [TOHUM, t.cita, t.kalintiSu].join('|');
+    const boyT = t.tane || TANE, anahtar = [TOHUM, t.cita, t.kalintiSu, boyT].join('|');
     if (GEO.has(anahtar)) return GEO.get(anahtar);
     const N2 = NR * NR, yer = (i) => (i + 0.5) * HR - ALAN / 2;
     const tane = new Int32Array(N2), dolu = new Uint8Array(N2);
-    for (let j = 0; j < NR; j++) for (let i = 0; i < NR; i++) { taneBul(yer(i), yer(j), true); tane[j * NR + i] = V.id; }
+    for (let j = 0; j < NR; j++) for (let i = 0; i < NR; i++) { taneBul(yer(i), yer(j), true, boyT); tane[j * NR + i] = V.id; }
     // çıtalı bölgeler: hücreler rastgele sırayla, istenen paya ulaşana kadar
     const citali = new Set();
     if (t.cita > 0) {
@@ -230,7 +232,7 @@
     let say = 0;
     for (let den = 0; den < 600000 && say < hedef; den++) {
       const i = (rnd() * NR) | 0, j = (rnd() * NR) | 0, n0 = j * NR + i; if (dolu[n0]) continue;
-      const g = tane[n0], enL = 34 * (1 - say / hedef) ** 1.6 + 3.5, enAz = den > 300000 ? 0.6 : 1.4;
+      const g = tane[n0], enL = boyT * (1 - say / hedef) ** 1.6 + 3.5, enAz = den > 300000 ? 0.6 : 1.4;
       const aci = Math.PI * (H(g, (rnd() * 6) | 0, 73) + 0.04 * (rnd() - 0.5)), c = Math.cos(aci), s = Math.sin(aci);
       // plaka, tane sınırına ya da önceki plakaya çarpınca durur
       const git = (yon) => { let k = 0; for (; k * HR < enL / 2; k++) { const a = Math.floor(i + .5 + yon * k * c), b = Math.floor(j + .5 + yon * k * s); if (a < 0 || b < 0 || a >= NR || b >= NR || dolu[b * NR + a] || tane[b * NR + a] !== g) break; } return k * HR; };
@@ -267,7 +269,7 @@
     return { px(x, y, px) {
       const kenar = 0.6 * (1 - 0.75 * Math.max(t.cita, 0.7 * sm(230, 400, T)) * sm(0.1, 0.35, px));
       if (citali.size) { bolgeBul(x, y); if (citali.has(V.id)) { cita(x, y, px, t); kar(146, 122, 96, 0.4 * (1 - sm(130, 330, T))); ortak(px); return; } }
-      taneBul(x, y); const g = V.id;
+      taneBul(x, y, false, t.tane || TANE); const g = V.id;
       renk(236, 230, 214); SINIF = 'ostenit'; YER = ayrisan > 0.5 ? Y.ayrisan : Y.kalinti; kar(120, 106, 90, 0.5 * cizgi(V.kenar, 0.06, px));
       if (ayrisan > 0) { kar(150, 126, 98, 0.75 * ayrisan); if (H(Math.floor(x * 5), Math.floor(y * 5), 68) < ayrisan) SINIF = 'ayrisan'; }   // temperlemede kalıntı östenit ayrışır
       const a = Math.floor((x + ALAN / 2) / HI), b = Math.floor((y + ALAN / 2) / HI);
@@ -295,7 +297,7 @@
   }
   /** Tavlanmış östenit tanesi: düz sınırlı ikiz bantları. boy: tane boyutu */
   function ostenitTanesi(x, y, px, boy, s) {
-    const ax = x + 0.02 * boy * gur(x / 6, y / 6, s + 8), ay = y + 0.02 * boy * gur(x / 6, y / 6, s + 9);
+    const dal = Math.max(6, boy / 5.7), ax = x + 0.02 * boy * gur(x / dal, y / dal, s + 8), ay = y + 0.02 * boy * gur(x / dal, y / dal, s + 9);
     voro(ax, ay, boy, s); const id = V.id, k = V.kenar;
     let g = 216 + 20 * (H(id, 1, s + 2) - 0.5), cz = 0, ikiz = false;
     const kac = H(id, 2, s + 3) < 0.25 ? 0 : H(id, 2, s + 3) < 0.8 ? 1 : 2;   // tanelerin çoğunda ikiz görünür
@@ -313,10 +315,10 @@
     const ost = t.matris === 'ostenit', skor = bantSkor(t, 3, 81), az = ost ? t.ferrit : t.ada || 0, esik = az > 0.002 ? esikBul(skor, az) : -Infinity;
     return { px(x, y, px) {
       if (ost) {
-        ostenitTanesi(x, y, px, 34, 84); if (t.sicak) kar(186, 146, 88, 0.42);
+        ostenitTanesi(x, y, px, t.tane || 34, 84); if (t.sicak) kar(186, 146, 88, 0.42);
         const s = skor(x, y); if (s < esik) { SINIF = 'ferrit'; YER = Y.delta; renk(112, 100, 90); }
       } else {
-        voro(x + 1.4 * gur(x / 8, y / 8, 31), y + 1.4 * gur(x / 8, y / 8, 32), 28, 11);
+        const boy = t.tane || 28, dal = Math.max(8, boy / 3.5); voro(x + 0.05 * boy * gur(x / dal, y / dal, 31), y + 0.05 * boy * gur(x / dal, y / dal, 32), boy, 11);
         const k = 14 * (H(V.id, 1, 40) - 0.5); renk(228 + k, 223 + k, 210 + k); SINIF = 'ferrit'; YER = Y.ferrit; if (t.delta0) sicakD(V.id); const c = cizgi(V.kenar, 0.13, px); if (c > 0.4) YER = Y.sinir; kar(84, 74, 64, 0.8 * c);
         if (skor(x, y) < esik) { SINIF = 'martenzit'; YER = Y.ada; const q = 8 * gur(x / 1.2, y / 0.6, 89); renk(150 + q, 138 + q, 122 + q); }
       }
@@ -357,13 +359,13 @@
     };
     const ledEsik = t.zemin === 'ledeburit' ? esikBul(ledSkor, t.ic) : 0;
     const faz = (ad, x, y, px, id) => { if (ad === 'perlit') { SINIF = 'perlit'; perlitRengi(x, y, px, id, t.aralik); } else if (ad === 'delta') sicakD(id); else sicakG(id); };
-    const birincil = (x, y) => t.bir && birSkor(x, y) < birEsik;
+    const birincil = (x, y) => t.bir && birSkor(x, y) < birEsik, ozEsik = t.oz ? esikBul(birSkor, t.oz.pay) : -Infinity;   // δ ile γ birlikteyse biri öbürünün çekirdeğinde
     return {
       px(x, y, px) {
         const s = t.bir ? birSkor(x, y) : Infinity, id = V.id;
         if (s < birEsik) {
           if (levha) { SINIF = 'sementit'; YER = Y.birincilC; renk(246, 242, 232); kar(62, 52, 44, 0.8 * (1 - sm(0, Math.max(0.012, px / 9), birEsik - s))); return; }
-          faz(t.bir, x, y, px, id); if (t.bir !== 'perlit') { const c = cizgi(V.kenar, 0.12, px); if (c > 0.4) YER = Y.sinir; kar(90, 78, 64, 0.7 * c); }
+          faz(s < ozEsik ? t.oz.faz : t.bir, x, y, px, id); if (t.bir !== 'perlit') { const c = cizgi(V.kenar, 0.12, px); if (c > 0.4) YER = Y.sinir; kar(90, 78, 64, 0.7 * c); }
           kar(70, 58, 46, 0.6 * (1 - sm(0, Math.max(0.15, px), birEsik - s))); return;
         }
         if (t.zemin === 'sivi') { const k = 7 * gur(x / 14, y / 14, 119); renk(226 + k, 132 + k, 62 + k); SINIF = 'sivi'; YER = Y.sivi; return; }
@@ -374,6 +376,50 @@
       },
       /** Açılışta bakılan yerde birincil payı, bütündekine yakın olsun */
       odak(x, y) { if (!t.bir) return 0; let n = 0; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) n += birincil(x + i * 6, y + j * 6); return Math.abs(n / 81 - t.pay) + 0.002 * Math.hypot(x, y); },
+    };
+  }
+
+  /* ---------- alaşımlı çelik, seçilen sıcaklık: matris + her karbür/intermetalik kendi payı, biçimi ve rengiyle ---------- */
+  // r: yarıçap µm, uz: uzama, kose: köşeli mi. Renkler kesitteki faz renklerinin koyusu; ayırmak içindir
+  const KAT = {
+    C: { r: 0.6, uz: 1.3, renk: [250, 247, 238] }, K7: { r: 0.62, uz: 1.7, kose: true, renk: [176, 62, 150] }, K23: { r: 0.55, uz: 1.1, renk: [42, 140, 92] },
+    K6: { r: 0.55, uz: 1, kose: true, renk: [78, 74, 200] }, MC: { r: 0.4, uz: 1, renk: [14, 150, 150] }, M2C: { r: 0.42, uz: 3, renk: [168, 146, 20] },
+    SG: { r: 1.5, uz: 1.8, renk: [222, 122, 34] }, CHI: { r: 0.9, uz: 1.4, renk: [140, 84, 190] }, LAV: { r: 0.8, uz: 1.3, kose: true, renk: [44, 120, 190] }, CU: { r: 0.35, uz: 1, renk: [190, 84, 36] },
+  };
+  /** Dağınık taneciklere uzaklık: 1 yaklaşık tanecik kenarı. Merkezler payla kaymasın diye aralık basamaklıdır */
+  function tanecikSkor({ f, pay }, no) {
+    const k = KAT[f], r = k.r * (1 + 1.6 * sm(0.03, 0.2, pay)), S = r * Math.sqrt(Math.PI * k.uz) / Math.pow(2, Math.round(Math.log2(pay)) / 2), s = 130 + 5 * no;
+    return (x, y) => {
+      const i0 = Math.floor(x / S), j0 = Math.floor(y / S); let en = Infinity;
+      for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) {
+        const dx = x - (i + 0.1 + 0.8 * H(i, j, s)) * S, dy = y - (j + 0.1 + 0.8 * H(i, j, s + 1)) * S, a = Math.PI * H(i, j, s + 2), c = Math.cos(a), q = Math.sin(a);
+        const u = Math.abs(dx * c + dy * q) / k.uz, v = Math.abs(dy * c - dx * q);
+        en = Math.min(en, (k.kose ? Math.max(u, u / 2 + v * 0.866) * 1.05 : Math.hypot(u, v)) / (r * (0.7 + 0.6 * H(i, j, s + 3))));
+      }
+      return en;
+    };
+  }
+  function hazirDenge(t, tohum) {
+    const alt = hazirla(t.matris, tohum), kat = []; TOHUM = tohum;
+    t.kat.forEach((q, no) => {
+      const skor = tanecikSkor(q, no), once = kat.slice(), kapali = (x, y) => once.some((k) => k.skor(x, y) < k.esik);
+      const esik = esikBul((x, y) => { const s = skor(x, y); return s < 3 && kapali(x, y) ? Infinity : s; }, q.pay), yer = [];
+      for (let y = -79.5; y < 80; y++) for (let x = -79.5; x < 80; x++) if (Math.abs(x) < 45 && Math.abs(y) < 45 && skor(x, y) < esik) yer.push([x, y]);
+      kat.push({ skor, esik, Y: Y['k' + q.f], ad: q.f, renk: KAT[q.f].renk, r: KAT[q.f].r, yer: yer.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)).slice(0, 120) });
+    });
+    return {
+      px(x, y, px) {
+        for (const k of kat) {
+          const s = k.skor(x, y); if (s >= k.esik) continue;
+          SINIF = k.ad; YER = k.Y; renk(...k.renk); kar(40, 32, 30, 0.8 * (1 - sm(0, Math.max(0.16, px / k.r), k.esik - s))); return;
+        }
+        alt.px(x, y, px);
+      },
+      /** Açılışta her fazdan en az biri ortaya yakın olsun */
+      odak(x, y) {
+        let en = 0; for (const k of kat) { let d = 60; for (const [a, b] of k.yer) d = Math.min(d, Math.hypot(a - x, b - y)); en = Math.max(en, d); }
+        return en + 0.1 * Math.hypot(x, y) + (alt.odak ? 6 * Math.min(2, alt.odak(x, y)) : 0);
+      },
     };
   }
 
@@ -412,6 +458,7 @@
     else if (t.tur === 'tane') h = hazirTane(t);
     else if (t.tur === 'dubleks') h = hazirDubleks(t);
     else if (t.tur === 'dokme') h = hazirDokme(t);
+    else if (t.tur === 'denge') h = hazirDenge(t, tohum);
     else if (t.tur === 'martenzit' && t.cita < 1) h = hazirPlaka(t);
     else { const q = { ...t, filmPay: t.kalinti || 0 }; h = { px: (x, y, px) => cita(x, y, px, q) }; }
     if (t.delta > 0.002) {
@@ -427,10 +474,11 @@
       const alt = h.px;
       h = { px(x, y, px) { alt(x, y, px); iriKarbur(x, y, 0.38, t.kalan, 69, px); } };
     }
-    BELLEK.set(k, h); if (BELLEK.size > 6) BELLEK.delete(BELLEK.keys().next().value);
+    BELLEK.set(k, h); if (BELLEK.size > 10) BELLEK.delete(BELLEK.keys().next().value);
     return h;
   }
 
+  const KAT_AD = Object.keys(KAT).map((f) => 'k' + f);
   const ara = document.createElement('canvas'), HARITA = new WeakMap();   // tuval → son çizimin piksel piksel yapısı
   /** Tuvale çizer. g: { genislik: görüş genişliği µm, mx, my: merkez µm, tohum, kaba: yarım çözünürlük } */
   function ciz(canvas, t, g) {
@@ -445,6 +493,16 @@
     else { ara.width = ara.height = n; ara.getContext('2d').putImageData(im, 0, 0); cx.drawImage(ara, 0, 0, N, N); }
   }
   /** Resimde (fx, fy: 0–1) noktasında ne var: [parça ya da grup adları]. İç içe geçmişse iki ad döner. yari: bakılan çevre (tuvalin kesri) */
+  /** Bir parçanın (PARCA adı) resimdeki alan payı; örnek noktalardan sayılır */
+  const PAYLAR = new Map();
+  function parcaPayi(t, tohum, ad) {
+    const k = tohum + ad + JSON.stringify(t); if (PAYLAR.has(k)) return PAYLAR.get(k);
+    const h = hazirla(t, tohum), N = 90, L = 5 * (t.matris?.tane || t.tane || TANE); let n = 0;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { h.px((i / N - 0.5) * L, (j / N - 0.5) * L, 0.02); if (PARCA[YER] === ad) n++; }
+    if (PAYLAR.size > 60) PAYLAR.clear();
+    PAYLAR.set(k, n / (N * N)); return n / (N * N);
+  }
+  MIKRO.parcaPayi = parcaPayi;
   function neVar(canvas, fx, fy, yari) {
     const h = HARITA.get(canvas); if (!h) return null;
     const { n, yer } = h, i0 = Math.floor(fx * n), j0 = Math.floor(fy * n), r = Math.max(1.5, yari * n);
@@ -456,7 +514,7 @@
     }
     if (!top) return null;
     // ince çizgi ve küçük tanecik çevresindekilerin arasında kaybolmasın
-    for (const p of ['karbur', 'cokelti', 'sementit', 'sinir']) if (ince[p] >= 3) return [p];
+    for (const p of [...KAT_AD, 'karbur', 'cokelti', 'sementit', 'sinir']) if (ince[p] >= 3) return [p];
     delete say.sinir;
     const grup = {}; for (const p in say) { const g = GRUBU[Y[p]]; grup[g] = (grup[g] || 0) + say[p]; }
     const sira = Object.keys(grup).sort((a, b) => grup[b] - grup[a]); if (!sira.length) return ['sinir'];
@@ -533,7 +591,9 @@
   function gruplar(t) {
     const l = [];
     if (t.tur === 'karma') { const k = new Set(t.parcalar.flatMap((q) => gruplar(q.tarif))), sinir = k.delete('sinir'); return sinir ? [...k, 'sinir'] : [...k]; }
+    if (t.tur === 'denge') { const m = gruplar(t.matris), sinir = m.includes('sinir'); return [...m.filter((k) => k !== 'sinir'), ...t.kat.map((q) => 'k' + q.f), ...(sinir ? ['sinir'] : [])]; }
     if (t.tur === 'dokme') {
+      if (t.oz) l.push({ ostenit: 'ostenit', delta: 'deltaT' }[t.oz.faz]);
       if (t.bir) l.push({ ostenit: 'ostenit', perlit: 'perlit', delta: 'deltaT', sementit: 'birincilC' }[t.bir]);
       if (t.pay < 0.9995) l.push(t.zemin); return l;
     }
@@ -556,12 +616,12 @@
   /** Anahtardaki küçük örnek: grubun iyi göründüğü yer ve büyütme bulunur. Bulunamazsa false */
   function ornek(canvas, t, grup, tohum) {
     t = parcaTarifi(t, grup);
-    const h = hazirla(t, tohum), T = t.temper || 0;
+    const h = hazirla(t, tohum), T = t.temper || 0, tane = (t.matris?.tane || t.tane || 34) / 34;
     const g = { sinir: 16, ferrit: 34, perlit: (t.aralik || 0.3) * 16, sementit: 9, karbur: 4, cita: 7, plaka: 9, kalinti: t.cita < 1 ? 8 : 3, ayrisan: 8,
-      cokelti: T < 400 ? 0.7 : 2.4, beynit: 5, ostenit: 44, ikiz: 26, delta: 24, ada: 24, dubleksF: 34, sivi: 40, deltaT: 40, birincilC: 30, ledeburit: 13 }[grup];
+      cokelti: T < 400 ? 0.7 : 2.4, beynit: 5, ostenit: 44 * tane, ikiz: 26 * tane, delta: 24, ada: 24, dubleksF: 34, sivi: 40, deltaT: 40, birincilC: 30, ledeburit: 13 }[grup] || 7 * KAT[grup.slice(1)].r;
     const ic = PARCA.map((p) => GRUP[grup].includes(p)), px = g / canvas.width, hedef = ['perlit', 'cita', 'beynit'].includes(grup) ? 1 : 0.55;
     let en = Infinity, yer = null;
-    for (let k = 0, bulunan = 0; k < 2500 && bulunan < 40; k++) {
+    for (let k = 0, bulunan = 0; k < (KAT_AD.includes(grup) ? 15000 : 2500) && bulunan < (KAT_AD.includes(grup) ? 8 : 40); k++) {
       const x = 130 * (H(k, 1, 97) - 0.5), y = 130 * (H(k, 2, 97) - 0.5);
       h.px(x, y, px); if (!ic[YER]) continue; bulunan++;
       let pay = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { h.px(x + i * g / 5.5, y + j * g / 5.5, px); pay += ic[YER] / 25; }

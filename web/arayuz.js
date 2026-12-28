@@ -106,6 +106,8 @@ $('serit').addEventListener('click', (e) => {
   if (DAR.matches && KRISTAL_KART.acikMi()) { KRISTAL_KART.kapat(); panelAc(b.dataset.panel); return; }
   if (DAR.matches && cctBuyuk()) { cctBuyut(false); panelAc(b.dataset.panel); return; }
   if (DAR.matches && mikroBuyuk()) { mikroDugme.click(); panelAc(b.dataset.panel); return; }
+  // katlanmış karta gidince kart açılır: basan içini görmek ister
+  for (const { id } of PANELLER.find((p) => p.k === b.dataset.panel).kartlar.map($)) if (katli.has(id)) $(id).querySelector('.katla-btn')?.click();
   if (panelAcikMi(b.dataset.panel)) panelGit(b.dataset.panel); else panelAc(b.dataset.panel);
 });
 const aramaIpucu = () => { $('celikAra').placeholder = t(DAR.matches ? 'ara.kisa' : 'ara.ph'); };
@@ -234,7 +236,7 @@ function belgeYaz() {
 function durumYaz(h) {
   const { w, T } = h || { w: st.C, T: st.T };
   yaz('durumNokta', `${fmtC(w)} C · ${fmtT(T)}`);
-  yaz('durumFaz', kisaAd(bolgeBul(KAYNAK.alt ? KAYNAK.alt.bolgeler(T) : bolgeler(T), w).p));
+  yaz('durumFaz', kisaAd(bolgeBul(KAYNAK.alt ? KAYNAK.alt.bolgeler(T) : bolgeler(T), w).p) + (ikiliNot() && ' ' + t('durum.alasimsiz')));
 }
 KANCA.imlec.push(durumYaz);
 KANCA.panel.push(() => { panelleriYaz(); belgeYaz(); gorunumDugmeleri(); });

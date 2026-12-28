@@ -2,15 +2,16 @@
 /* Mikroyapı modeli: çelik + işlem → çizilecek yapının tarifi. Sayfayı ve çizimi tanımaz; hepsi saf fonksiyon.
    Tarif (cizim.js bunu çizer):
      { tur: 'perlit', pro: 'ferrit'|'sementit'|null, perlit: 0..1, aralik: µm, kure: bool, karbur: 0..1 }
-     { tur: 'martenzit', kalinti: 0..1, cita: 0..1, temper: °C|null, karbur: 0..1, kalan: çözünmemiş karbür 0..1 }
+     { tur: 'martenzit', kalinti: 0..1, cita: 0..1, temper: °C|null, karbur: 0..1, kalan: çözünmemiş karbür 0..1, tane: önceki östenit tanesi µm }
      { tur: 'beynit', temper: °C|null, karbur: 0..1 }
      { tur: 'tane', matris: 'ostenit'|'ferrit', ferrit: δ payı, ada: martenzit adacığı payı, karbur: 0..1, sigma: 0..1, dokum: bool }
      { tur: 'dubleks', ferrit: 0..1, dokum: bool }
    Faz diyagramındaki (sıcak) yapılar, denge():
      { tur: 'perlit', pro: 'ferrit'|'sementit'|'ostenit', perlit: 0..1, dolgu: 'ostenit'|'delta' }  perlitin yerinde henüz dönüşmemiş faz
-     { tur: 'tane', matris, sicak: true, delta0: bool }
+     { tur: 'tane', matris, sicak: true, delta0: bool, tane: µm }  tane: taneYaz() ekler
      { tur: 'dokme', bir: 'ostenit'|'perlit'|'delta'|'sementit'|null, pay: birincil payı, zemin: 'sivi'|'ledeburit', ic: ledeburitteki
-       östenit/perlit payı, icFaz: 'ostenit'|'perlit' }
+       östenit/perlit payı, icFaz: 'ostenit'|'perlit', oz: birincilin çekirdeğindeki öbür katı { faz, pay } }
+     { tur: 'denge', matris: yukarıdakilerden biri, kat: [{ f: faz kodu, pay }] }  alaşımlı çelik: matrisin içinde karbür ve intermetalikler, noktaDengesi()
    Paslanmazda martenzit tarifine delta (δ-ferrit payı) eklenir; bütün tariflerde T: payların hesaplandığı sıcaklık. */
 const MIKRO = (() => {
   const C_FE3C = 6.67, C_ALFA = 0.01;
@@ -117,11 +118,11 @@ const MIKRO = (() => {
     if (var_('D', 'G')) return { tarif: kenar('ostenit', f('G'), 'delta'), liste: [['D', f('D')], ['G', f('G')]] };
     const soguk = var_('A', 'C');
     if (w > v.lG) {
-      // birincil faz ve ledeburit ötektikte ayrılır; soğurken östenitten çıkan Fe₃C ledeburitin Fe₃C'üne eklenir
+      // birincil faz ve ledeburit ötektikte ayrılır; soğurken birincil östenitten çıkan Fe₃C resimde ledeburitin Fe₃C'üne eklenir, listede ayrı yazılır
       const g0 = (v.wc - w) / (v.wc - v.lG), g = soguk ? (v.wc - w) / (v.wc - v.we) : f('G'), ic = soguk ? 'perlit' : 'ostenit';
       if (w < v.lL) {
-        const bir = kirp((v.lL - w) / (v.lL - v.lG)) * g / g0;
-        return { tarif: dokme(ic, bir, 'ledeburit', kirp((g - bir) / (1 - bir)), ic), liste: [[soguk ? 'birP' : 'birG', bir], ['ledeburit', 1 - bir]] };
+        const bir0 = kirp((v.lL - w) / (v.lL - v.lG)), bir = bir0 * g / g0;
+        return { tarif: dokme(ic, bir, 'ledeburit', kirp((g - bir) / (1 - bir)), ic), liste: [[soguk ? 'birP' : 'birG', bir], ['ledeburit', 1 - bir0], ['ikC', bir0 - bir]] };
       }
       const bir = kirp((w - v.lL) / (v.wc - v.lL));
       return { tarif: dokme('sementit', bir, 'ledeburit', bir < 1 ? kirp(g / (1 - bir)) : 0, ic), liste: [['birC', bir], ['ledeburit', 1 - bir]] };
@@ -130,6 +131,90 @@ const MIKRO = (() => {
     if (w <= v.wa) return { tarif: { tur: 'tane', matris: 'ferrit', sicak: true, delta0: false, ferrit: 0, ada: 0, karbur: 0 }, liste: [['A', f('A')], ['terC', f('C')]] };
     const hipo = w < v.we, perlit = hipo ? (w - v.wa) / (v.we - v.wa) : (v.wc - w) / (v.wc - v.we), pro = 1 - perlit < 0.005 ? null : hipo ? 'ferrit' : 'sementit';
     return { tarif: { tur: 'perlit', pro, perlit: pro ? perlit : 1, aralik, kure: false, karbur: 0, ...(hipo ? yerinde : {}) }, liste: pro ? [[hipo ? 'proA' : 'agC', 1 - perlit], ['perlit', perlit]] : [['perlit', 1]] };
+  }
+
+  /** Alaşımlı çeliğin kesitinde seçilen nokta. fazlar: [{ f, oran }] (kesit.js: oranlar). → { tarif, liste } ya da null.
+      Uzun bekleme (denge) varsayılır: karbürler tanecik hâlindedir; yalnız östenitle dengedeki Fe₃C tane sınırında ağ yapar. */
+  function noktaDengesi(fazlar) {
+    const o = {}; for (const { f, oran } of fazlar) if (oran >= 0.0005) o[f] = oran;
+    if (o.L && o.A) { o.D = (o.D || 0) + o.A; delete o.A; }   // sıvıyla birlikte duran ferrit δ'dır
+    if (o.A && o.D) { o.A += o.D; delete o.D; }
+    const baz = ['L', 'D', 'A', 'G'].filter((f) => o[f]), ag = o.C && baz.join() === 'G';
+    if (!baz.length) return null;
+    const b = baz.reduce((s, f) => s + o[f], ag ? o.C : 0), kati = baz.filter((f) => f !== 'L').sort((p, q) => o[q] - o[p]), ad = { A: 'ferrit', D: 'delta', G: 'ostenit' };
+    const kenar = (pro, pay, dolgu) => ({ tur: 'perlit', duzen: pro + dolgu, pro, perlit: 1 - pay, dolgu, aralik: lamelAraligi(DT.perlitKaba), kure: false, karbur: 0 });
+    let matris;
+    if (o.L) {
+      const pay = 1 - o.L / b;
+      matris = { tur: 'dokme', duzen: 'sivi' + kati.join(''), bir: kati.length ? ad[kati[0]] : null, pay, zemin: 'sivi', ic: 0, icFaz: null, aralik: 0, ...(kati[1] ? { oz: { faz: ad[kati[1]], pay: o[kati[1]] / b } } : {}) };
+    } else if (ag) matris = kenar('sementit', o.C / b, 'ostenit');
+    else if (o.G && o.A) matris = kenar('ferrit', o.A / b, 'ostenit');
+    else if (o.G && o.D) matris = kenar('ostenit', o.G / b, 'delta');
+    else matris = { tur: 'tane', duzen: baz[0], matris: o.G ? 'ostenit' : 'ferrit', sicak: true, delta0: !!o.D, ferrit: 0, ada: 0, karbur: 0 };
+    // çok olan önce yerleşir
+    const kat = Object.keys(o).filter((f) => !baz.includes(f) && !(ag && f === 'C')).sort((p, q) => o[q] - o[p]).map((f) => ({ f, pay: o[f] }));
+    return { tarif: { tur: 'denge', duzen: matris.duzen + kat.map((k) => k.f).sort(), matris, kat },
+      liste: [...baz.map((f) => [f, o[f]]), ...(ag ? [['agC', o.C]] : []), ...kat.map((k) => [k.f, k.pay])] };
+  }
+
+  /* ---------- tane boyutu ---------- */
+  /** Standart bekleme süresi (dk), parça kalınlığına göre: SAE AMS 2759 çizelgesi, hava ya da koruyucu gazlı fırın */
+  function standartSure(kalinlik) {
+    const b = [[6.4, 25], [12.7, 45], [25.4, 60], [38.1, 75], [50.8, 90], [63.5, 105], [76.2, 120]].find(([k]) => kalinlik <= k);
+    return b ? b[1] : 120 + 30 * Math.ceil((kalinlik - 76.2) / 25);
+  }
+  /** T °C'de dk dakika bekleyen çelikte ortalama östenit tanesi (µm). karbur: çözünmemiş karbür/intermetalik payı.
+      Düşük alaşımlı: Lee (ISIJ Int. 53, 2013, 1902) denklem 7. Karbonitrür yapan Nb, Ti, V, Al'un freni aynı makaledeki denklem 8'in yalnız bu
+      terimleriyle eklenir (Ni, Cu, N terimleri bağımsız SA508 ölçümüne uymadı); sıcaklık çıkıp karbonitrür çözündükçe fren kalkar.
+      %3'ten çok Cr'da o denklem geçmez: 321 paslanmazın 1100 ve 1200 °C ölçümlerinden geçen eğri (J. Mater. Eng. Perform. 2024), kabaca;
+      süre üsteli 316L'nin 1100 °C'de 15 ve 60 dk ölçümlerinden (23,6 → 29,3 µm).
+      Çözünmemiş karbür taneyi tutar: Zener sınırı 4r/3f, r = 0,5 µm kabul. Ölçümlerin aralığı dışına (4,7–157 µm) çıkılmaz. */
+  const ostenitTane = (...g) => ostenitAyrinti(...g).d;
+  /** Aynı hesap, ara değerleriyle (hesap.js formülü bunlarla yazar): { tur, d, ham, Q, fren, sinir: null|'karbur'|'aralik', zener, f } */
+  function ostenitAyrinti(T, C, a = {}, karbur = 0, dk = 60) {
+    const RT = 8.314 * (Math.min(T, 1300) + 273.15), v = (e, cok) => Math.min(a[e] || 0, cok), r = { tur: 'krom', f: karbur, zener: karbur > 0 ? 4 * 0.5 / (3 * karbur) : Infinity };
+    if ((a.Cr || 0) > 3) r.ham = 57 * Math.exp(-110000 * (1 / RT - 1 / (8.314 * 1373.15))) * Math.pow(dk / 60, 0.157);
+    else {
+      r.tur = 'lee'; r.Q = 89098 + 3581 * Math.min(C, 1.1) + 1211 * v('Ni', 3.47) + 1443 * v('Cr', 2.99) + 4031 * v('Mo', 0.45);
+      const fren = 18.996 * v('Al', 0.485) + 1.35 * v('V', 0.27) - 22.399 * v('Ti', 0.14) + 148.515 * v('Nb', 0.11) - (222088 * v('Al', 0.485) + 39721 * v('V', 0.27) - 208274 * v('Ti', 0.14) + 1721974 * v('Nb', 0.11)) / RT;
+      r.fren = Math.exp(Math.min(0, fren));
+      r.ham = 76671 * Math.exp(-r.Q / RT) * Math.pow(60 * dk, 0.211) * r.fren;
+    }
+    const x = Math.min(r.ham, r.zener); r.d = kirp(x, 4.7, 157); r.sinir = r.zener < r.ham ? 'karbur' : r.d !== x ? 'aralik' : null;
+    return r;
+  }
+  /** T °C'de dk dakika bekleyen çelikte ortalama ferrit tanesi (µm).
+      Az alaşımlı: %0,03 C'lu sacda 25 µm'den başlayıp 1 saatte ölçülen boyutlar (Metals 12, 2022, 1211): 650 °C'de aynı, 750 °C'de 58, 850 °C'de 65 µm.
+      Süre üsteli 0,28 (Nippon Steel Tech. Rep. 120, 800 °C). Kromu %10,5'i geçende ferritik paslanmaz ölçümleri: Ti/Nb'li çelikte 850–1200 °C eğrisi
+      (441: Sello 2011; 18Cr: ISIJ Int. 44, 2004, 1568), Ti/Nb'siz olanda 1000 °C ve üstünde aynı makalenin çok daha iri taneleri; süre üsteli yine 0,28 kabul.
+      Karbür taneyi tutar (östenitteki Zener sınırı) ama başlangıçtaki 17 µm'nin altına indirmez. */
+  const ferritTane = (...g) => ferritAyrinti(...g).d;
+  /** ... ara değerleriyle: { tur: 'fer'|'sac', d, ham, b: 1 saatlik büyüme, pay: Ti/Nb'siz eğrinin payı, sinir, zener, f } */
+  function ferritAyrinti(T, a = {}, karbur = 0, dk = 60) {
+    const K = Math.min(T, 1250) + 273.15, sure = Math.pow(dk / 60, 0.28), r = { f: karbur, zener: karbur > 0 ? 4 * 0.5 / (3 * karbur) : Infinity };
+    if ((a.Cr || 0) > 10.5) {
+      const bagli = 1.9e6 * Math.exp(-11525 / K), serbest = 7.05e5 * Math.exp(-8637 / K);
+      r.tur = 'fer'; r.pay = (a.Ti || 0) + (a.Nb || 0) >= 0.1 ? 0 : kirp((T - 930) / 70); r.ham = bagli * Math.pow(serbest / bagli, r.pay) * sure;
+    } else { r.tur = 'sac'; r.b = T <= 650 ? 0 : T <= 750 ? 0.33 * (T - 650) : 33 + 0.07 * (Math.min(T, 912) - 750); r.ham = 25 + r.b * sure; }
+    const x = Math.max(25, r.ham); r.d = Math.min(x, Math.max(17, r.zener)); r.sinir = r.d < x ? 'karbur' : x !== r.ham ? 'aralik' : null;
+    return r;
+  }
+  /** Tek östenit ya da ferrit matrisli sıcak yapının tane boyutu; başka yapıda null */
+  function taneHesap(tarif, T, C, a, dk) { const r = taneAyrinti(tarif, T, C, a, dk); return r && +r.d.toPrecision(3); }
+  /** Çıtalı martenzitte paket boyu (µm), D: önceki östenit tanesi. %0,2 C'lu çeliklerde ölçülen doğru (Morito, ISIJ Int. 45, 2005, 91, şekil 6);
+      10 µm'nin altında ölçülen paketler taneye yaklaşır (~0,75 D) */
+  const paketBoyu = (D) => Math.min(0.34 * D + 5.94, 0.75 * D);
+  function taneAyrinti(tarif, T, C, a, dk) {
+    const m = tarif.tur === 'denge' ? tarif.matris : tarif, karbur = (tarif.kat || []).reduce((s, k) => s + k.pay, 0);
+    if (m.tur !== 'tane') return null;
+    const ferrit = m.matris !== 'ostenit' && (!m.delta0 || (a.Cr || 0) > 10.5);
+    return ferrit ? ferritAyrinti(T, a, karbur, dk) : ostenitAyrinti(T, C, a, karbur, dk);
+  }
+  /** Tane boyutunu tarife yazar ve döndürür. Az alaşımlı δ için ölçüm bulunamadı: östenitinkiyle çizilir, null döner */
+  function taneYaz(tarif, T, C, a, dk) {
+    const d = taneHesap(tarif, T, C, a, dk), m = tarif.tur === 'denge' ? tarif.matris : tarif;
+    if (d) m.tane = d;
+    return m.delta0 && !((a.Cr || 0) > 10.5) ? null : d;
   }
 
   /* ---------- paslanmaz çelikler ---------- */
@@ -193,5 +278,5 @@ const MIKRO = (() => {
     return sinif !== 'fe_ni_alloy' && dusuk && ms(g.C || 0, g) > 100 ? mart(1075) : tane(1075, 'ostenit');
   }
 
-  return { PAS_SINIF, dubleksFerrit, dokumFerrit, kararliKarbur, pasOstenit, pasYumusar, paslanmaz, ms, kmKatsayi, kalinti, sogumaDurumu, otektoid, perlitPay, cozunen, lamelAraligi, tarif, denge, yumusak, kirp };
+  return { PAS_SINIF, dubleksFerrit, dokumFerrit, kararliKarbur, pasOstenit, pasYumusar, paslanmaz, ms, kmKatsayi, kalinti, sogumaDurumu, otektoid, perlitPay, cozunen, lamelAraligi, tarif, denge, noktaDengesi, standartSure, ostenitTane, ostenitAyrinti, ferritTane, taneHesap, taneAyrinti, paketBoyu, taneYaz, yumusak, kirp };
 })();

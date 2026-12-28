@@ -2,9 +2,15 @@
 .ys { height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 6px; font-size: 13px; }
 .ys-sol { min-width: 0; min-height: 0; overflow: hidden auto; padding: 10px 14px 16px; background: var(--yuzey); scrollbar-width: thin; }
 .ys-sag { min-width: 0; min-height: 0; overflow: hidden auto; background: var(--yuzey-2); scrollbar-width: thin; }
-.ys h3 { margin: 0; padding: 7px 12px; font-size: 13px; font-weight: 600; background: var(--bas); }
+.ys h3 { display: flex; align-items: center; min-height: 30px; margin: 0; padding: 0 12px; font-size: 13px; font-weight: 600; background: var(--bas); }
 .ys-bolum { padding: 10px 12px 14px; }
 .ys [hidden] { display: none !important; }
+.ys h3 .bilgi-btn { margin: 0 -8px 0 auto; }
+.ys-grafik-bas .bilgi-btn { align-self: center; margin: -4px 0 -4px -10px; }
+.ys-grup > legend .bilgi-btn { vertical-align: middle; margin: -4px 0; }
+.ys-celik { margin-bottom: 6px; color: var(--soluk); font-size: 13px; }
+.ys-celik:empty { display: none; }
+.ys-dar { display: none; }
 .ys-soluk { color: var(--soluk); font-size: 12px; line-height: 1.45; }
 
 /* yöntem seçimi, seçenek kutuları */
@@ -106,6 +112,8 @@ fieldset.ys-grup { margin-inline: 0; padding: 0; border: 0; min-width: 0; }
 /* Telefon: önce yöntem ve sonuç, sonra grafikler; bütün ekran tek parça kayar */
 @media (max-width: 760px) {
   .ys { display: flex; flex-direction: column; gap: 0; height: auto; }
+  .ys-genis, .ys-bos { display: none; }
+  .ys-dar { display: block; }
   .ys-sag { order: -1; overflow: visible; }
   .ys-sol { overflow: visible; padding: 10px 10px 20px; }
   .ys-giris input { height: 34px; font-size: 16px; }

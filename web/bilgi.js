@@ -130,6 +130,7 @@ Dönüşüm <b>Ms</b>'de başlar ve sıcaklık düştükçe ilerler; <b>Mf</b>'d
 Andrews'in doğrusal formülü, %0,5 C üstünde van Bohemen'in (2012) karbona üstel bağlı formülü kullanılır; arada yumuşak geçiş vardır:</p>
 <div class="formul">Ms (°C) = 539 − 423·C − 30,4·Mn − 17,7·Ni − 12,1·Cr − 7,5·Mo</div>
 <div class="formul">Ms (°C) = 565 − 600·[1 − exp(−0,96·C)] − 31·Mn − 13·Si − 10·Cr − 18·Ni − 12·Mo</div>
+<div class="formul">Mf (°C) ≈ Ms − 215</div>
 <h4>Kalıntı östenit</h4>
 <p>Mf oda sıcaklığının altındaysa dönüşüm tamamlanamaz, bir kısım östenit dönüşmeden kalır. Oranı Koistinen–Marburger bağıntısıyla tahmin edilir:</p>
 <div class="formul">martenzit oranı = 1 − exp[−α·(Ms − T)]</div>
@@ -141,7 +142,7 @@ Yüksek karbonlu çeliklerde (ör. %1 C) belirgindir.</p>
   <li><b>Sertlik</b>: tam martenzit ne kadar sert olur? Neredeyse yalnızca <b>karbona</b> bağlıdır (Hodge–Orehoski). ~%0,6 C üstünde
   kalıntı östenit nedeniyle pek artmaz (~64–66 HRC).</li>
   <li><b>Sertleşebilirlik</b>: martenzit ne kadar <b>derine</b> kadar oluşur? Alaşım elementleri belirler. Ölçüsü <b>ideal kritik çap D<sub>I</sub></b>'dir:
-  sonsuz hızla soğutulduğunda merkezinde %50 martenzit oluşan çubuğun çapı. Burada ASTM A255 çarpanlarıyla hesaplanır. Pratikte
+  sonsuz hızla soğutulduğunda merkezinde %50 martenzit oluşan çubuğun çapı. Burada ASTM A255 çarpanlarıyla, tane boyutu 7 için hesaplanır. Pratikte
   Jominy uçtan su verme deneyiyle ölçülür.</li>
 </ul>
 <h4>Soğutma ortamının şiddeti</h4>
@@ -209,10 +210,15 @@ Takım çeliği, hız çeliği ve paslanmazda ikincil sertleşme olur; bu hesap 
     html: `
 <p>Seçtiğin çeliğin bu soğutma ortamında alacağı yapıyı çizer. Hazır resim yoktur; her piksel, seçtiğin değerlere göre o an hesaplanır.</p>
 <p><b>Faz diyagramı sekmesinde</b> soğutma ortamı yoktur: ilk resim seçtiğin noktadaki (karbon ve sıcaklık) denge yapısı, ikincisi o alaşımın çok yavaş soğumuş hâlidir. Paylar kaldıraç kuralındandır. Östenitin durduğu yer A1'in altında perlite döner. Ağırlık payı resimde alan olarak çizilir; Fe₃C ile demirin yoğunluğu yakın olduğu için fark küçüktür. Sıcak yapılarda renkler yalnızca fazları ayırmak içindir. Dökme demirde (%2'den çok C) beyaz, yani grafitsiz katılaşma varsayılır.</p>
+<p><b>Isıl işlem &amp; alaşım sekmesinde</b> ilk resim seçtiğin karbon ve sıcaklıktaki denge yapısıdır; ikisini değiştirdikçe değişir. Hesapta çıkan her faz, karbürler ve σ gibi bileşikler dahil, kendi payıyla çizilir. Çeliğin o sıcaklıkta uzun süre beklediği varsayılır, bu yüzden karbürler taneciktir; perlit katmanlarını görmek için ortamı “Fırında” seç. Sonraki resimler soğutma sonrasıdır: biri çubuğun dış yüzeyi, öbürü tam merkezi. Seçilen sıcaklıkta çelik tamamen östenitse soğumaya oradaki tanelerle başlanır; değilse sertleştirme sıcaklığı alınır. Yapıların payı sıcaklık çubuğuyla değişmez, martenzitin tane ve paket boyutu değişir. Yüzey hızlı, merkez yavaş soğuduğu için ikisi farklı çıkabilir; o zaman hangi derinliğe kadar sürdüğü de yazılır. Aynı çıkarsa merkez buğulu kutuda sebebiyle gösterilir. Her resmin altındaki <b>Hesaplar ve formüller</b> bölümü, kullanılan bağıntıları o anki sayılarla yazar. Karbon verilmiş (sementasyonlu) yüzey “Yüzey sertleştirme” sekmesindedir.</p>
+<p><b>Bekleme süresi</b> yalnız tane boyutunu değiştirir. İşaretli standart süre, parça kalınlığına göre SAE AMS 2759 çizelgesindendir (hava ya da koruyucu gazlı fırın): 6,4 mm'ye kadar 25 dk, 12,7 mm'ye kadar 45 dk, 25,4 mm'ye kadar 1 saat, sonra her 12,7 mm için 15 dk daha; 76 mm üstünde her 25 mm için 30 dk daha. Kalınlık, CCT kartındaki parça çapıdır. Faz diyagramı ve paylar dengeyi anlatır, süreyle değişmez.</p>
 <h4>Ne hesaptan geliyor, ne temsili?</h4>
 <table>
   <tr><th>Hesap / bağıntı</th><th>Temsili</th></tr>
-  <tr><td>Ferrit, perlit, Fe₃C ağı payı (kaldıraç kuralı; ötektoid karbon çeliğin kendi kesitinden)</td><td>Tane boyutu (östenit ~34 µm, ferrit ~17 µm) ve tanelerin yeri</td></tr>
+  <tr><td>Seçilen sıcaklıktaki faz payları (CALPHAD)</td><td>Karbürlerin rengi, biçimi, yeri ve boyutu (gerçekte çoğu daha küçüktür)</td></tr>
+  <tr><td>Ferrit, perlit, Fe₃C ağı payı (kaldıraç kuralı; ötektoid karbon çeliğin kendi kesitinden)</td><td>Birden çok ana fazlı yapıda ve soğutma sonrası resimlerde tane boyutu (östenit ~34 µm, ferrit ~17 µm), tanelerin yeri</td></tr>
+  <tr><td>Tamamı ferrit olan sıcak yapıda tane boyutu, kabaca: az alaşımlı çelikte %0,03 C'lu sac ölçümü (Metals 2022; 650 °C'ye kadar 25, 750 °C'de 58, 850 °C'de 65 µm), %10,5'ten çok Cr'da ferritik paslanmaz ölçümleri (ISIJ Int. 2004; Sello 2011). Karbürler büyümeyi durdurur</td><td>Faz diyagramı sekmesindeki δ-ferritin tanesi: ölçüm bulunamadı, gerçekte resimdekinden iridir</td></tr>
+  <tr><td>Tamamı östenit olan sıcak yapıda tane boyutu: Lee (ISIJ Int. 2013). Sıcaklık ve süreyle büyür; Nb, Ti, V, Al ve çözünmemiş karbür yavaşlatır. %3'ten çok Cr'da 321 paslanmaz ölçümünden kabaca</td><td>İkizlerin yeri ve sayısı; tane büyüdükçe ikiz bantları da onunla genişler</td></tr>
   <tr><td>Martenzit ve kalıntı östenit payı (Ms)</td><td>Çıta ve plaka kalınlığı</td></tr>
   <tr><td>Lamel aralığı ≈ 8,02 / ΔT µm (ΔT: A1'in kaç derece altında dönüştüğü)</td><td>ΔT'nin kendisi (fırın 25, hava 40, yağ/su 72 °C; ölçülmüş lamel aralıklarından seçildi) ve dağlanma koyuluğu</td></tr>
   <tr><td>Toplam karbür miktarı</td><td>Temperlemede karbürün boyutu</td></tr>
@@ -233,7 +239,6 @@ Takım çeliği, hız çeliği ve paslanmazda ikincil sertleşme olur; bu hesap 
   <li>Beynit ile martenzitin oranı verilmez; bunun için soğuma hızına bağlı (CCT) bir model gerekir.</li>
   <li>Yapı ~25 mm kesit için Soğuma kartındaki kabul ile seçilir.</li>
   <li>Paylar ağırlıkça hesaplanır ve alan payı olarak çizilir; aradaki yoğunluk farkı ihmal edilir.</li>
-  <li>Sementasyonlu yüzeyde kalıntı östenit düşük hesaplanıyor: ölçülmüş beş yüzeyde gerçek değer 6–25 puan daha yüksekti.</li>
   <li>Takım çeliği gibi yüksek alaşımlı çelikler ve dökme demir henüz çizilmiyor.</li>
 </ul>
 <h4>Paslanmaz çelikler</h4>
@@ -389,6 +394,7 @@ Ac değerleriyle uyumludur.</p>
   <li>Alaşımın A1/A3'e etkisi: K. W. Andrews, <i>J. Iron Steel Inst.</i> 203 (1965) — alaşım katsayıları hesaplanan ikili eğrilere eklenir.</li>
   <li>Ötektoid karbonun kayması: Bain diyagramından okunan yaklaşık eğimler.</li>
   <li>Ms: Andrews (1965), %0,5 C üstünde van Bohemen, <i>Mater. Sci. Technol.</i> 28 (2012) 487. Kalıntı östenit: Koistinen &amp; Marburger (1959), hız katsayısı van Bohemen (2012).</li>
+  <li>Östenitik paslanmaz: Ms, Eichelman ve Hull (1953); Md30, Angel (1954).</li>
   <li>Tam martenzit sertliği: Hodge &amp; Orehoski (1946). Sertleşebilirlik: ASTM A255 (Grossmann D<sub>I</sub>), tane boyutu 7.</li>
 </ul>
 <h4>Yüzey sertleştirme</h4>
@@ -424,11 +430,16 @@ kaydırılır. Hesaplanan Ae1/Ae3 değerleri Cambridge MAP veri setindeki 746 di
 /* ---------- pencere ---------- */
 const bilgiPencere = document.getElementById('bilgiPencere');
 function bilgiAc(anahtar) {
-  const b = (DIL === 'en' ? BILGI_EN : BILGI)[anahtar];
+  const b = (DIL === 'en' ? BILGI_EN : BILGI)[anahtar], kart = document.getElementById(anahtar);
   if (!b) return;
-  document.getElementById('bpBaslik').textContent = b.baslik;
+  // kartta yer kaplamasın diye gizlenen, o anki çelik ve noktaya ait notlar en üstte
+  const notlar = kart ? [...kart.querySelectorAll('.kart-not')].filter((n) => !n.closest('[hidden]') && n.textContent.trim()) : [];
+  bilgiGoster(b.baslik, (notlar.length ? `<div class="ozet bp-notlar"><b>${t('bilgi.notlar')}</b>${notlar.map((n) => `<p>${n.innerHTML}</p>`).join('')}</div>` : '') + b.html);
+}
+function bilgiGoster(ad, html) {
+  document.getElementById('bpBaslik').textContent = ad;
   const govde = document.getElementById('bpGovde');
-  govde.innerHTML = b.html;
+  govde.innerHTML = html;
   govde.scrollTop = 0;
   // <dialog> desteklemeyen eski tarayıcılarda da açılsın
   if (!bilgiPencere.open) { if (bilgiPencere.showModal) bilgiPencere.showModal(); else bilgiPencere.setAttribute('open', ''); }
