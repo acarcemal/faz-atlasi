@@ -279,7 +279,7 @@ const KRISTAL_KART = (() => {
   }
   /** Faz bileşimleri büyük bir dosya: ilk gerektiğinde yüklenir (pencere açılınca ya da kartta bir çelik görününce) */
   function bilesimYukle() {
-    if (!window.KRISTAL_BILESIM && !yukleniyor) yukleniyor = scriptYukle('kristal/bilesim.js?v=2').catch(() => {}).then(() => { sonAnahtar = ''; if (o.acik) guncelle_(); ozetYaz(); });
+    if (!window.KRISTAL_BILESIM && !yukleniyor) yukleniyor = scriptYukle('kristal/bilesim.js?v=3').catch(() => {}).then(() => { sonAnahtar = ''; if (o.acik) guncelle_(); ozetYaz(); });
   }
   function kapat(yerBirak) {
     if (!o.acik) return;

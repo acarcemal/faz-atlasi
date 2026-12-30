@@ -175,8 +175,10 @@ kullanır (63 çelik → 52 kesit). Yeni çelik eklemek için `hesap/celik_kutup
 .venv/Scripts/python backend/trace_families.py --eksik --uyarlanir        # alt aile kesitleri
 .venv/Scripts/python backend/export_static.py --hesap 4                   # rejimler + web/veri/kutuphane, web/veri/aile
 .venv/Scripts/python hesap/bilesim_duzelt.py                              # kaynağıyla düzeltilmiş bileşimleri statik dosyalara uygular
-.venv/Scripts/python hesap/kesit_onar.py                                  # kesitlerdeki sahte dar bölgeleri yeniden hesaplar (web/veri/aile)
-.venv/Scripts/python hesap/oran_uret.py                                   # ailelerin faz oranları (web/veri/oran, birkaç saat)
+.venv/Scripts/python hesap/kesit_onar.py --islem 4                        # bütün kesit satırlarını denge denetimiyle yeniden hesaplar (hesap/onarim içine, yaklaşık bir gün)
+FAZ_VERI=hesap/onarim .venv/Scripts/python hesap/oran_uret.py             # o kesitlerin faz oranları (birkaç saat)
+.venv/Scripts/python hesap/kesit_onar.py --yaz                            # biten aileleri web/veri/aile ve web/veri/oran içine koyar
+.venv/Scripts/python hesap/rejim_yenile.py && .venv/Scripts/python hesap/rejim_yenile.py --yaz   # kritik sıcaklıklar
 ```
 
 Hesap `--parca` ile birden çok bilgisayara bölüşülebilir, sonuçlar `backend/merge_isopleths.py` ile birleştirilir.

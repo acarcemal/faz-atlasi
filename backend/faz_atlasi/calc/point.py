@@ -13,8 +13,8 @@ from collections import OrderedDict
 from .engine import HESAP_DISI, KUTLE, agirlik_to_mol, faz_bilesimi_agirlik, fazlar_icin, get_engine, sira
 
 
-# Faz kodlaması ya da sonuç biçimi değişince artırılır (2: ε-Cu artık östenit sayılmıyor)
-SONUC_SURUMU = 2
+# Faz kodlaması ya da sonuç biçimi değişince artırılır (2: ε-Cu artık östenit sayılmıyor, 3: denge denetimi)
+SONUC_SURUMU = 3
 
 
 class GecersizBilesim(ValueError):
@@ -58,6 +58,7 @@ class PointService:
         self.lru = OrderedDict()
         self.kapasite = lru_kapasite
         self.kalici = kalici
+        self._son = (None, None)
 
     def hesapla(self, bilesim, T):
         w, yok = bilesim_duzenle(bilesim, self.engine.destekli)
@@ -78,19 +79,15 @@ class PointService:
         return {**sonuc, 'ignored_elements': yok, 'cached': kaynak is not None, 'cache_layer': kaynak,
                 'elapsed_ms': round((time.perf_counter() - t0) * 1000, 1)}
 
-    # Varsayılan başlangıç ızgarası bazı noktalarda yakınsamıyor (ör. ASTM A441, 800 °C: Cu + çok az V); daha sık
-    # ızgarayla aynı nokta çözülüyor. Sadece varsayılan başarısız olunca denenir (yavaştır).
-    YEDEK_PDENS = (200, 1000)
-
     def _coz(self, w, T, fazlar):
         x = agirlik_to_mol(w)
         xa = {e: v for e, v in x.items() if e not in ('C', 'FE')}
         with self.engine.kilit:
-            r = self.engine.coz_saglam(xa, [x['C']], T, fazlar)[0]
-            for pd in self.YEDEK_PDENS:
-                if r is not None:
-                    break
-                r = self.engine.coz_saglam(xa, [x['C']], T, fazlar, pd)[0]
+            # aynı bileşimin önceki noktasındaki fazlarla başlamak yalnız hızlandırır (Engine.coz_denetli)
+            once = self._son[1] if self._son[0] == w else None
+            r = self.engine.coz_denetli(xa, [x['C']], T, fazlar, once=once)[0][0]
+            if r:
+                self._son = (w, set(r))
         if r is None:
             raise RuntimeError('Denge çözümü bulunamadı')
         kodlar = sira(r)

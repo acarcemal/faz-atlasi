@@ -183,8 +183,10 @@ The 546-steel library, the 336 family isopleths and the static files the web app
 .venv/Scripts/python backend/trace_families.py --eksik --uyarlanir        # sub-family isopleths
 .venv/Scripts/python backend/export_static.py --hesap 4                   # regimes + web/veri/kutuphane, web/veri/aile
 .venv/Scripts/python hesap/bilesim_duzelt.py                              # apply sourced composition corrections to the static files
-.venv/Scripts/python hesap/kesit_onar.py                                  # recompute spurious slivers in the sections (web/veri/aile)
-.venv/Scripts/python hesap/oran_uret.py                                   # phase fractions of the families (web/veri/oran, several hours)
+.venv/Scripts/python hesap/kesit_onar.py --islem 4                        # recompute every section row with the equilibrium check (into hesap/onarim, about a day)
+FAZ_VERI=hesap/onarim .venv/Scripts/python hesap/oran_uret.py             # phase fractions for those sections (several hours)
+.venv/Scripts/python hesap/kesit_onar.py --yaz                            # copy finished families to web/veri/aile and web/veri/oran
+.venv/Scripts/python hesap/rejim_yenile.py && .venv/Scripts/python hesap/rejim_yenile.py --yaz   # critical temperatures
 ```
 
 The work can be shared between computers with `--parca` and merged with `backend/merge_isopleths.py`.

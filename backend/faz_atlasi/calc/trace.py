@@ -37,43 +37,34 @@ def _anahtar(r):
     return None if r is None else sira(r)
 
 
-def _kosular(gecerli):
-    """Aynı faz kümesine sahip ardışık nokta grupları: [[(w, k), ...], ...]"""
-    out = []
-    for w, k in gecerli:
-        if out and out[-1][-1][1] == k:
-            out[-1].append((w, k))
-        else:
-            out.append([(w, k)])
-    return out
-
-
-def satir_izle(motor, xa, fazlar, T, ipucu=(), C_max=1.8):
+def satir_izle(motor, xa, fazlar, T, ipucu=(), C_max=1.8, once=(), eski=None):
     """
-    Tek sıcaklık satırı. Tarama ve daraltma hızlı ızgarayla (HIZLI_PDENS) yapılır; sonra her bölgenin ortasındaki
-    bir nokta varsayılan ızgarayla doğrulanır. Doğrulama farklı küme verirse o bölgenin bütün noktaları varsayılan
-    ızgarayla yeniden hesaplanır ve daraltma tekrarlanır.
+    Tek sıcaklık satırı. Her nokta denge denetiminden geçer (Engine.coz_denetli); geçemeyen nokta kullanılmaz.
+    once: komşu satırda kararlı bulunan faz kodları (yalnız hız için).
+    eski: satırın önceki bölgeleri. Seyrek taramadaki ve her sınırın iki yanındaki noktalar onları doğruluyorsa ikiye
+    bölmeye gerek kalmadan aynen döner.
     Dönüş: (bölgeler, sınırlar, hesaplanan nokta sayısı).
     """
-    nokta, kesin = {}, set()
-    sayac = [0]
+    nokta, kararli = {}, set(once)
 
-    def hesapla(ws, dogrula=False):
-        ws = sorted({round(float(w), 5) for w in ws if 0 < w <= C_max}
-                    - (kesin if dogrula else set(nokta)))
+    def hesapla(ws):
+        ws = sorted({round(float(w), 5) for w in ws if 0 < w <= C_max} - set(nokta))
         if ws:
-            pd = None if dogrula else motor.HIZLI_PDENS
-            for w, r in zip(ws, motor.coz_saglam(xa, [wC_to_xC(w, xa) for w in ws], T, fazlar, pd)):
-                eski = nokta.get(w)
-                nokta[w] = _anahtar(r)
-                if dogrula:
-                    kesin.add(w)
-                    if eski is not None and eski != nokta[w]:
-                        sayac[0] += 1
+            for w, (r, itki) in zip(ws, motor.coz_denetli(xa, [wC_to_xC(w, xa) for w in ws], T, fazlar, motor.HIZLI_PDENS, set(kararli))):
+                nokta[w] = _anahtar(r) if itki >= -motor.ITKI_ESIK else None
+                kararli.update(nokta[w] or ())
         return len(ws)
 
+    if eski:
+        ipucu = []
+        for a, b in zip(eski, eski[1:]):
+            s = a['x'][1]
+            ipucu += [s - min(1.2 * tol(s), (s - a['x'][0]) / 2), s + min(1.2 * tol(s), (b['x'][1] - s) / 2)]
+        kararli.update(k for b in eski for k in b['p'])
     hesapla([w for w in SEYREK if w <= C_max] + [C_max] + list(ipucu))
-    for _ in range(60):
+    if eski and all(any(b['x'][0] - tol(w) / 2 <= w <= b['x'][1] + tol(w) / 2 and list(k or ()) == b['p'] for b in eski) for w, k in nokta.items()):
+        return eski, [{'C': a['x'][1], 'sol': a['p'], 'sag': b['p']} for a, b in zip(eski, eski[1:])], len(nokta)
+    for _ in range(24):
         gecerli = sorted((w, k) for w, k in nokta.items() if k is not None)
         araliklar = [(a, b) for (a, ka), (b, kb) in zip(gecerli, gecerli[1:]) if ka != kb and b - a > tol(b)]
         yeni = []
@@ -81,31 +72,37 @@ def satir_izle(motor, xa, fazlar, T, ipucu=(), C_max=1.8):
             orta = round((a + b) / 2, 5)
             # orta nokta daha önce denenip çözülemediyse çeyrek noktalar denenir
             yeni += [a + (b - a) / 4, b - (b - a) / 4] if orta in nokta else [orta]
-        if araliklar and hesapla(yeni):
-            continue
-        # doğrulama: hiç kesin noktası olmayan bölgelerin ortanca noktası
-        kosular = [k for k in _kosular(gecerli) if not any(w in kesin for w, _ in k)]
-        if not kosular:
+        if not araliklar or not hesapla(yeni):
             break
-        once = sayac[0]
-        hesapla([k[len(k) // 2][0] for k in kosular], dogrula=True)
-        if sayac[0] > once:
-            # yanlış çıkan bölgelerin tüm noktaları kesin ızgarayla
-            supheli = [w for k in kosular for w, _ in k if nokta[k[len(k) // 2][0]] != k[0][1]]
-            hesapla(supheli, dogrula=True)
 
     gecerli = sorted((w, k) for w, k in nokta.items() if k is not None)
-    bolgeler, sinirlar = [], []
+    bolgeler = []
     for i, (w, k) in enumerate(gecerli):
         if bolgeler and bolgeler[-1]['p'] == list(k):
             continue
         s = 0.0 if i == 0 else round(0.5 * (gecerli[i - 1][0] + w), 4)
         if bolgeler:
             bolgeler[-1]['x'][1] = s
-            sinirlar.append({'C': s, 'sol': bolgeler[-1]['p'], 'sag': list(k)})
         bolgeler.append({'p': list(k), 'x': [s, None]})
     bolgeler[-1]['x'][1] = C_max
-    return bolgeler, sinirlar, len(nokta)
+    bolgeler = kirintisiz(bolgeler)
+    return bolgeler, [{'C': a['x'][1], 'sol': a['p'], 'sag': b['p']} for a, b in zip(bolgeler, bolgeler[1:])], len(nokta)
+
+
+def kirintisiz(bolgeler):
+    """
+    İki yanında aynı fazlar olan çok dar bölge (karbonun %6'sı; en az 0,003, en çok 0,01 %C) denge denetiminin eşiğinde kalan tek
+    noktadan gelir: komşularıyla birleşir.
+    """
+    out = [{'p': b['p'], 'x': list(b['x'])} for b in bolgeler]
+    i = 1
+    while i < len(out) - 1:
+        if out[i]['x'][1] - out[i]['x'][0] < min(0.01, max(0.003, 0.06 * out[i]['x'][0])) and out[i - 1]['p'] == out[i + 1]['p']:
+            out[i - 1]['x'][1] = out[i + 1]['x'][1]
+            del out[i:i + 2]
+        else:
+            i += 1
+    return out
 
 
 def _ipucu(sinirlar):
@@ -121,11 +118,11 @@ def _parca(args):
     motor = get_engine()
     xa = _alas_mol(bilesim, C_ref)
     fazlar = fazlar_icin(bilesim)
-    satirlar, ipucu, n = [], (), 0
+    satirlar, ipucu, once, n = [], (), (), 0
     for T in Ts:
-        b, s, k = satir_izle(motor, xa, fazlar, T, ipucu, C_max)
+        b, s, k = satir_izle(motor, xa, fazlar, T, ipucu, C_max, once)
         satirlar.append({'T': T, 'r': b, 's': s})
-        ipucu, n = _ipucu(s), n + k
+        ipucu, once, n = _ipucu(s), {f for q in b for f in q['p']}, n + k
     return satirlar, n
 
 

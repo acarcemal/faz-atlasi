@@ -53,7 +53,15 @@ Ovako dışındakiler arama özetinden okundu, belgenin aslı açılıp denetlen
 12. 17 çeliğin veri setinden gelen bileşimi standartla çelişiyordu: AISI S1'de tungsten yoktu, CA15 ve CA15M iki farklı satırın ortancasıydı (%2,5 Ni), CF3M ile CF3MN'nin azotu yer değiştirmişti,
     CF8C'de niyobyum, on ASTM levha çeliğinde (A533 D, A542, A543, A734 A, A735, A736) molibden yoktu, 20X25N13ATL'de fazladan tungsten vardı. Değerler ve kaynakları: `backend/faz_atlasi/library/duzeltme.py`.
 13. Denge çözücüsü bazı noktalarda daha yüksek enerjili (yarı kararlı) bir çözümde takılıyor, diyagramlarda ince sahte bölgeler çıkıyordu: 210 ailede 2.243 şüpheli satır.
-    `hesap/kesit_onar.py` bu noktaları serbest enerjinin dışbükeyliğinden yakalayıp yeniden çözer. Az elementli aileler onarıldı.
+    Çözücü artık her noktada sonucun gerçekten en düşük enerjili olduğunu denetliyor: teğet düzlemin 0,1 J/mol'den fazla altında kalan faz varsa onunla yeniden çözer
+    (`Engine.coz_denetli`, `backend/faz_atlasi/calc/engine.py`). 333 ailenin bütün satırları, faz oranları, 52 ayrıntılı kesit ve 544 çeliğin kritik sıcaklıkları bununla baştan hesaplandı.
+    Yalnız tek satırda görünen ya da kaybolan bölge 619'dan 251'e indi; kalanların en genişleri ötektoidin gerçek dar üç fazlı aralıkları. 112 ailede diyagramın %1'inden, 61'inde %5'inden fazlası değişti.
+    İki yanındaki faz takımı aynı olan, kesitin çözünürlüğünden dar kıl gibi bölgeler komşusuyla birleştirilir (`trace.kirintisiz`).
+    Rastgele 180 noktada dosyadaki oranla doğrudan hesap arasındaki en büyük fark 0,6 puan.
+    Eski ile yeninin ayrıldığı 287 ailede 801 nokta ayrı bir hesapla sınandı: sınır payı ve ±5 °C dışında kalan hata eskide 396, yenide 1.
+    Bu sınamada denetimin W'ce zengin M6C'yi ve Laves'i hiç denemeden geçebildiği görüldü; başlangıç noktaları artırıldı (`Engine._baslangiclar`). Dosyalar bu son
+    değişiklikle henüz yenilenmedi: Cr15-Ni23,5-W4,5 ve Cr13-Si1,75-Mo1,6 ailelerinde küçük yanlış bölgeler kaldı.
+    Ae1 aşağıdan yukarı taranarak bulunur; 141 çelikte kritik sıcaklıklar değişti, 93'ünde 5 °C'den fazla ya da değer yeni çıktı/kalktı.
 
 ## Stres testi
 
@@ -70,5 +78,4 @@ Son turda (3 oturum, 3.636 işlem) hata çıkmadı. En uzun tek işlem 0,6 s.
 - Yüksek Ni'li çeliklerde denge Ae1, ölçülen Ac1'den 50–75 °C düşük.
 - Yaklaşık 105 düşük alaşımlı çelik ile bütün paslanmazlar CCT hesabının bileşim sınırı dışında; temper sertliği 145 çelikte veriliyor.
 - Bileşik veritabanı (`backend/data/faz_atlasi.db`) yeni sınıflarla yeniden kurulmadı; `celikler2.js` doğrudan güncellendi.
-- Çok elementli ailelerin (ör. 10X9V2MFBR-SH, 13X11N2V2MF, 12X11V2MF) sahte bölgeleri henüz onarılmadı; `hesap/kesit_onar.py` kaldığı yerden sürer, ardından `hesap/oran_uret.py`.
 - Adına göre eksik olan ama kaynakta değeri bulunamadığı için eklenmeyenler: ASTM A782 (Mo), 10X7MVFBR (W), 026X16N15M3B, 08X15N25M3TUB ve 15X11MFB (Nb), 08X18N6M2D4AFBL (V, Nb).

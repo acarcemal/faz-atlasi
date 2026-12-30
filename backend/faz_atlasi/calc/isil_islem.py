@@ -65,15 +65,17 @@ class _Tarayici:
             self.yok_sayilan = r['ignored_elements']
         return self.f[T]
 
-    def esik(self, kosul, ilk=False):
+    def esik(self, kosul, ilk=False, bastan=False):
         """
         Koşulun sağlanmamaktan sağlanmaya geçtiği sıcaklık (ısıtırken); yoksa None.
         ilk=False: son geçiş (üstünde taramanın sonuna kadar sağlanır). ilk=True: ilk geçiş (ör. Ae3; 13Cr çeliklerde
         daha yukarıda δ-ferrit yeniden çıkar, koşul sonra yine bozulur).
+        bastan=True: koşul taramanın en altında da sağlanabilir (Ae1: %3 Ni'li çelikte 450 °C'de nikelce zengin az miktarda
+        östenit dengededir, ısıtınca çözünür ve asıl Ae1'de yeniden oluşur).
         """
         degerler = [(T, kosul(self.fazlar(T))) for T in TARAMA]
         gecisler = [j for j in range(len(degerler) - 1) if not degerler[j][1] and degerler[j + 1][1]]
-        if degerler[0][1] or not gecisler or (not ilk and not degerler[-1][1]):
+        if degerler[0][1] and not bastan or not gecisler or (not ilk and not degerler[-1][1]):
             return None
         i = gecisler[0] if ilk else gecisler[-1]
         a, b = degerler[i][0], degerler[i + 1][0]
@@ -99,7 +101,7 @@ def _calphad(ps, bilesim):
                 a, b = (a, m) if 'A' in t.fazlar(m) else (m, b)
             delta = round((a + b) / 2)
     return {
-        'Ae1': t.esik(lambda f: 'G' in f, ilk=True),
+        'Ae1': t.esik(lambda f: 'G' in f, ilk=True, bastan=True),
         'Ae3': ae3,
         'delta_ferrite': delta,
         'carbide_solvus': t.esik(lambda f: not (f & KARBURLER)),

@@ -16,7 +16,8 @@ from multiprocessing import get_context
 warnings.filterwarnings('ignore')
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(KOK, 'backend'))
-AILE, ORAN = os.path.join(KOK, 'web/veri/aile'), os.path.join(KOK, 'web/veri/oran')
+VERI = os.environ.get('FAZ_VERI') or os.path.join(KOK, 'web/veri')         # hesap/kesit_onar.py ara klasörde çalıştırır
+AILE, ORAN = os.path.join(VERI, 'aile'), os.path.join(VERI, 'oran')
 U = {1: (0.5,), 3: (0.03, 0.5, 0.97), 5: (0.03, 0.25, 0.5, 0.75, 0.97)}     # nokta sayısı -> yatay yerler (kesit.js'te de var)
 HATA = 0.012
 yatay = lambda en: U[1 if en < 0.01 else 3 if en < 0.05 else 5]            # en: bölge genişliği, ağ.% C
@@ -70,15 +71,16 @@ def cozucu(d):
     m = E.get_engine()
     b = {e.upper(): x for e, x in d['composition'].items()}
     xa, fz = trace._alas_mol(b, d['C_ref']), E.fazlar_icin(b)
-    return lambda ws, T, pd=None: [r and {k: q['w'] for k, q in r.items()} for r in m.coz_saglam(xa, [E.wC_to_xC(max(w, 0.002), xa) for w in ws], T, fz, pd)]
+    return lambda ws, T, once=None: [r and {k: q['w'] for k, q in r.items()} for r, _ in m.coz_denetli(xa, [E.wC_to_xC(max(w, 0.002), xa) for w in ws], T, fz, None, once)]
 
 
 def hesapla(fid):
     if os.path.exists(os.path.join(ORAN, fid + '.js')):      # aynı anda çalışan başka hesap bitirmiş
         return fid, None
     try:
+        durum(is_='oran', aile=fid, bekliyor=True)
         bellek_bekle()
-        d = oku(os.path.join(AILE, fid + '.js'))
+        d, nokta = oku(os.path.join(AILE, fid + '.js')), 0
         coz = cozucu(d)
         B = {k: s for k, s in bolgeler(d).items() if ',' in k}
         out = {k: {} for k in B}
@@ -87,12 +89,9 @@ def hesapla(fid):
             for T in sorted({T for T, _ in istek}):
                 l = [(k, [B[k][T][0] + u * (B[k][T][1] - B[k][T][0]) for u in yatay(B[k][T][1] - B[k][T][0])]) for q, k in istek if q == T]
                 ws = sorted({w for _, x in l for w in x})
-                deger = dict(zip(ws, coz(ws, T)))
-                bolge = {w: set(k.split('#')[0].split(',')) for k, x in l for w in x}
-                for pd in (200, 700):      # çözücü bölgenin fazlarını vermediyse daha sık başlangıç ızgarasıyla
-                    kotu = [w for w in ws if set(deger[w] or ()) != bolge[w]]
-                    if kotu:
-                        deger.update({w: r for w, r in zip(kotu, coz(kotu, T, pd)) if set(r or ()) == bolge[w]})
+                durum(is_='oran', aile=fid, T=T, nokta=nokta)
+                nokta += len(ws)
+                deger = dict(zip(ws, coz(ws, T, {f for k, _ in l for f in k.split('#')[0].split(',')})))
                 for k, x in l:
                     p, satir = k.split('#')[0].split(','), []
                     for w in x:
@@ -182,6 +181,18 @@ def havuz(fn, isler, islem):
             if psutil.virtual_memory().available < 0.35 * 2 ** 30:
                 print('bellek azaldı, duruyorum; aynı komutla sürer', flush=True)
                 sys.exit(3)
+
+
+def durum(**k):
+    """Kontrol paneli (hesap/panel.py) için: bu işlem şu an neyi hesaplıyor"""
+    y = os.path.join(KOK, 'hesap', 'onarim', 'durum', f'{os.getpid()}.json')
+    try:
+        os.makedirs(os.path.dirname(y), exist_ok=True)
+        with open(y + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump({**k, 'an': time.time()}, f)
+        os.replace(y + '.tmp', y)
+    except OSError:
+        pass
 
 
 def bellek_bekle():
