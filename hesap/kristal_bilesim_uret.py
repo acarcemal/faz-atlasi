@@ -55,7 +55,7 @@ if __name__ == '__main__':
     if len(sys.argv) > 1:
         L = [c for c in L if c['ad'] in sys.argv[1:]]
     L.sort(key=lambda c: sorted(e for e, *_ in c['bil']))
-    with ProcessPoolExecutor(max(1, (os.cpu_count() or 4) - 3)) as p:
+    with ProcessPoolExecutor(min(6, max(1, (os.cpu_count() or 4) - 3))) as p:
         R = dict(p.map(hesapla, L, chunksize=4))
     hata = {k: v for k, v in R.items() if not isinstance(v, dict) or not v}
     R = {k: v for k, v in R.items() if k not in hata}

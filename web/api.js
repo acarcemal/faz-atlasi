@@ -64,7 +64,7 @@ function scriptYukle(src) {
 }
 const YERELVERI = { oran: {}, celik: new Map(), aile: {}, bekleyen: {} };
 async function yerelYukle() {
-  try { await scriptYukle('veri/kutuphane/celikler2.js?v=26'); } catch (e) { return false; }
+  try { await scriptYukle('veri/kutuphane/celikler2.js?v=27'); } catch (e) { return false; }
   const K = window.KUTUPHANE_V2;
   if (!K || !K.celikler) return false;
   for (const c of K.celikler) YERELVERI.celik.set(c.id, c);

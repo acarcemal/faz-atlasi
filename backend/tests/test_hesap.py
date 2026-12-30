@@ -57,7 +57,7 @@ def test_sicak_tek_nokta_suresi(nokta):
     sureler = [nokta.hesapla(CRMO, 600 + 11.3 * i)['elapsed_ms'] for i in range(15)]
     medyan = statistics.median(sureler)
     print(f'\n42CrMo4 tek nokta (sıcak, önbelleksiz): medyan {medyan:.0f} ms')
-    assert medyan < 250   # makineye bağlı; ölçüm README'de raporlanır
+    assert medyan < 400   # denge denetimi dahil; makineye bağlı; ölçüm README'de raporlanır
 
 
 def test_hizli_izgara_tuzagi():
@@ -79,8 +79,52 @@ def test_sinir_izleme_yanlis_bolgeyi_dogrular():
     assert dizi[i + 1] == ['A', 'C', 'K7']   # arada sahte A+C+K23 bölgesi yok
 
 
+def test_denge_denetimi():
+    """Çözücünün yarı kararlı çözümde kaldığı noktalar: denetim yakalamalı, coz_denetli gerçek dengeyi vermeli."""
+    from faz_atlasi.calc.engine import fazlar_icin, get_engine, sira, wC_to_xC
+    from faz_atlasi.calc.trace import _alas_mol
+    m = get_engine()
+    for bil, C_ref, T, w, yanlis, dogru in (
+            ({'MN': 0.75, 'SI': 0.25, 'CR': 1.05, 'MO': 0.225}, 0.335, 700, 0.0133, ('A', 'K7'), ('A', 'K23')),
+            ({'MN': 1, 'SI': 1, 'CR': 25.5, 'NI': 5.375, 'MO': 2, 'CU': 3}, 0.04, 760, 0.04, None, ('G', 'K23', 'SG', 'LAV', 'CU')),
+            # M6C başlangıca eklense de pycalphad almıyor; Engine._sutun çözer
+            ({'MN': 0.7, 'SI': 0.6, 'CR': 11.5, 'NI': 0.7, 'MO': 0.6, 'V': 0.225, 'W': 0.9, 'CU': 0.3}, 0.2, 800, 0.2, ('G', 'A', 'K23'), ('G', 'A', 'K23', 'K6'))):
+        xa, fz = _alas_mol(bil, C_ref), fazlar_icin(bil)
+        x, el = wC_to_xC(w, xa), ['C'] + sorted(xa)
+        r, _, mu = m._coz(xa, [x], T, fz, 60)[0]
+        if yanlis is None or sira(r) == yanlis:
+            assert m.itki(el, fz, T, mu)[0] < -1
+        r, itki = m.coz_denetli(xa, [x], T, fz)[0]
+        assert sira(r) == dogru and abs(itki) < m.ITKI_ESIK
+
+
+@pytest.mark.parametrize('bil,C_ref,T,w,fazlar', [
+    ({'Mn': 0.75, 'Si': 0.6, 'Cr': 15.0, 'Ni': 23.5, 'W': 4.5}, 0.35, 840, 0.35, {'G', 'K23', 'K6'}),    # W'ce zengin M6C
+    ({'Mn': 0.3, 'Si': 1.75, 'Cr': 13.0, 'Ni': 0.15, 'Mo': 1.6}, 0.09, 765, 0.0927, {'A', 'K23', 'LAV'}),    # Laves
+])
+def test_denetim_uzak_cukuru_kacirmaz(bil, C_ref, T, w, fazlar):
+    """Denetimin 5 başlangıçla hiç denemeden geçtiği fazlar"""
+    from faz_atlasi.calc import trace
+    from faz_atlasi.calc.engine import wC_to_xC
+    b = {k.upper(): v for k, v in bil.items()}
+    m, xa = get_engine(), trace._alas_mol(b, C_ref)
+    r, itki = m.coz_denetli(xa, [wC_to_xC(w, xa)], T, fazlar_icin(b))[0]
+    assert set(r) == fazlar and itki >= -m.ITKI_ESIK
+
+
+def test_denetim_alasimlar_arasinda_karismaz():
+    """Aynı motorla farklı element kümeleri art arda: fazların element eşlemesi paylaşılmamalı."""
+    from faz_atlasi.calc.engine import fazlar_icin, get_engine, wC_to_xC
+    from faz_atlasi.calc.trace import _alas_mol
+    m = get_engine()
+    for bil in ({'MN': 0.8, 'SI': 0.25}, {'CU': 0.3, 'MN': 0.8}, {'MN': 0.8}, {'CU': 0.3, 'MN': 0.8, 'SI': 0.25}):
+        xa = _alas_mol(bil, 0.4)
+        assert all(abs(e) < m.ITKI_ESIK for _, e in m.coz_denetli(xa, [wC_to_xC(w, xa) for w in (0.1, 0.4, 1.0)], 650, fazlar_icin(bil)))
+
+
 def test_sinir_izleme_eski_izgarayla_uyumlu():
-    from faz_atlasi.calc.trace import isopleth
+    from faz_atlasi.calc.engine import fazlar_icin, get_engine, sira, wC_to_xC
+    from faz_atlasi.calc.trace import _alas_mol, isopleth
     anahtar = 'Mn0.75_Si0.25_Cr1.05_Mo0.225'
     yol = os.path.join(KOK, 'web', 'veri', 'kesit', anahtar + '.js')
     if not os.path.exists(yol):
@@ -94,7 +138,13 @@ def test_sinir_izleme_eski_izgarayla_uyumlu():
         if row['T'] not in yeni:
             continue
         a, b = row['r'], yeni[row['T']]
-        assert [x['p'] for x in a] == [x['p'] for x in b], row['T']
+        if [x['p'] for x in a] != [x['p'] for x in b]:
+            # eski ızgara denge denetimi yapmıyordu; ayrıldığı satırda yeni bölgelerin ortası denetimi geçmeli
+            m, xa = get_engine(), _alas_mol(bil, eski['bilesim']['C'])
+            orta = [wC_to_xC(sum(x['x']) / 2, xa) for x in b]
+            for x, (r1, itki) in zip(b, m.coz_denetli(xa, orta, row['T'], fazlar_icin(bil))):
+                assert itki >= -m.ITKI_ESIK and list(sira(r1)) == x['p'], (row['T'], x)
+            continue
         for x, y in zip(a[1:], b[1:]):
             # eski ızgaranın çözünürlüğü ~0,004; izlemenin toleransı 0,008·C
             assert abs(x['x'][0] - y['x'][0]) <= max(0.006, 0.02 * x['x'][0]), (row['T'], x, y)
@@ -153,3 +203,10 @@ def test_api_aile_ve_kesit(istemci):
     f = istemci.get('/api/v1/families/Mn0.75_Si0.25_Cr1.05_Mo0.225').json()
     assert f['steel_count'] >= 4
     assert istemci.get('/api/v1/isopleth/Mn0.75_Si0.25_Cr1.05_Mo0.225').status_code == 404   # henüz hesaplanmadı
+
+
+def test_kirinti_bolge_birlesir():
+    from faz_atlasi.calc.trace import kirintisiz
+    b = lambda p, a, c: {'p': [p], 'x': [a, c]}
+    assert kirintisiz([b('A', 0, .2), b('G', .2, .2014), b('A', .2014, .5), b('C', .5, .501), b('G', .501, 1)]) == [b('A', 0, .5), b('C', .5, .501), b('G', .501, 1)]
+    assert kirintisiz([b('A', 0, .2), b('G', .2, .201), b('A', .201, .202), b('G', .202, 1)]) == [b('A', 0, .202), b('G', .202, 1)]
